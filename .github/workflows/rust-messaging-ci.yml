@@ -1,0 +1,26 @@
+name: Rust Messaging CI
+on:
+  pull_request:
+    paths:
+      - 'services/rust-messaging/**'
+      - '.github/workflows/rust-messaging-ci.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/rust-messaging
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: cargo test
+      - run: cargo build --release
+      - name: Smoke test
+        run: |
+          set -eu
+          ./target/release/wise2-messaging &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8097/healthz | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok" and d["messaging_ready"] is False'
