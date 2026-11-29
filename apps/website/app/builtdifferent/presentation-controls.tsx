@@ -1,0 +1,3 @@
+"use client";
+import {useState} from "react";
+export default function PresentationControls(){const [message,setMessage]=useState("");return <div><button type="button" onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();setMessage("");}catch{setMessage("Fullscreen unavailable on this device.");}}}>Toggle fullscreen</button><p role="status">{message}</p></div>}
