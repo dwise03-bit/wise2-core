@@ -1,0 +1,24 @@
+name: WISE2 Surface Health
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  health:
+    if: github.event.issue.user.login == 'dwise03-bit' && github.event.issue.title == 'WISE2 OPS: surface-health'
+    runs-on: [wise2-surface]
+    timeout-minutes: 3
+    steps:
+      - name: Verify Surface and report health
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(hostname -s | tr '[:upper:]' '[:lower:]')" = wise2-surface
+          hostname
+          whoami
+          uptime
+          free -h
+          df -h /
+          systemctl is-active ssh tailscaled
+          echo SURFACE-HEALTH-VERIFIED
