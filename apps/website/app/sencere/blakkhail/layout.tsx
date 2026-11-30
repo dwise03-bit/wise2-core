@@ -1,22 +1,7 @@
 import type { Metadata } from 'next';
-import { Oswald, Inter } from 'next/font/google';
 import { headers } from 'next/headers';
 import { blakkhailBrand } from '@/components/sencere/blakkhail/config';
 import { isBlackhailHost, normalizeHost } from '@/lib/site-domains';
-
-const oswald = Oswald({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-body',
-  display: 'swap',
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const headerList = headers();
@@ -63,8 +48,8 @@ export default function BlakkhailLayout({ children }: { children: React.ReactNod
         .bh-page, [class*="blakkhail"], main { display: block !important; visibility: visible !important; opacity: 1 !important; position: static !important; }
       `}</style>
       <div
-        className={`${oswald.variable} ${inter.variable} min-h-screen antialiased`}
-        style={{ fontFamily: 'var(--font-body)', backgroundColor: '#0A0A0A', color: '#A8A8A8', ['--font-headers' as string]: 'var(--font-display)' }}
+        className="min-h-screen antialiased"
+        style={{ ['--font-display' as string]: 'Oswald, Impact, sans-serif', ['--font-body' as string]: 'Inter, Arial, sans-serif', fontFamily: 'var(--font-body)', backgroundColor: '#0A0A0A', color: '#A8A8A8', ['--font-headers' as string]: 'var(--font-display)' }}
       >
         {children}
       </div>
