@@ -14,7 +14,8 @@ jobs:
       (github.event.issue.title == 'WISE2 OPS: server-health' ||
        github.event.issue.title == 'WISE2 OPS: public-link-audit' ||
        github.event.issue.title == 'WISE2 OPS: nginx-route-audit' ||
-       github.event.issue.title == 'WISE2 OPS: repair-public-routes')
+       github.event.issue.title == 'WISE2 OPS: repair-public-routes' ||
+       github.event.issue.title == 'WISE2 OPS: deploy-surface-command-station')
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 10
     steps:
@@ -61,6 +62,67 @@ jobs:
             "WISE2 OPS: nginx-route-audit")
               sudo -n nginx -t || true
               sudo -n nginx -T 2>/dev/null | grep -E '^[[:space:]]*location .* /(gta|3ddemo|711)(/|[[:space:]{])' || true
+              ;;
+            "WISE2 OPS: deploy-surface-command-station")
+              SURFACE="dwise@100.97.230.73"
+              echo "Deploying fixed WISE² Command Station payload to $SURFACE"
+              ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$SURFACE" 'bash -s' <<'SURFACE'
+              set -euo pipefail
+              test "$(hostname -s)" = "Wise2-surface" || test "$(hostname -s)" = "wise2-surface"
+              mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/backgrounds" "$HOME/WISE2-Command-Station"
+              cat > "$HOME/.local/share/backgrounds/wise2-command-station.svg" <<'SVG'
+              <svg xmlns="http://www.w3.org/2000/svg" width="2256" height="1504" viewBox="0 0 2256 1504">
+                <defs><radialGradient id="g"><stop stop-color="#24104d"/><stop offset="1" stop-color="#05050b"/></radialGradient></defs>
+                <rect width="2256" height="1504" fill="url(#g)"/>
+                <circle cx="1128" cy="650" r="390" fill="none" stroke="#8b5cf6" stroke-opacity=".12" stroke-width="2"/>
+                <text x="1128" y="650" text-anchor="middle" fill="#f5f3ff" font-family="sans-serif" font-size="132" font-weight="800">WISE²</text>
+                <text x="1128" y="735" text-anchor="middle" fill="#a78bfa" font-family="sans-serif" font-size="42" letter-spacing="12">COMMAND STATION</text>
+                <text x="1128" y="805" text-anchor="middle" fill="#aaa4b8" font-family="sans-serif" font-size="26">SURFACE · HERMES · TAILSCALE · COMMANDER</text>
+              </svg>
+              SVG
+              cat > "$HOME/WISE2-Command-Station/index.html" <<'HTML'
+              <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WISE² Command Station</title><style>
+              *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 10%,#251052,#07070d 55%);color:#f7f5ff;font:16px system-ui,sans-serif;padding:42px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:42px}h1{font-size:48px;margin:0}small{color:#a78bfa;letter-spacing:.2em}.status{padding:10px 16px;border:1px solid #22c55e55;border-radius:999px;color:#86efac}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.card{display:block;padding:28px;border-radius:22px;text-decoration:none;color:white;background:linear-gradient(145deg,#171225,#0d0b14);border:1px solid #8b5cf633;box-shadow:0 18px 50px #0006;transition:.2s}.card:hover{transform:translateY(-4px);border-color:#a78bfa}.card b{display:block;font-size:21px;margin-bottom:7px}.card span{color:#aaa4b8}footer{margin-top:36px;color:#777184}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}} </style></head><body>
+              <header><div><small>WISE² / SURFACE</small><h1>Command Station</h1></div><div class="status">● SYSTEM READY</div></header>
+              <main class="grid">
+              <a class="card" href="https://wise2.net"><b>WISE² Home</b><span>Main business OS</span></a>
+              <a class="card" href="https://wise2.net/trading"><b>Trading</b><span>WISE² Trading desk</span></a>
+              <a class="card" href="https://github.com/dwise03-bit/wise2-core"><b>Commander</b><span>Core + Actions</span></a>
+              <a class="card" href="https://login.tailscale.com/admin/machines"><b>Tailscale</b><span>Private mesh</span></a>
+              <a class="card" href="https://github.com/dwise03-bit"><b>GitHub</b><span>WISE² repositories</span></a>
+              <a class="card" href="file:///home/dwise"><b>Surface Files</b><span>Local workspace</span></a>
+              <a class="card" href="https://wise2.net/trading"><b>Market Desk</b><span>Charts + strategy</span></a>
+              <a class="card" href="https://wise2.net"><b>WISE² Network</b><span>Services + clients</span></a>
+              </main><footer>Surface · Ubuntu · Hermes · Tailscale · Commander</footer></body></html>
+              HTML
+              cat > "$HOME/.local/share/applications/wise2-command-station.desktop" <<EOF
+              [Desktop Entry]
+              Type=Application
+              Name=WISE² Command Station
+              Comment=WISE² Surface command center
+              Exec=firefox --new-window file://$HOME/WISE2-Command-Station/index.html
+              Icon=utilities-terminal
+              Terminal=false
+              Categories=Utility;
+              EOF
+              chmod +x "$HOME/.local/share/applications/wise2-command-station.desktop"
+              export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+              gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+              gsettings set org.gnome.desktop.interface text-scaling-factor 1.0
+              gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/wise2-command-station.svg"
+              gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/wise2-command-station.svg"
+              gsettings set org.gnome.shell.extensions.dash-to-dock dock-position 'BOTTOM' || true
+              gsettings set org.gnome.shell.extensions.dash-to-dock dash-max-icon-size 42 || true
+              gsettings set org.gnome.shell.extensions.dash-to-dock autohide true || true
+              echo "=== SURFACE COMMAND STATION VERIFY ==="
+              hostname
+              test -s "$HOME/WISE2-Command-Station/index.html"
+              test -s "$HOME/.local/share/backgrounds/wise2-command-station.svg"
+              test -s "$HOME/.local/share/applications/wise2-command-station.desktop"
+              gsettings get org.gnome.desktop.background picture-uri-dark
+              gsettings get org.gnome.desktop.interface color-scheme
+              echo "SURFACE-COMMAND-STATION-DEPLOYED"
+              SURFACE
               ;;
             "WISE2 OPS: repair-public-routes")
               queen_page="$(find /var/www /srv /opt /home/wise2runner -type f -path '*/queenbaby/index.html' -print -quit 2>/dev/null || true)"
