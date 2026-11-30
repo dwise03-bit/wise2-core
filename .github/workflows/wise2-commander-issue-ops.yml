@@ -66,7 +66,9 @@ jobs:
             "WISE2 OPS: deploy-surface-command-station")
               SURFACE="dwise@100.97.230.73"
               echo "Deploying fixed WISE² Command Station payload to $SURFACE"
-              ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$SURFACE" 'bash -s' <<'SURFACE'
+              PAYLOAD="$(mktemp)"
+              trap 'rm -f "$PAYLOAD"' RETURN
+              cat > "$PAYLOAD" <<'SURFACE_PAYLOAD'
               set -euo pipefail
               test "$(hostname -s)" = "Wise2-surface" || test "$(hostname -s)" = "wise2-surface"
               mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/backgrounds" "$HOME/WISE2-Command-Station"
@@ -122,7 +124,10 @@ jobs:
               gsettings get org.gnome.desktop.background picture-uri-dark
               gsettings get org.gnome.desktop.interface color-scheme
               echo "SURFACE-COMMAND-STATION-DEPLOYED"
-          SURFACE
+SURFACE_PAYLOAD
+              ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$SURFACE" 'bash -s' < "$PAYLOAD"
+              rm -f "$PAYLOAD"
+              trap - RETURN
               ;;
             "WISE2 OPS: repair-public-routes")
               queen_page="$(find /var/www /srv /opt /home/wise2runner -type f -path '*/queenbaby/index.html' -print -quit 2>/dev/null || true)"
