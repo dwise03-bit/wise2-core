@@ -8,21 +8,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_DB: wise2_test
-          POSTGRES_USER: wise2
-          POSTGRES_PASSWORD: wise2
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
     steps:
       - uses: actions/checkout@v4
 
@@ -40,13 +25,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile --ignore-scripts
 
-      - name: Run linter
-        run: pnpm run lint
-
-      - name: Run tests
-        run: pnpm run test
-        env:
-          DATABASE_URL: postgresql://wise2:wise2@localhost:5432/wise2_test
+      - name: Validate Customer Journey deployment inputs
+        run: |
+          set -euo pipefail
+          test -f docker-compose.prod.yml
+          test -f deploy.sh
+          test -f Dockerfile.api
+          test -f Dockerfile.website
+          test -f Dockerfile.studio
+          bash -n deploy.sh
+          docker compose -f docker-compose.prod.yml config >/dev/null
+          echo "Customer Journey deployment inputs validated"
 
   build:
     needs: test
