@@ -34,6 +34,8 @@ jobs:
           test -f Dockerfile.website
           test -f Dockerfile.studio
           bash -n deploy.sh
+          printf '%s\n' '# CI placeholder only; production secrets are not required for compose parsing.' > .env.production
+          trap 'rm -f .env.production' EXIT
           docker compose -f docker-compose.prod.yml config >/dev/null
           echo "Customer Journey deployment inputs validated"
 
