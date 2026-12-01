@@ -80,14 +80,14 @@ export function CinematicHomepageExperience() {
       }}>{muted ? 'Enable music' : 'Mute music'}</button>
   );
 
-  if (mode === null) return <ExperienceGate onChoose={setMode} />;
-  if (mode === 'hive') return <HiveArrival onBack={() => setMode(null)} />;
+  if (entered && mode === null) return <>{soundLayer}<ExperienceGate onChoose={setMode} /></>;
+  if (entered && mode === 'hive') return <>{soundLayer}<HiveArrival onBack={() => setMode(null)} /></>;
 
   const page = entered ? <div id="wise2-website" className="animate-in fade-in duration-700 motion-reduce:animate-none">
       <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3">
         {soundControl}
         <button
-          onClick={() => { setFailed(false); setMuted(true); setEntered(false); }}
+          onClick={() => { setFailed(false); setMuted(true); setMode(null); setEntered(false); }}
           className="rounded-full border border-[#65ffa9] bg-[#071511]/95 px-5 py-3 text-xs font-bold tracking-wider text-[#65ffa9] shadow-xl"
         >↺ Replay intro</button>
       </div>
