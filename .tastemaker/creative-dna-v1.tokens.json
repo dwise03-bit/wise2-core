@@ -1,0 +1,27 @@
+{
+  "name": "WISE² Creative DNA",
+  "version": "1.0.0",
+  "contract": ".tastemaker/creative-dna-v1.md",
+  "color": {
+    "bg": "#050607",
+    "surface": "#0A0D12",
+    "surfaceRaised": "#10151C",
+    "hairline": "#1C2530",
+    "border": "#2B3947",
+    "text": "#F4F7FA",
+    "slate": "#A9B6C3",
+    "muted": "#7A8896",
+    "cyan": "#00D9FF",
+    "neon": "#00FF7F",
+    "gold": "#C4A369",
+    "danger": "#FF5C6C",
+    "white": "#FFFFFF"
+  },
+  "radius": { "card": 12, "control": 8, "section": 20 },
+  "space": { "1": 4, "2": 8, "3": 12, "4": 16, "6": 24, "8": 32 },
+  "font": {
+    "sans": "ui-sans-serif, system-ui, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+    "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"
+  },
+  "motion": { "ease": "cubic-bezier(0.22, 1, 0.36, 1)", "fastMs": 120, "baseMs": 200, "panelMs": 320 }
+}

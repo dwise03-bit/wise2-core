@@ -1,0 +1,46 @@
+/* WISE² Creative DNA v1 — design tokens (source of truth: .tastemaker/creative-dna-v1.md) */
+:root {
+  /* color */
+  --w2-bg: #050607;
+  --w2-surface: #0a0d12;
+  --w2-surface-raised: #10151c;
+  --w2-hairline: #1c2530;
+  --w2-border: #2b3947;
+  --w2-text: #f4f7fa;
+  --w2-slate: #a9b6c3;
+  --w2-muted: #7a8896;
+  --w2-cyan: #00d9ff;
+  --w2-neon: #00ff7f;
+  --w2-gold: #c4a369;
+  --w2-danger: #ff5c6c; /* semantic: loss / halt only */
+  --w2-white: #ffffff;
+
+  /* geometry */
+  --w2-radius-card: 12px;
+  --w2-radius-control: 8px;
+  --w2-radius-section: 20px;
+  --w2-space-1: 4px;
+  --w2-space-2: 8px;
+  --w2-space-3: 12px;
+  --w2-space-4: 16px;
+  --w2-space-6: 24px;
+  --w2-space-8: 32px;
+
+  /* type */
+  --w2-font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --w2-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* motion */
+  --w2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --w2-dur-fast: 120ms;
+  --w2-dur-base: 200ms;
+  --w2-dur-panel: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --w2-dur-fast: 0ms;
+    --w2-dur-base: 0ms;
+    --w2-dur-panel: 0ms;
+  }
+}
