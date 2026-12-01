@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "status": "proposed_not_runtime_verified",
+  "groups": [
+    {
+      "department": "intelligence",
+      "services": [
+        {
+          "name": "Hermes",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "TITAN 5",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Living Hive",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "AI Arsenal",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Second Brain",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Sauce Vault",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "OpenClaw",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "IMPS",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "department": "operations",
+      "services": [
+        {
+          "name": "Commander",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Repair Bot",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "God's Eye",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Radar",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Owl Eye",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Shannon",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Reaper",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "AutoDeploy",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "department": "business",
+      "services": [
+        {
+          "name": "Business OS",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "RevenueOS",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Project Factory",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Auth Gateway",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "WISE2 Text",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Mail",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Retail OS",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "JoCredit",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "department": "creative",
+      "services": [
+        {
+          "name": "SoundLabs",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "WiseVisions",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "RECAST",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Clipper",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Creative DNA",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "department": "markets",
+      "services": [
+        {
+          "name": "WISE2 Trading",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Everyday Trader",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "department": "edge",
+      "services": [
+        {
+          "name": "Guardian",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Pocket Hive",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Pocket Node",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Command Station",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "department": "ventures",
+      "services": [
+        {
+          "name": "WISE2 Eats",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "WISE SHINE",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Academy",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Gaming",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Eazy's World",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Hood Warfare 2",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        },
+        {
+          "name": "Dog & Pony Show",
+          "status": "unverified",
+          "endpoint": null,
+          "owner": null,
+          "evidence": null
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "WISE2",
+      "role": "executive"
+    },
+    {
+      "name": "P-IMP",
+      "role": "development"
+    },
+    {
+      "name": "SHRIMP",
+      "role": "repair"
+    },
+    {
+      "name": "WIMP",
+      "role": "independent verification"
+    },
+    {
+      "name": "BIG BLIMP",
+      "role": "infrastructure"
+    }
+  ],
+  "guardrails": [
+    "Private data stays outside public repository",
+    "Tenant isolation",
+    "Trading and education remain separate",
+    "No live orders without explicit authorization",
+    "No arbitrary shell execution from agent messages",
+    "Require evidence before verified status"
+  ],
+  "event_contract": {
+    "required": [
+      "event_id",
+      "service",
+      "timestamp",
+      "status",
+      "evidence_ref"
+    ],
+    "statuses": [
+      "unverified",
+      "healthy",
+      "degraded",
+      "failed",
+      "blocked"
+    ]
+  }
+}
