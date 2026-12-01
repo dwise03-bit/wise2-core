@@ -84,10 +84,10 @@ export function CinematicHomepageExperience() {
   if (entered && mode === 'hive') return <>{soundLayer}<HiveArrival onBack={() => setMode(null)} /></>;
 
   const page = entered ? <div id="wise2-website" className="animate-in fade-in duration-700 motion-reduce:animate-none">
-      <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3">
+      <div className="relative z-50 flex flex-wrap items-center justify-end gap-2 bg-[#071511] px-4 py-3">
         {soundControl}
         <button
-          onClick={() => { setFailed(false); setMuted(true); setMode(null); setEntered(false); }}
+          onClick={() => { setFailed(false); setMode(null); setEntered(false); }}
           className="rounded-full border border-[#65ffa9] bg-[#071511]/95 px-5 py-3 text-xs font-bold tracking-wider text-[#65ffa9] shadow-xl"
         >↺ Replay intro</button>
       </div>
@@ -111,7 +111,7 @@ export function CinematicHomepageExperience() {
       <span className="text-xl font-black tracking-widest text-[#65ffa9]">WISE²</span>
       <p className="mt-1 text-[11px] uppercase tracking-[.25em] text-white/75">Two minds. One vision.</p>
     </div>
-    <div className="absolute right-5 top-6 z-10 flex flex-wrap justify-end gap-2 sm:right-10 sm:top-9">
+    <div className="absolute inset-x-5 top-24 z-10 flex flex-wrap justify-end gap-2 sm:inset-x-auto sm:right-10 sm:top-9">
       {soundControl}
       <button className="rounded-md border border-[#65ffa9]/70 bg-[#00150f]/85 px-4 py-3 text-xs font-bold text-[#c4ffda]" onClick={() => { const el = video.current; if (!el) return; if (el.paused) el.play().catch(() => setPlaying(false)); else el.pause(); }}>{playing ? 'Pause' : 'Play'}</button>
       <button className="rounded-md border border-[#65ffa9]/70 bg-[#00150f]/85 px-4 py-3 text-xs font-bold text-[#c4ffda]" onClick={enter}>Skip intro →</button>
