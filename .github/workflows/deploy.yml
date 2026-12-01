@@ -59,72 +59,22 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production'
-
+    runs-on: [self-hosted, Linux, X64]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Connect to Tailscale
-        uses: tailscale/github-action@v3
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-
-      - name: Verify private deployment route
+      - name: Deploy Customer Journey on authorized host
+        shell: bash
         run: |
-          tailscale ping --timeout=10s --c=3 wise2
-          timeout 15 bash -c 'until (echo > /dev/tcp/wise2/22) 2>/dev/null; do sleep 1; done'
-
-      - name: Deploy Customer Journey on home server
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: wise2
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          command_timeout: 30m
-          script: |
-            set -eu
-            DEPLOY_DIR=/home/dwise/deploy/customer-journey
-            CLONE_URL=https://github.com/dwise03-bit/wise2-core.git
-            UNIT=customer-journey.service
-            HEALTH_URL=http://127.0.0.1:3001/
-
-            mkdir -p "$(dirname "$DEPLOY_DIR")"
-            if [ ! -d "$DEPLOY_DIR/.git" ]; then
-              git clone "$CLONE_URL" "$DEPLOY_DIR"
-            fi
-            cd "$DEPLOY_DIR"
-            git fetch origin main
-            git reset --hard origin/main
-
-            if systemctl --user list-unit-files --type=service 2>/dev/null | awk '{print $1}' | grep -Fxq "${UNIT}"; then
-              systemctl --user restart "$UNIT"
-            else
-              echo "TODO: create user systemd unit ${UNIT} on the home server for Customer Journey"
-              exit 1
-            fi
-
-            for attempt in 1 2 3 4 5 6; do
-              if curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then
-                echo "Customer Journey health check passed (loopback)"
-                exit 0
-              fi
-              sleep 5
-            done
-            echo "Customer Journey health check failed on loopback"
-            exit 1
-
-      - name: Verify deployment on home server
-        uses: appleboy/ssh-action@v1.2.0
-        if: success()
-        with:
-          host: wise2
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          script: |
-            set -eu
-            curl -fsS http://127.0.0.1:3001/ >/dev/null
-            curl -fsS http://127.0.0.1:3010/api/health >/dev/null
-            echo "Loopback website and API verification complete"
+          set -euo pipefail
+          test "$(hostname -s)" = wise2
+          ssh -o BatchMode=yes -o ConnectTimeout=10 dwise@localhost 'bash -s' <<'DEPLOY'
+          set -euo pipefail
+          cd /home/dwise/deploy/customer-journey
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git fetch origin main
+          git merge --ff-only origin/main
+          systemctl --user restart customer-journey.service
+          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3001/ >/dev/null
+          curl -fsS http://127.0.0.1:3010/api/health >/dev/null
+          DEPLOY
