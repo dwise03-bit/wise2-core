@@ -1,81 +1,44 @@
 name: Deploy to wise2.net
-
-# Manual full-stack sync for the home server (Tailscale + user systemd).
-# Public TLS is via Cloudflare tunnel; health checks use loopback only.
 on:
   workflow_dispatch:
-
+  issues:
+    types: [opened]
 permissions:
   contents: read
-
 concurrency:
   group: wise2-net-production
   cancel-in-progress: false
-
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.issue.user.login == 'dwise03-bit' && github.event.issue.title == 'WISE2 OPS: deploy-cinematic-homepage')
+    runs-on: [self-hosted, Linux, X64, wise2-core-primary]
+    timeout-minutes: 30
+    steps:
+      - name: Verify host and deploy website
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(hostname -s)" = wise2
+          df -h /
+          ssh -o BatchMode=yes -o ConnectTimeout=10 dwise@localhost 'bash -s' <<'DEPLOY'
+          set -euo pipefail
+          cd /home/dwise/deploy/wise2-core
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -gt 5242880
+          git fetch origin main
+          git merge --ff-only origin/main
+          systemctl --user cat wise2-website.service
+          pnpm --filter @wise2/website build
+          systemctl --user restart wise2-website.service
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:3001/ | grep -F 'WISE² official cinematic subway intro' >/dev/null
+          DEPLOY
+  verify:
+    needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Connect to Tailscale
-        uses: tailscale/github-action@v3
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-
-      - name: Sync wise2-core on home server
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          command_timeout: 30m
-          script: |
-            set -eu
-            DEPLOY_DIR=/home/dwise/deploy/wise2-core
-            CLONE_URL=https://github.com/dwise03-bit/wise2-core.git
-            UNITS="wise2-api.service wise2-website.service"
-
-            mkdir -p "$(dirname "$DEPLOY_DIR")"
-            if [ ! -d "$DEPLOY_DIR/.git" ]; then
-              git clone "$CLONE_URL" "$DEPLOY_DIR"
-            fi
-            cd "$DEPLOY_DIR"
-            git fetch origin main
-            git reset --hard origin/main
-
-            restarted=0
-            for UNIT in $UNITS; do
-              if systemctl --user list-unit-files --type=service 2>/dev/null | awk '{print $1}' | grep -Fxq "$UNIT"; then
-                systemctl --user restart "$UNIT"
-                restarted=1
-              else
-                echo "TODO: create user systemd unit ${UNIT} on the home server"
-              fi
-            done
-            if [ "$restarted" -eq 0 ]; then
-              echo "No systemd units were restarted; configure units before relying on this workflow"
-              exit 1
-            fi
-
-      - name: Verify loopback health
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          script: |
-            set -eu
-            curl -fsS http://127.0.0.1:3010/api/health >/dev/null
-            curl -fsS http://127.0.0.1:3001/ >/dev/null
-            echo "Loopback API and website health checks passed"
-
-      - name: Independently verify public website
+      - name: Verify public cinematic entrance
         run: |
-          set -eu
-          curl --fail --silent --show-error --location --max-time 30 --retry 4 https://www.wise2.net/ -o /tmp/wise2-home.html
-          curl --fail --silent --show-error --location --max-time 30 --retry 4 https://www.wise2.net/epic -o /tmp/wise2-epic.html
-          grep -Eiq 'TRAIN WITH|EHR EDUCATION|Healthcare Training' /tmp/wise2-epic.html
-          echo "Public homepage and EPIC content checks passed"
+          set -euo pipefail
+          curl -fsSL --retry 5 --max-time 30 https://www.wise2.net/ -o /tmp/wise2-home.html
+          grep -F 'WISE² official cinematic subway intro' /tmp/wise2-home.html
+          grep -F '0cc916c8-ef76-468e-9e88-93b799075c3d.mp4' /tmp/wise2-home.html
