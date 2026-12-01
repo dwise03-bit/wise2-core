@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ops:
-    if: >-
+    if: ${{ >- }}
       github.event.issue.user.login == 'dwise03-bit' &&
       (github.event.issue.title == 'WISE2 OPS: server-health' ||
        github.event.issue.title == 'WISE2 OPS: public-link-audit' ||
@@ -124,7 +124,7 @@ jobs:
               gsettings get org.gnome.desktop.background picture-uri-dark
               gsettings get org.gnome.desktop.interface color-scheme
               echo "SURFACE-COMMAND-STATION-DEPLOYED"
-SURFACE_PAYLOAD
+              SURFACE_PAYLOAD
               ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new "$SURFACE" 'bash -s' < "$PAYLOAD"
               rm -f "$PAYLOAD"
               trap - RETURN
