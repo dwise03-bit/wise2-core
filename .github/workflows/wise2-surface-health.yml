@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   health:
-    if: github.event.issue.user.login == 'dwise03-bit' && github.event.issue.title == 'WISE2 OPS: surface-health'
+    if: ${{ github.event.issue.user.login == 'dwise03-bit' && github.event.issue.title == 'WISE2 OPS: surface-health' }}
     runs-on: [wise2-surface]
     timeout-minutes: 3
     steps:
