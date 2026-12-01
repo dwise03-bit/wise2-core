@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ops:
-    if: ${{ >- }}
+    if: >-
       github.event.issue.user.login == 'dwise03-bit' &&
       (github.event.issue.title == 'WISE2 OPS: server-health' ||
        github.event.issue.title == 'WISE2 OPS: public-link-audit' ||

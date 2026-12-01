@@ -10,7 +10,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.issue.user.login == 'dwise03-bit' && github.event.issue.title == 'WISE2 OPS: deploy-cinematic-homepage') }}
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.user.login == 'dwise03-bit' &&
+       github.event.issue.title == 'WISE2 OPS: deploy-cinematic-homepage')
     runs-on: [self-hosted, Linux, X64, wise2-core-primary]
     timeout-minutes: 30
     steps:
