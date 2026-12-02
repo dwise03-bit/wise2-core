@@ -15,8 +15,8 @@ const CHIPS = [
 // Identity-locked founder portraits. Drop approved blue studio shots at the
 // `/soundlab/*` paths to override; until then we blue-grade the existing photos.
 const FOUNDERS = [
-  { name: 'Daniel', role: 'FOUNDER', src: '/uploads/daniel.png', side: 'left' as const },
-  { name: 'Darrin', role: 'CO-FOUNDER', src: '/uploads/darrin.png', side: 'right' as const },
+  { name: 'Daniel', role: 'FOUNDER', src: '/soundlab/founders/daniel.png', side: 'left' as const },
+  { name: 'Darrin', role: 'CONTRIBUTOR', src: '/soundlab/founders/darrin.png', side: 'right' as const },
 ];
 
 function Spectrum() {
@@ -65,6 +65,7 @@ function FounderFrame({ name, role, src, side }: (typeof FOUNDERS)[number]) {
         <img
           src={src}
           alt={`${name}, ${role} of WISE² Sound Lab`}
+          onError={(e) => { (e.currentTarget.closest('.relative.hidden') as HTMLElement | null)?.classList.add('invisible'); }}
           className="absolute inset-0 w-full h-full object-cover object-top grayscale contrast-110 brightness-110"
         />
         {/* blue duotone tint — keeps identity, matches the studio direction */}

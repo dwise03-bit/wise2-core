@@ -25,6 +25,12 @@ const nextConfig = {
     maxInactiveAge: 60 * 1000,
     pagesBufferLength: 5,
   },
+  // Relative/absolute redirects only; never emit an internal port.
+  redirects: async () => [
+    { source: '/the-station', destination: '/station', permanent: true },
+    { source: '/the-station/:path*', destination: '/station/:path*', permanent: true },
+    { source: '/onboarding', destination: 'https://onboarding.wise2.net/', permanent: false },
+  ],
   headers: async () => [
     {
       source: '/:path*',

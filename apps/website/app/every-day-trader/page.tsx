@@ -547,7 +547,7 @@ export default function EveryDayTraderPage() {
 
         {/* Footer */}
         <footer className={styles.footerPremium}>
-          <div>EVERY DAY TRADER · WISE²</div>
+          <div>WISE² TRADING · PAPER / DEMO</div>
           <span className={styles.footerTagline}>Knowledge Builds Freedom.</span>
         </footer>
       </div>

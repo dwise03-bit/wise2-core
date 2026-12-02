@@ -139,12 +139,12 @@ export default function AIRouterPage() {
             </CardHeader>
             <CardContent className="text-slate-300 font-mono text-sm">
               <div className="bg-slate-900/50 p-4 rounded border border-slate-700 space-y-2 overflow-x-auto">
-                <div>ROUTER_PORT=3100</div>
-                <div>OLLAMA_API_URL=http://127.0.0.1:11434</div>
-                <div>SECOND_BRAIN_URL=http://127.0.0.1:3012</div>
-                <div>DATABASE_URL=postgresql://...</div>
-                <div>DAILY_BUDGET_USD=50</div>
-                <div>TELEMETRY_ENABLED=true</div>
+                <div>ROUTER_PORT=&lt;port&gt;</div>
+                <div>OLLAMA_API_URL=&lt;internal-model-endpoint&gt;</div>
+                <div>SECOND_BRAIN_URL=&lt;internal-service-url&gt;</div>
+                <div>DATABASE_URL=&lt;set-in-secret-manager&gt;</div>
+                <div>DAILY_BUDGET_USD=&lt;amount&gt;</div>
+                <div>TELEMETRY_ENABLED=&lt;true|false&gt;</div>
               </div>
             </CardContent>
           </Card>

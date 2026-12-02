@@ -179,7 +179,7 @@ export default function PricingPage() {
               Ready to Build?
             </h2>
             <p className="text-lg text-[#D1D5DB] mb-12">
-              Join 120+ founders running their business OS on WISE².
+              Build your business OS on WISE².
             </p>
             <div className="flex gap-4 justify-center flex-wrap">
               <button

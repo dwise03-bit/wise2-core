@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 const publicRoutes = [
   '/', '/platform', '/products', '/hermes', '/about', '/contact', '/services',
-  '/solutions', '/work', '/pricing', '/process', '/soundlab', '/sound-labs',
+  '/solutions', '/work', '/pricing', '/process', '/soundlab', '/station',
   '/wise-defense', '/hvac', '/fieldtech', '/quest', '/privacy', '/terms',
   '/start-your-build',
 ];

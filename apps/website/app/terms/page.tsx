@@ -14,14 +14,14 @@ export default function TermsPage() {
               LEGAL
             </div>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">Terms of Service</h1>
-            <p className="text-gray-400">Last updated: July 26, 2026</p>
+            <p className="text-gray-400">Last updated: December 2, 2026</p>
           </div>
 
           <div className="prose prose-invert max-w-none space-y-8 text-gray-300 leading-relaxed">
             <section>
               <h2 className="text-2xl font-bold text-white mb-4">1. Acceptance of Terms</h2>
               <p>
-                By accessing and using SenCere Creative LLC (&quot;the Service&quot;), you accept and agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+                By accessing and using the WISE² services operated by WISE2 LLC, a North Carolina limited liability company (&quot;the Service&quot;), you accept and agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
               </p>
             </section>
 

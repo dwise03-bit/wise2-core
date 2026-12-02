@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { ArrowRight, Circle, TrendingUp } from 'lucide-react';
 
 const signals = [
-  ['PIPELINE', '$184K', 'active opportunity'],
-  ['PROJECTED', '$62K', 'next 30 days'],
-  ['CONVERSION', '28%', 'qualified to close'],
-  ['MOMENTUM', '+14%', 'vs. prior period'],
+  ['PIPELINE', '$—', 'connect CRM to populate'],
+  ['PROJECTED', '$—', 'next 30 days · no data yet'],
+  ['CONVERSION', '—%', 'qualified to close · no data yet'],
+  ['MOMENTUM', '—', 'vs. prior period · no data yet'],
 ];
 
 export default function RevenueDashboardPage() {
@@ -14,7 +14,7 @@ export default function RevenueDashboardPage() {
       <div className="mx-auto max-w-[1320px]">
         <header className="flex flex-wrap items-center justify-between gap-5 border-b border-white/10 pb-8">
           <Link href="/" className="text-xl font-black tracking-[-.08em]">WISE<sup className="text-[#b9ff00]">²</sup></Link>
-          <div className="flex items-center gap-3 text-[10px] font-bold tracking-[.18em] text-white/50"><Circle size={8} fill="#b9ff00" className="text-[#b9ff00]" /> REVENUE COMMAND / LIVE</div>
+          <div className="flex items-center gap-3 text-[10px] font-bold tracking-[.18em] text-white/50"><Circle size={8} fill="#b9ff00" className="text-[#b9ff00]" /> REVENUE COMMAND / PREVIEW — NO LIVE DATA</div>
           <Link href="/audit" className="inline-flex min-h-11 items-center gap-2 bg-[#b9ff00] px-4 py-3 text-[10px] font-black tracking-[.14em] text-black">BUILD WITH WISE² <ArrowRight size={14} /></Link>
         </header>
         <section className="py-20">

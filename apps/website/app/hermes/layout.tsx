@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'WISE COMMAND | AI Operator for Real-World Business',
-  description: 'WISE COMMAND connects your people, projects, knowledge, and operations into one AI-native command layer.',
+  title: 'WISE² Hermes | AI Operator for Real-World Business',
+  description: 'WISE² Hermes connects your people, projects, knowledge, and operations into one AI-native command layer.',
   alternates: { canonical: '/hermes' },
   openGraph: {
-    title: 'WISE COMMAND | WISE²',
+    title: 'WISE² Hermes | WISE²',
     description: 'One connected operating layer from intelligence to impact.',
     url: '/hermes',
     type: 'website',

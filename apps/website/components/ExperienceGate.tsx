@@ -38,12 +38,17 @@ export function ExperienceGate({ onChoose }: ExperienceGateProps) {
             <div className="absolute inset-x-0 bottom-0 h-36 opacity-30 [background-image:linear-gradient(90deg,transparent,rgba(90,255,169,.45),transparent)]" />
             <div className="relative flex h-full flex-col justify-between">
               <div className="flex items-start justify-between"><span className="text-[10px] font-bold uppercase tracking-[.32em] text-[#75eeb0]">02 · The Station</span><span className="text-3xl text-[#70f9ae]">⌁</span></div>
-              <div><h2 className="text-3xl font-black tracking-tight text-[#e9fff2] sm:text-4xl">The Station</h2><p className="mt-3 max-w-sm text-sm leading-6 text-[#c7e8d7]/65">A cinematic New York descent into creative systems, culture, motion, and the unexpected.</p></div>
+              <div><h2 className="text-3xl font-black tracking-tight text-[#e9fff2] sm:text-4xl">The Station</h2><p className="mt-3 max-w-sm text-sm leading-6 text-[#c7e8d7]/65">Clients · Sites · Operations. Ride the train into the WISE² operations hub, then open the Station for documents.</p></div>
               <span className="mt-6 inline-flex w-fit items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-[#75eeb0]">Take the train <b className="text-lg transition-transform group-hover:translate-x-1">→</b></span>
             </div>
           </button>
         </div>
       </section>
+      <footer className="relative z-10 pb-2 text-center text-[11px] text-white/55">
+        <a href="/privacy" className="mx-3 hover:text-white">Privacy</a>
+        <a href="/terms" className="mx-3 hover:text-white">Terms</a>
+        <a href="/station" className="mx-3 hover:text-white">Station overview</a>
+      </footer>
     </main>
   );
 }

@@ -122,7 +122,7 @@ export function BrandEcosystemHomepage() {
                 ✓ <span className="text-[#8AE6AD] font-bold">One system.</span> All your business OS needs, connected.
               </p>
               <p>
-                ✓ <span className="text-[#A8B7AF] font-bold">Real results.</span> Powered by 120+ live projects.
+                ✓ <span className="text-[#A8B7AF] font-bold">Real results.</span> Built around real client workflows.
               </p>
               <p>
                 ✓ <span className="text-[#8AE6AD] font-bold">AI-native.</span> Local inference, zero API costs, your models.
@@ -156,7 +156,7 @@ export function BrandEcosystemHomepage() {
           <span className="text-[#8AE6AD]">Changing Culture.</span>
         </h2>
         <p className="mx-auto max-w-2xl text-lg text-[#D1D5DB] mb-12">
-          Join 120+ founders, operators, and builders who trust WISE² to power their business OS.
+          Founders, operators, and builders use WISE² to power their business OS.
         </p>
         <a
           href="/consulting"
@@ -165,6 +165,15 @@ export function BrandEcosystemHomepage() {
           Explore All Services
         </a>
       </section>
+      <footer className="border-t border-white/10 px-5 py-8 text-center text-xs text-[#B8C5BE] sm:px-8">
+        <nav aria-label="Legal" className="mb-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <a href="/privacy" className="hover:text-white">Privacy Policy</a>
+          <a href="/terms" className="hover:text-white">Terms of Service</a>
+          <a href="/contact" className="hover:text-white">Contact</a>
+          <a href="/station" className="hover:text-white">The Station</a>
+        </nav>
+        <p>&copy; 2026 WISE2 LLC, a North Carolina limited liability company. WISE² is a trademark of WISE2 LLC.</p>
+      </footer>
       </div>
     </main>
   );

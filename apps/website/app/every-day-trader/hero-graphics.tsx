@@ -71,7 +71,7 @@ export const DashboardPreview = () => (
 
     {/* Header */}
     <rect x="80" y="0" width="720" height="50" fill="#00D9FF" opacity="0.05"/>
-    <text x="100" y="32" fill="#00D9FF" fontSize="16" fontWeight="bold" fontFamily="system-ui">EVERY DAY TRADER</text>
+    <text x="100" y="32" fill="#00D9FF" fontSize="16" fontWeight="bold" fontFamily="system-ui">WISE² TRADING</text>
 
     {/* Chart area */}
     <rect x="100" y="70" width="380" height="200" fill="#00D9FF" opacity="0.02" stroke="#00D9FF" strokeWidth="1" opacity="0.1" rx="8"/>

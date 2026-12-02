@@ -9,7 +9,7 @@ export const company = {
   positioning: 'YOUR CREATIVE & PRODUCTION PARTNER',
   location: 'Atlanta, Georgia',
   // NEEDS CLIENT VERIFICATION — placeholder from design reference.
-  phone: '(470) 123-4567',
+  phone: '',
   // NEEDS CLIENT VERIFICATION — placeholder from design reference.
   email: 'info@sencerecreative.com',
   // NEEDS CLIENT VERIFICATION — placeholder from design reference.

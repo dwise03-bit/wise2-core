@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
@@ -28,13 +27,9 @@ export default function AboutPage() {
           </p>
         </div>
         <div className="relative min-h-[34rem] overflow-hidden border border-white/10 bg-black">
-          <Image
-            src="/uploads/darrin-real.jpg"
-            alt="WISE² team portrait"
-            fill
-            className="object-cover object-center opacity-90"
-            sizes="(max-width: 1024px) 100vw, 50vw"
-          />
+          <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,rgba(138,230,173,0.18),transparent_60%)]" aria-hidden="true">
+            <span className="text-8xl font-black tracking-tight text-[#8AE6AD]/70">W²</span>
+          </div>
           <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(5,6,7,0.84),rgba(5,6,7,0.05))]" />
           <div className="absolute bottom-0 left-0 right-0 p-6">
             <p className="text-sm leading-7 text-[#DCE7EF]">
