@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/deploy-gta-draft-clipper.yml'
+      - 'deploy/clipper/**'
+      - 'deploy/nginx/wise2-clipper-path.snippet.conf'
+      - 'scripts/ops/deploy-wise2-clipper.sh'
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +22,17 @@ jobs:
     runs-on: [self-hosted]
     timeout-minutes: 20
     steps:
-      - name: Install GTA draft clipper on WISE2
+      - name: Checkout wise2-core
+        uses: actions/checkout@v4
+
+      - name: Deploy public clipper + studio on WISE2
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(hostname -s)" = wise2
+          bash scripts/ops/deploy-wise2-clipper.sh
+
+      - name: Install GTA draft clipper toolchain
         shell: bash
         run: |
           set -euo pipefail
@@ -36,4 +49,12 @@ jobs:
           git reset --hard origin/main
           bash scripts/server-clipper-bootstrap.sh
           bash scripts/ai-clipper.sh check
-          curl -fsS -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/ >/dev/null
+
+      - name: Verify public clipper URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -L --max-redirs 5 https://www.wise2.net/clipper/)"
+          test "$code" = 200
+          studio="$(curl -sS -o /dev/null -w '%{http_code}' https://www.wise2.net/clipper/studio/)"
+          test "$studio" = 401

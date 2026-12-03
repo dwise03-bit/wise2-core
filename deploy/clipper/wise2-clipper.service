@@ -1,0 +1,17 @@
+[Unit]
+Description=WISE2 Private GPU Clipper Engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dwise/wise2-clipper
+ExecStart=/usr/bin/python3 /home/dwise/wise2-clipper/server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/home/dwise/wise2-clipper
+
+[Install]
+WantedBy=default.target
