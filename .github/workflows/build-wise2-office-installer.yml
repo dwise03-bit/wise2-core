@@ -1,0 +1,36 @@
+name: Build WISE2 Office Installer
+on:
+  push:
+    branches:
+      - codex/build-wise2-office-installer
+    paths:
+      - 'office-installer/Windows/**'
+      - '.github/workflows/build-wise2-office-installer.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            office-installer/Windows/Install-WISE2-Workstation.ps1
+      - name: Install PS2EXE
+        shell: powershell
+        run: Install-Module -Name ps2exe -Scope CurrentUser -Force -AllowClobber
+      - name: Compile 64-bit executable
+        shell: powershell
+        run: |
+          $src = Join-Path $env:GITHUB_WORKSPACE 'office-installer/Windows/Install-WISE2-Workstation.ps1'
+          $outDir = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          Invoke-ps2exe -inputFile $src -outputFile (Join-Path $outDir 'WISE2-Darren-Clipper-Installer.exe') -requireAdmin -x64 -title 'WISE2 Darren Clipper Installer' -description 'WISE2 workstation setup bootstrapper' -company 'WISE2' -product 'WISE2 Office Installer' -version '0.2.0.0'
+      - name: Publish executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WISE2-Darren-Clipper-Installer
+          path: dist/WISE2-Darren-Clipper-Installer.exe
+          if-no-files-found: error
+          retention-days: 14
