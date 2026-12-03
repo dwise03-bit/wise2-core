@@ -12,18 +12,20 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-          sparse-checkout: |
-            office-installer/Windows/Install-WISE2-Workstation.ps1
+      - name: Fetch pinned installer source
+        shell: powershell
+        run: |
+          $src = Join-Path $env:GITHUB_WORKSPACE 'Install-WISE2-Workstation.ps1'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/dwise03-bit/wise2-core/650a4cde7cf89649e09d1e99a9d4c844a7037b29/office-installer/Windows/Install-WISE2-Workstation.ps1' -OutFile $src
+          $actual = (Get-FileHash -Path $src -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne '2bdf965618bf426247ddb311730f69376abd290349a50c420c77c258f336db76') { throw "Installer source hash mismatch: $actual" }
       - name: Install PS2EXE
         shell: powershell
         run: Install-Module -Name ps2exe -Scope CurrentUser -Force -AllowClobber
       - name: Compile 64-bit executable
         shell: powershell
         run: |
-          $src = Join-Path $env:GITHUB_WORKSPACE 'office-installer/Windows/Install-WISE2-Workstation.ps1'
+          $src = Join-Path $env:GITHUB_WORKSPACE 'Install-WISE2-Workstation.ps1'
           $outDir = Join-Path $env:GITHUB_WORKSPACE 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
           Invoke-ps2exe -inputFile $src -outputFile (Join-Path $outDir 'WISE2-Darren-Clipper-Installer.exe') -requireAdmin -x64 -title 'WISE2 Darren Clipper Installer' -description 'WISE2 workstation setup bootstrapper' -company 'WISE2' -product 'WISE2 Office Installer' -version '0.2.0.0'
