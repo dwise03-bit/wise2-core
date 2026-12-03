@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# Exact /demo and /demo/* only — do not use "Disallow: /demo" (that would also hide /demos).
+Disallow: /demo$
+Disallow: /demo/
+Disallow: /demo-docs/
 
 Sitemap: https://wise2.net/sitemap.xml
