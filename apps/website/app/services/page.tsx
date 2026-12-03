@@ -99,15 +99,15 @@ export default function ServicesPage() {
               Service Plans
             </h2>
             <p className="text-[#D1D5DB] max-w-2xl mx-auto text-lg">
-              Choose the plan that works best for you. All plans include core features.
+              Managed AI &amp; operations retainers with included hours. Third-party usage is passed through. No revenue, ROI, or uptime guarantees. See /pricing for the full rate card.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { name: 'Starter', price: '$99', period: '/month', features: ['5 Projects', '50GB Storage', 'Basic Analytics', 'Email Support'] },
-              { name: 'Professional', price: '$299', period: '/month', features: ['Unlimited Projects', '500GB Storage', 'Advanced Analytics', 'Priority Support', 'Custom Workflows'], popular: true },
-              { name: 'Enterprise', price: 'Custom', period: 'Contact Sales', features: ['Unlimited Everything', 'Dedicated Support', 'Custom Integrations', 'SLA Guarantee'] },
+              { name: 'Essentials', price: '$397', period: '/month · 2 hours', features: ['2 included hours per month', 'Additional hours $175/hr', 'Response-time targets (not guarantees)'] },
+              { name: 'Operate', price: '$897', period: '/month · 6 hours', features: ['6 included hours per month', 'Additional hours $175/hr', 'Response-time targets (not guarantees)'], popular: true },
+              { name: 'Scale', price: '$1,997', period: '/month · 14 hours', features: ['14 included hours per month', 'Additional hours $175/hr', 'Response-time targets (not guarantees)'] },
             ].map((plan, idx) => (
               <Card key={idx} variant={plan.popular ? 'elevated' : 'default'} className={`space-y-6 ${plan.popular ? 'border-[#2CD588]' : ''}`}>
                 {plan.popular && (

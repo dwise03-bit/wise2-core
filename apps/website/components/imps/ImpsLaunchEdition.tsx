@@ -89,8 +89,8 @@ export function ImpsLaunchEdition() {
                   <div className="flex items-start gap-3">
                     <span className="text-lg">✅</span>
                     <div>
-                      <p className="font-semibold text-white">30-Day Money-Back Guarantee</p>
-                      <p className="text-xs text-gray-400">Not satisfied? Full refund, no questions asked.</p>
+                      <p className="font-semibold text-white">30-Day Return Window</p>
+                      <p className="text-xs text-gray-400">Returns handled under the published returns policy.</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">

@@ -29,10 +29,10 @@ export default function LiveBuildPage() {
 
           <div className="mb-12">
             <div className="text-4xl mb-4" style={{ color: '#39FF14' }}>
-              $497
+              $795
             </div>
             <p className="text-xl" style={{ color: '#8D98A5' }}>
-              60 minutes of hands-on building. You choose the project, we build it LIVE with you.
+              60-minute working session on one pre-scoped item. Proposed list price; paid in full in advance.
             </p>
           </div>
 
@@ -41,15 +41,11 @@ export default function LiveBuildPage() {
             <ul className="space-y-3 mb-8">
               <li className="flex gap-3">
                 <span style={{ color: '#39FF14' }}>✓</span>
-                <span>Custom implementation built in real-time during your session</span>
+                <span>The agreed, pre-scoped item built during the session</span>
               </li>
               <li className="flex gap-3">
                 <span style={{ color: '#39FF14' }}>✓</span>
-                <span>Working code/system you can use immediately</span>
-              </li>
-              <li className="flex gap-3">
-                <span style={{ color: '#39FF14' }}>✓</span>
-                <span>Full documentation and setup guides</span>
+                <span>Handover notes and setup guides for the agreed item</span>
               </li>
               <li className="flex gap-3">
                 <span style={{ color: '#39FF14' }}>✓</span>
@@ -57,7 +53,7 @@ export default function LiveBuildPage() {
               </li>
               <li className="flex gap-3">
                 <span style={{ color: '#39FF14' }}>✓</span>
-                <span>30-day follow-up support included</span>
+                <span>Next-steps notes (further work is quoted separately)</span>
               </li>
             </ul>
 
@@ -74,7 +70,7 @@ export default function LiveBuildPage() {
               <li>We review and confirm scope for 60 minutes</li>
               <li>You join a video call with our team</li>
               <li>We build your project live, explaining each step</li>
-              <li>You leave with working implementation + documentation</li>
+              <li>You leave with the agreed item and handover notes</li>
             </ol>
           </div>
 

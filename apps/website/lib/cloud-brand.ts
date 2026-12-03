@@ -16,7 +16,7 @@ export const CLOUD_TAGLINE = 'YOUR BUSINESS. OUR INFRASTRUCTURE.';
 export const CLOUD_TRUST_ITEMS = [
   'WISE² Managed',
   'Secure Infrastructure',
-  '24/7 Monitoring',
+  'Managed Monitoring',
   'Built for Business',
 ] as const;
 
@@ -48,7 +48,7 @@ export const CLOUD_PLANS_STATIC = [
       'Business Email',
       'Daily Backups',
       'Uptime Monitoring',
-      'WISE² Priority Support',
+      'WISE² Support',
     ],
   },
   {
@@ -58,11 +58,11 @@ export const CLOUD_PLANS_STATIC = [
     tagline: 'Managed hosting for serious growth',
     cta: 'Go Pro',
     features: [
-      'Unlimited Websites',
+      'Multiple Websites (scoped by quote)',
       'Free SSL',
       'Business Email',
       'Daily Backups',
-      'Priority Support',
+      'WISE² Support',
       'Staging Tools',
       'Managed WISE² Cloud Experience',
     ],

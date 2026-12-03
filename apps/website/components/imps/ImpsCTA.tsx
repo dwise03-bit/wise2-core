@@ -36,8 +36,8 @@ export function ImpsCTA() {
           </div>
           <div className="space-y-2">
             <div className="text-2xl">✅</div>
-            <p className="font-semibold text-white">30-Day Guarantee</p>
-            <p className="text-sm text-gray-400">Full refund if unsatisfied</p>
+            <p className="font-semibold text-white">30-Day Return Window</p>
+            <p className="text-sm text-gray-400">Per the published returns policy</p>
           </div>
           <div className="space-y-2">
             <div className="text-2xl">🔒</div>

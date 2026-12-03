@@ -325,7 +325,7 @@ export default function CloudLandingPage() {
               {
                 icon: Lock,
                 label: 'Security Built-In',
-                detail: 'SSL, DDoS protection, firewalls, backups. Enterprise-grade security out of the box.',
+                detail: 'SSL, DDoS protection, firewalls, backups. Layered security controls included.',
               },
             ].map(({ icon: Icon, label, detail }) => (
               <div key={label} className="p-6 rounded-xl bg-[#0f1419]/50 cloud-card-animate cloud-glow-hover">
@@ -381,6 +381,7 @@ export default function CloudLandingPage() {
         <div className="mx-auto max-w-7xl">
           <div className="text-center mb-16">
             <h2 className="font-black" style={{fontSize: 'clamp(2rem, 6vw, 3.5rem)', lineHeight: 1.1, textShadow: '0 0 30px rgba(184,255,0,0.3)', letterSpacing: '-0.02em'}}>Plans Built for Growth.</h2>
+            <p className="mx-auto mt-6 max-w-3xl text-sm text-[#c5d3e0]">Hosting plans cover infrastructure only. Managed AI &amp; operations work is available on a WISE² retainer (from $397/mo) or as a custom quote. We do not guarantee uptime percentages, revenue, or profit. Terms are set in a signed agreement with WISE2 LLC.</p>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-4">
@@ -410,22 +411,22 @@ export default function CloudLandingPage() {
       <section data-cloud-reveal className="px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid lg:grid-cols-2 gap-16 items-center">
           <div>
-            <p className="text-[#B8FF00] text-xs font-black uppercase tracking-widest mb-4" style={{textShadow: '0 0 10px rgba(184,255,0,0.4)'}}>Reseller Program</p>
+            <p className="text-[#B8FF00] text-xs font-black uppercase tracking-widest mb-4" style={{textShadow: '0 0 10px rgba(184,255,0,0.4)'}}>Partner Program (by application)</p>
             <h2 className="font-black mb-8" style={{fontSize: 'clamp(2rem, 6vw, 3.5rem)', lineHeight: 1.1, textShadow: '0 0 30px rgba(184,255,0,0.3)', letterSpacing: '-0.02em'}}>
-              Build Your Own Empire.
+              Partner With WISE².
               <br/>
-              <span className="text-[#B8FF00]">100% Profit.</span>
+              <span className="text-[#B8FF00]">Terms by Written Agreement.</span>
             </h2>
             <ul className="space-y-4 text-[#c5d3e0] mb-10">
-              {['Free Billing & Portal', 'Unlimited Clients', 'Set Your Own Pricing', '24/7 Priority Support', '100% White Label'].map((item) => (
+              {['Billing & client portal scoped by agreement', 'Client capacity scoped by agreement', 'Your own client pricing, within the partner agreement', 'Support through a WISE² retainer', 'White-label options by agreement'].map((item) => (
                 <li key={item} className="flex items-center gap-3 text-lg">
                   <Check size={20} className="text-[#B8FF00] shrink-0" style={{filter: 'drop-shadow(0 0 5px rgba(184,255,0,0.4))'}} />
                   <span className="font-semibold">{item}</span>
                 </li>
               ))}
             </ul>
-            <Link href="/cloud/plans?tab=reseller" className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#B8FF00] text-[#000000] font-black hover:shadow-[0_0_30px_rgba(184,255,0,0.5)] cloud-button-animate">
-              Start Selling
+            <Link href="/contact" className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#B8FF00] text-[#000000] font-black hover:shadow-[0_0_30px_rgba(184,255,0,0.5)] cloud-button-animate">
+              Ask About Partnering
               <ArrowRight size={18} />
             </Link>
           </div>
@@ -448,8 +449,8 @@ export default function CloudLandingPage() {
             {[
               { icon: Server, label: 'NVMe SSD', detail: 'Lightning-fast storage' },
               { icon: Globe, label: 'Global CDN', detail: 'Content everywhere' },
-              { icon: Shield, label: 'Enterprise Grade', detail: 'Military-level security' },
-              { icon: Zap, label: 'Auto-Scaling', detail: 'Unlimited capacity' },
+              { icon: Shield, label: 'Layered Security', detail: 'Multiple protection controls' },
+              { icon: Zap, label: 'Auto-Scaling', detail: 'Capacity scoped to your plan' },
             ].map(({ icon: Icon, label, detail }) => (
               <div key={label} className="p-6 rounded-xl bg-[#0f1419]/50 text-center cloud-card-animate cloud-glow-hover">
                 <Icon size={28} className="mx-auto text-[#B8FF00] mb-4" style={{filter: 'drop-shadow(0 0 10px rgba(184,255,0,0.4))'}} />
@@ -481,7 +482,7 @@ export default function CloudLandingPage() {
                 'Real-time Malware Scanning',
                 'Free SSL Certificates (Auto-Renew)',
                 'Automatic Daily Backups',
-                '24/7 Threat Intelligence',
+                'Threat Intelligence Monitoring',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-3 text-lg">
                   <Check size={20} className="text-[#B8FF00] shrink-0" style={{filter: 'drop-shadow(0 0 5px rgba(184,255,0,0.4))'}} />
@@ -582,13 +583,13 @@ export default function CloudLandingPage() {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {[
               'All-in-One Platform',
-              'Enterprise-Grade Security',
-              'Real Humans 24/7',
+              'Layered Security',
+              'Real Humans On Support',
               'Transparent Pricing',
               'AI-Powered Optimization',
-              'Unlimited Backups',
+              'Scheduled Backups',
               'Global Infrastructure',
-              'Infinite Scale',
+              'Room to Scale (Scoped by Quote)',
             ].map((benefit) => (
               <div key={benefit} className="p-6 rounded-xl bg-[#0f1419]/50 cloud-card-animate cloud-glow-hover flex items-start gap-4">
                 <Check className="text-[#B8FF00] shrink-0 mt-1" size={20} style={{filter: 'drop-shadow(0 0 5px rgba(184,255,0,0.4))'}} />
@@ -674,7 +675,7 @@ export default function CloudLandingPage() {
                 <li><a href="mailto:support@wise2.net" className="hover:text-[#B8FF00] transition-colors font-semibold">support@wise2.net</a></li>
                 <li><a href="mailto:sales@wise2.net" className="hover:text-[#B8FF00] transition-colors font-semibold">sales@wise2.net</a></li>
                 <li className="text-xs mt-4 text-[#4a5a6a]">🇺🇸 USA Based</li>
-                <li className="text-xs text-[#4a5a6a]">24/7 Expert Support</li>
+                <li className="text-xs text-[#4a5a6a]">Expert Support</li>
               </ul>
             </div>
           </div>

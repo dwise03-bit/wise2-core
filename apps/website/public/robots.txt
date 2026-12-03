@@ -6,5 +6,6 @@ Disallow: /demo/
 Disallow: /demo-docs/
 Disallow: /dogandpony$
 Disallow: /dogandpony/
+Disallow: /sales-academy
 
 Sitemap: https://wise2.net/sitemap.xml

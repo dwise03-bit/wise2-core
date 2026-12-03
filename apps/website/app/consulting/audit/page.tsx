@@ -22,10 +22,10 @@ export default function AuditPage() {
 
           <div className="mb-12">
             <div className="text-4xl mb-4" style={{ color: '#39FF14' }}>
-              $149
+              $497
             </div>
             <p className="text-xl" style={{ color: '#8D98A5' }}>
-              60 minutes of deep-dive business analysis and AI opportunity discovery
+              60-minute working session with a written readiness report and 90-day plan. Credited toward a Launch Build booked within 30 days. Proposed list price; paid in full in advance.
             </p>
           </div>
 
@@ -34,7 +34,7 @@ export default function AuditPage() {
             <ul className="space-y-3 mb-8">
               <li className="flex gap-3">
                 <span style={{ color: '#39FF14' }}>✓</span>
-                <span>Complete AI Readiness Score (0-100) for your business</span>
+                <span>Written AI readiness assessment for your business</span>
               </li>
               <li className="flex gap-3">
                 <span style={{ color: '#39FF14' }}>✓</span>

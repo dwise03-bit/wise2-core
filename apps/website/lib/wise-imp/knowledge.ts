@@ -39,47 +39,46 @@ export interface ConsultingService {
   href: string;
 }
 
-// Mirrors apps/website/app/consulting/page.tsx SERVICES — already-live, approved
-// pricing and copy. Keep these two in sync if consulting/page.tsx changes.
+// Mirrors the unified WISE² Rate Card (lib/rate-card.ts). PROPOSED list pricing —
+// not an offer until a signed MSA + SOW exist. Keep in sync with lib/rate-card.ts.
 export const CONSULTING_SERVICES: ConsultingService[] = [
   {
     id: 'audit',
     title: 'AI Business Audit',
-    price: '$149',
+    price: '$497',
     duration: '60 minutes',
     description:
-      'Complete business systems audit. We analyze your workflows, identify AI opportunities, and deliver a personalized automation roadmap.',
-    deliverables: ['AI Readiness Score (0-100)', 'Opportunity Report', 'Quick-Win Recommendations', 'Priority 90-Day Plan'],
+      'A 60-minute working session that produces a written AI readiness report and a 90-day plan. Credited toward a Launch Build booked within 30 days.',
+    deliverables: ['Written Readiness Report', 'Opportunity Summary', 'Quick-Win Recommendations', '90-Day Plan'],
     href: '/consulting/audit',
   },
   {
     id: 'live-build',
-    title: 'WISE² Live Build Session',
-    price: '$497',
+    title: 'Live Build Session',
+    price: '$795',
     duration: '60 minutes',
-    description:
-      "Build something real with us. Choose your project, and we'll implement it live during the session. You leave with working code.",
-    deliverables: ['Working Implementation', 'Configured Systems', 'Integration Setup', 'Next-Steps Roadmap'],
+    description: 'A 60-minute working session on one pre-scoped item that we agree on before the session.',
+    deliverables: ['One Scoped Item Built With You', 'Next-Steps Notes'],
     href: '/consulting/live-build',
   },
   {
     id: 'implementation-day',
-    title: 'AI Implementation Day',
-    price: '$997',
+    title: 'Implementation Day',
+    price: '$1,750',
     duration: 'Up to 6 hours',
-    description:
-      'Comprehensive implementation for larger scope projects. Multiple automations, integrations, dashboards, and workflows built together.',
-    deliverables: ['Multiple Automations', 'AI Assistants', 'Custom Integrations', 'Training & Documentation'],
-    href: '/consulting/implementation-day',
+    description: 'Up to 6 hours of build time against a pre-agreed task list.',
+    deliverables: ['Pre-Agreed Task List', 'Handover Notes'],
+    href: '/contact',
   },
   {
-    id: 'management',
-    title: 'WISE² Management',
-    price: '$297/mo',
-    duration: 'Ongoing',
-    description: 'Recurring management and optimization. Monthly reviews, system tuning, new automations, and ongoing support.',
-    deliverables: ['Monthly Strategy Call', 'System Optimization', 'AI Monitoring', 'Priority Support'],
-    href: '/consulting/management',
+    id: 'managed-retainer',
+    title: 'Managed AI & Operations Retainers',
+    price: 'From $397/mo',
+    duration: 'Monthly',
+    description:
+      'Essentials $397/mo (2 hrs), Operate $897/mo (6 hrs), Scale $1,997/mo (14 hrs). Additional hours $175/hr; rush $260/hr; third-party usage is passed through. Response-time targets are not guarantees.',
+    deliverables: ['Included Monthly Hours', 'System Optimization', 'Monthly Review'],
+    href: '/pricing',
   },
 ];
 
@@ -91,7 +90,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'What if the project takes longer than the session?',
-    a: "We scope projects to fit the time. If something's too big, we recommend the longer Implementation Day or offer Management follow-ups.",
+    a: "We scope projects to fit the time. If something's too big, we recommend the longer Implementation Day or a retainer for follow-up work.",
   },
   {
     q: 'Can you work with my specific tools/platforms?',
@@ -99,7 +98,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'What happens after the session?',
-    a: 'You get a deliverable report, a roadmap for next steps, and an option to subscribe to our Management plan.',
+    a: 'You get a deliverable report, a roadmap for next steps, and an option to move to a Managed AI & Operations retainer.',
   },
   {
     q: 'Is the session recorded?',
@@ -107,7 +106,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Can you manage the system afterward?',
-    a: 'Yes! We offer our Management plan ($297/month) for ongoing optimization and support.',
+    a: 'Yes. We offer Managed AI & Operations retainers starting at $397/month (Essentials, 2 hours), with Operate at $897/month (6 hours) and Scale at $1,997/month (14 hours). Hours beyond the plan are $175/hour. Nothing is guaranteed in terms of revenue or results; scope and terms are set in a signed agreement.',
   },
 ];
 

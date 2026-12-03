@@ -28,7 +28,7 @@ export default function CjaysCaseStudy() {
             Professional detailing at scale
           </p>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-[#D4DAE2]">
-            How CJAYS built a professional auto detailing business with WISE²—combining field job tracking, photo management, and analytics to grow revenue and reputation.
+            How CJAYS built a professional auto detailing business with WISE²—combining field job tracking, photo management, and analytics to organize day-to-day detailing operations.
           </p>
         </div>
       </section>
@@ -38,9 +38,9 @@ export default function CjaysCaseStudy() {
         <div className="mx-auto max-w-4xl">
           <div className="grid gap-8 sm:grid-cols-3">
             {[
-              { label: 'Monthly Revenue', value: '$18.6K', icon: DollarSign },
-              { label: 'Active Jobs', value: '128+', icon: BarChart3 },
-              { label: 'Customers', value: '86', icon: Camera },
+              { label: 'Job Tracking', value: 'Set up', icon: BarChart3 },
+              { label: 'Photo Archive', value: 'Set up', icon: Camera },
+              { label: 'Customer Records', value: 'Set up', icon: DollarSign },
             ].map((metric) => {
               const Icon = metric.icon;
               return (
@@ -134,10 +134,10 @@ export default function CjaysCaseStudy() {
           <h2 className="text-3xl font-black sm:text-4xl">The Results</h2>
           <div className="mt-8 grid gap-6 sm:grid-cols-2">
             {[
-              { metric: '128+', label: 'Active Jobs Monthly', color: '#8EDBFF' },
-              { metric: '$18.6K', label: 'Monthly Revenue', color: '#F2B632' },
-              { metric: '86', label: 'Active Customers', color: '#22C55E' },
-              { metric: '100%', label: 'Photo Archive', color: '#8EDBFF' },
+              { metric: 'Jobs', label: 'Scheduled and tracked in one place', color: '#8EDBFF' },
+              { metric: 'Photos', label: 'Before / after archive per job', color: '#8EDBFF' },
+              { metric: 'Customers', label: 'Service history and notes on file', color: '#22C55E' },
+              { metric: 'Follow-ups', label: 'Reminders and re-booking prompts', color: '#8EDBFF' },
             ].map((result) => (
               <div key={result.label} className="border border-white/10 bg-[#090C10] p-8">
                 <p className="text-5xl font-black" style={{ color: result.color }}>
@@ -147,12 +147,9 @@ export default function CjaysCaseStudy() {
               </div>
             ))}
           </div>
-          <div className="mt-8 border-l-4 border-[#F2B632] bg-[#151006] p-6">
-            <p className="text-lg text-white">
-              "WISE² transformed how we run CJAYS. Photos organized, jobs tracked, customers remembered. We went from chaos to a professional operation. Revenue speaks for itself."
-            </p>
-            <p className="mt-3 font-bold text-[#F2B632]">— CJAYS Team</p>
-          </div>
+          <p className="mt-8 text-xs text-[#8FA0AE]">
+            This page describes the capabilities set up for CJAYS Auto Recon. It does not state or guarantee revenue, job volume, or other business results.
+          </p>
         </div>
       </section>
 
