@@ -24,7 +24,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(hostname -s)" = wise2
-          ssh -o BatchMode=yes -o ConnectTimeout=10 dwise@localhost 'bash -s' <<'DEPLOY'
+          echo "RUNNER_USER=$(id -un) RUNNER_NAME=${RUNNER_NAME:-unknown}"
+          if [ "$(id -un)" = dwise ]; then
+            DEPLOY_RUNNER=(bash -s)
+          elif sudo -n -u dwise true 2>/dev/null; then
+            DEPLOY_RUNNER=(sudo -n -u dwise bash -s)
+          else
+            DEPLOY_RUNNER=(ssh -o BatchMode=yes -o ConnectTimeout=10 dwise@localhost bash -s)
+          fi
+          "${DEPLOY_RUNNER[@]}" <<'DEPLOY'
           set -euo pipefail
           DEPLOY_DIR=/home/dwise/deploy/wise2-gta6-atlas
           REPOSITORY=https://github.com/dwise03-bit/wise2-gta6-atlas.git
