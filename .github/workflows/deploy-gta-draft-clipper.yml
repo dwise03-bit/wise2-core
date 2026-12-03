@@ -16,7 +16,7 @@ permissions:
 jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || github.actor == 'dwise03-bit'
-    runs-on: [self-hosted, Linux, X64, wise2-core-primary]
+    runs-on: [self-hosted]
     timeout-minutes: 20
     steps:
       - name: Install GTA draft clipper on WISE2
