@@ -58,18 +58,18 @@ export default function StationPage() {
         </section>
 
         <section className="mt-12 rounded-2xl border border-[#51d98e]/30 bg-[#071b16] p-6">
-          <h2 className="text-xl font-black">Demo Room</h2>
+          <h2 className="text-xl font-black">The Dog &amp; Pony Show</h2>
           <p className="mt-2 text-sm leading-6 text-[#c7e8d7]/70">
             The list above stays pending on the public Station until documents are approved for general publication.
-            The family review copies for Uncle Steve and the uncles live in a separate, unlisted Demo Room.
+            The family review copies for Uncle Steve and the uncles are in the unlisted Dog &amp; Pony Show at /dogandpony.
           </p>
-          <Link href="/demo" className="mt-4 inline-block text-xs font-bold uppercase tracking-[.16em] text-[#75eeb0]">Open the Demo Room →</Link>
+          <Link href="/dogandpony" className="mt-4 inline-block text-xs font-bold uppercase tracking-[.16em] text-[#75eeb0]">Open The Dog &amp; Pony Show →</Link>
         </section>
 
         <footer className="mt-16 flex flex-wrap gap-6 border-t border-white/10 pt-6 text-xs text-white/60">
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Service</Link>
-          <Link href="/demo">Demo Room</Link>
+          <Link href="/dogandpony">The Dog &amp; Pony Show</Link>
           <Link href="/">WISE² Home</Link>
         </footer>
       </div>

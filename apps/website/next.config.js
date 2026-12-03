@@ -30,6 +30,7 @@ const nextConfig = {
     { source: '/the-station', destination: '/station', permanent: true },
     { source: '/the-station/:path*', destination: '/station/:path*', permanent: true },
     { source: '/onboarding', destination: 'https://onboarding.wise2.net/', permanent: false },
+    { source: '/demo', destination: '/dogandpony', permanent: false },
   ],
   headers: async () => [
     {
