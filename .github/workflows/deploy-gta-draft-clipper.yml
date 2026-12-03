@@ -30,25 +30,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(hostname -s)" = wise2
-          bash scripts/ops/deploy-wise2-clipper.sh
+          sudo -n /usr/local/sbin/wise2-deploy-clipper clipper "$GITHUB_WORKSPACE"
 
       - name: Install GTA draft clipper toolchain
         shell: bash
         run: |
           set -euo pipefail
           test "$(hostname -s)" = wise2
-          DEPLOY_DIR=/home/dwise/deploy/wise2-gta6-atlas
-          REPOSITORY=https://github.com/dwise03-bit/wise2-gta6-atlas.git
-          mkdir -p "$(dirname "$DEPLOY_DIR")"
-          if [ ! -d "$DEPLOY_DIR/.git" ]; then
-            git clone "$REPOSITORY" "$DEPLOY_DIR"
-          fi
-          cd "$DEPLOY_DIR"
-          git fetch --prune origin
-          git checkout --force main
-          git reset --hard origin/main
-          bash scripts/server-clipper-bootstrap.sh
-          bash scripts/ai-clipper.sh check
+          sudo -n /usr/local/sbin/wise2-deploy-clipper gta-toolchain
 
       - name: Verify public clipper URL
         shell: bash
