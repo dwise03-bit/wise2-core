@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>WISE² Clipper Engine</title>
+  <meta name="theme-color" content="#050b16">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061a2b'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='700' font-size='34' text-anchor='middle' fill='%235bd3ff'%3EW%C2%B2%3C/text%3E%3C/svg%3E">
   <meta name="description" content="WISE² Clipper Engine — AI-ready video production and cinematic editing workflows.">
   <style>
     :root { color-scheme: dark }
@@ -60,7 +62,17 @@
       color: #a3e8ff;
       border: 1px solid #3784a8;
     }
-    footer { color: #7094a9; font-size: 13px }
+    footer { color: #8fb0c4; font-size: 13px }
+    header { flex-wrap: wrap; gap: 8px 16px }
+    .button:hover { background: #5bd3ff }
+    .secondary:hover { background: #0b1e30; color: #fff }
+    :focus-visible { outline: 2px solid #8bdfff; outline-offset: 3px }
+    @media (max-width: 560px) {
+      header, main, footer { padding: 16px }
+      h1 { margin-top: 32px; letter-spacing: -2px }
+      .button { display: block; text-align: center; margin: 12px 0 0 }
+      .grid { margin-top: 32px }
+    }
   </style>
 </head>
 <body>
@@ -73,7 +85,7 @@
     <h1>MAKE EVERY<br><span>FRAME COUNT.</span></h1>
     <p>Precision clipping, GPU-assisted encoding, cinematic editing workflows and production coordination — powered by the WISE² ecosystem.</p>
     <a class="button" href="/wisevisions/">EXPLORE WISEVISIONS</a>
-    <a class="button secondary" href="/clipper/studio/">PRODUCTION STUDIO</a>
+    <a class="button secondary" href="/clipper/studio/">PRODUCTION STUDIO <small>(login)</small></a>
     <div class="grid">
       <div class="card">
         <h2>Precision clipping</h2>
