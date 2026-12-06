@@ -43,16 +43,52 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          code="$(curl -sS -o /dev/null -w '%{http_code}' -L --max-redirs 5 https://www.wise2.net/clipper/)"
-          test "$code" = 200
-          studio="$(curl -sS -o /dev/null -w '%{http_code}' https://www.wise2.net/clipper/studio/)"
-          test "$studio" = 401
-          bare="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' https://www.wise2.net/clipper/studio)"
-          test "$bare" = "308 https://www.wise2.net/clipper/studio/"
-          asset="$(curl -sS -o /dev/null -w '%{http_code}' https://www.wise2.net/clipper/assets/hero.webp)"
-          test "$asset" = 200
-          radio="$(curl -sSI https://www.wise2.net/radio | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
-          visions="$(curl -sSI https://www.wise2.net/wisevisions | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
-          case "$radio" in /radio/|https://www.wise2.net/radio/) ;; *) echo "Bad /radio Location: $radio" >&2; exit 1 ;; esac
-          case "$visions" in /wisevisions/|https://www.wise2.net/wisevisions/) ;; *) echo "Bad /wisevisions Location: $visions" >&2; exit 1 ;; esac
-          printf '%s%s' "$radio" "$visions" | grep -q ':18081' && { echo "Public redirect still leaks :18081" >&2; exit 1; }
+          # Do not use `cmd | grep -q pat && exit 1` as the last statement:
+          # grep -q returns 1 when the leak is absent, so the step fails
+          # with no message (PR #310). Use an if/case and print every result.
+          fail() { printf 'FAIL %s\n' "$*" >&2; exit 1; }
+          ok() { printf 'OK   %s\n' "$*"; }
+
+          check_code() {
+            local label=$1 expect=$2
+            shift 2
+            local code
+            code="$(curl -sS -o /dev/null -w '%{http_code}' "$@")" || fail "$label curl failed"
+            [ "$code" = "$expect" ] || fail "$label HTTP $code (expected $expect)"
+            ok "$label HTTP $code"
+          }
+
+          check_redirect() {
+            local label=$1 expect_code=$2 expect_a=$3 expect_b=$4
+            shift 4
+            local hdr code loc
+            hdr="$(mktemp)"
+            code="$(curl -sS -o /dev/null -D "$hdr" -w '%{http_code}' "$@")" || { rm -f "$hdr"; fail "$label curl failed"; }
+            loc="$(awk 'tolower($1)=="location:"{print $2}' "$hdr" | tr -d '\r' | tail -n 1)"
+            rm -f "$hdr"
+            [ "$code" = "$expect_code" ] || fail "$label HTTP $code (expected $expect_code) Location='$loc'"
+            [ -n "$loc" ] || fail "$label HTTP $code with empty Location"
+            case "$loc" in
+              *:18081*) fail "$label Location leaks :18081: $loc" ;;
+              "$expect_a"|"$expect_b") ok "$label HTTP $code Location: $loc" ;;
+              *) fail "$label HTTP $code unexpected Location: '$loc' (wanted $expect_a or $expect_b)" ;;
+            esac
+          }
+
+          # Local origin first (no Cloudflare hairpin), then the public URL.
+          check_code "origin /clipper/" 200 -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/
+          check_code "origin /clipper/studio/" 401 -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio/
+          check_code "origin /clipper/assets/hero.webp" 200 -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/assets/hero.webp
+          check_redirect "origin /clipper" 308             "https://www.wise2.net/clipper/" "https://www.wise2.net/clipper/"             -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper
+          check_redirect "origin /clipper/studio" 308             "https://www.wise2.net/clipper/studio/" "https://www.wise2.net/clipper/studio/"             -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio
+          check_redirect "origin /radio" 301             "/radio/" "https://www.wise2.net/radio/"             -H 'Host: www.wise2.net' http://127.0.0.1:18081/radio
+          check_redirect "origin /wisevisions" 301             "/wisevisions/" "https://www.wise2.net/wisevisions/"             -H 'Host: www.wise2.net' http://127.0.0.1:18081/wisevisions
+
+          check_code "public /clipper/" 200 -L --max-redirs 5 https://www.wise2.net/clipper/
+          check_code "public /clipper/studio/" 401 https://www.wise2.net/clipper/studio/
+          check_code "public /clipper/assets/hero.webp" 200 https://www.wise2.net/clipper/assets/hero.webp
+          check_redirect "public /clipper" 308             "https://www.wise2.net/clipper/" "https://www.wise2.net/clipper/"             https://www.wise2.net/clipper
+          check_redirect "public /clipper/studio" 308             "https://www.wise2.net/clipper/studio/" "https://www.wise2.net/clipper/studio/"             https://www.wise2.net/clipper/studio
+          check_redirect "public /radio" 301             "/radio/" "https://www.wise2.net/radio/"             https://www.wise2.net/radio
+          check_redirect "public /wisevisions" 301             "/wisevisions/" "https://www.wise2.net/wisevisions/"             https://www.wise2.net/wisevisions
+          ok "all clipper URL checks passed"
