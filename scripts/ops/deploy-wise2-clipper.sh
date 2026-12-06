@@ -27,10 +27,28 @@ test -f "$NGINX_SNIPPET" || {
 
 echo "Deploying WISE² clipper from $SRC"
 
-mkdir -p "$APP_DIR"/{input,output,inbox,clips,archive,logs,review,public}
+mkdir -p "$APP_DIR"/{input,output,inbox,clips,archive,logs,review,public,cache}
 install -m 755 "$SRC/clip.sh" "$APP_DIR/clip.sh"
 install -m 644 "$SRC/server.py" "$APP_DIR/server.py"
 install -m 644 "$SRC/public/index.html" "$APP_DIR/public/index.html"
+
+# Landing-page imagery: stored base64 in git (deploy/clipper/public/assets/*.b64),
+# decoded here and served publicly by server.py at /clipper/assets/<name>.
+ASSET_SRC="$SRC/public/assets"
+ASSET_DIR="$APP_DIR/public/assets"
+mkdir -p "$ASSET_DIR"
+shopt -s nullglob
+for encoded in "$ASSET_SRC"/*.b64; do
+  name="$(basename "$encoded" .b64)"
+  if [[ ! "$name" =~ ^[a-z0-9][a-z0-9-]*\.(webp|jpg|png|svg)$ ]]; then
+    echo "Skipping unexpected asset name: $name" >&2
+    continue
+  fi
+  base64 -d "$encoded" >"$ASSET_DIR/$name.tmp"
+  chmod 644 "$ASSET_DIR/$name.tmp"
+  mv -f "$ASSET_DIR/$name.tmp" "$ASSET_DIR/$name"
+done
+shopt -u nullglob
 mkdir -p "$UNIT_DIR"
 install -m 644 "$SRC/wise2-clipper.service" "$UNIT_DIR/wise2-clipper.service"
 
@@ -117,7 +135,12 @@ redirect_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/clippe
 studio_head="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio/ | awk 'NR==1{print $2}' | tr -d '\r')"
 studio_get="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio/)"
 
+asset_code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/assets/hero.webp)"
+status_code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/status)"
+
 test "$landing_code" = 200
+test "$asset_code" = 200
+test "$status_code" = 200
 test "$redirect_loc" = "https://www.wise2.net/clipper/"
 test "$studio_head" = 401
 test "$studio_get" = 401
@@ -133,7 +156,7 @@ test "$auth_head" = 200
 printf '%s\n' "$auth_health" | grep -q '"status": "online"'
 
 echo "Clipper deploy verified:"
-echo "  landing=$landing_code redirect=$redirect_loc"
+echo "  landing=$landing_code redirect=$redirect_loc asset=$asset_code status=$status_code"
 echo "  studio_unauth GET/HEAD=$studio_get/$studio_head"
 echo "  studio_auth GET/HEAD=$auth_get/$auth_head"
 echo "  health=$auth_health"
