@@ -132,6 +132,8 @@ done
 echo "Verifying clipper endpoints"
 landing_code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/)"
 redirect_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
+bare_studio_code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio)"
+bare_studio_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
 studio_head="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio/ | awk 'NR==1{print $2}' | tr -d '\r')"
 studio_get="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio/)"
 
@@ -142,6 +144,8 @@ test "$landing_code" = 200
 test "$asset_code" = 200
 test "$status_code" = 200
 test "$redirect_loc" = "https://www.wise2.net/clipper/"
+test "$bare_studio_code" = 308
+test "$bare_studio_loc" = "https://www.wise2.net/clipper/studio/"
 test "$studio_head" = 401
 test "$studio_get" = 401
 
