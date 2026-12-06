@@ -47,3 +47,5 @@ jobs:
           test "$code" = 200
           studio="$(curl -sS -o /dev/null -w '%{http_code}' https://www.wise2.net/clipper/studio/)"
           test "$studio" = 401
+          asset="$(curl -sS -o /dev/null -w '%{http_code}' https://www.wise2.net/clipper/assets/hero.webp)"
+          test "$asset" = 200
