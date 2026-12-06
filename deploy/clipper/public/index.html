@@ -2,106 +2,225 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>WISE² Clipper Engine</title>
-  <meta name="theme-color" content="#050b16">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061a2b'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='700' font-size='34' text-anchor='middle' fill='%235bd3ff'%3EW%C2%B2%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="WISE² Clipper Engine — AI-ready video production and cinematic editing workflows.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>WISE² Clipper — GPU clip room</title>
+  <meta name="description" content="WISE² Clipper: the station's own clip room. Upload raw footage, mark in and out, render H.264 on NVIDIA NVENC.">
+  <meta name="theme-color" content="#121417">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="WISE² Clipper">
+  <meta property="og:image" content="https://www.wise2.net/clipper/assets/hero.webp">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111316'/%3E%3Crect x='10' y='40' width='44' height='6' rx='1' fill='%233fd39a'/%3E%3Ctext x='32' y='34' font-family='Arial' font-weight='700' font-size='24' text-anchor='middle' fill='%23e6e8eb'%3EW%C2%B2%3C/text%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="/clipper/assets/hero.webp">
   <style>
-    :root { color-scheme: dark }
-    * { box-sizing: border-box }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font: 16px system-ui, Arial;
-      background: radial-gradient(ellipse at 50% 10%, #113a58, #050b16 65%);
-      color: #e2f4ff;
-    }
-    header, main, footer { max-width: 1100px; margin: auto; padding: 24px }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #204c68;
-    }
-    a { color: #8bdfff }
-    h1 {
-      font-size: clamp(42px, 7vw, 86px);
-      line-height: 1.05;
-      margin: 60px 0 16px;
-      letter-spacing: -3px;
-    }
-    h1 span { color: #5bd3ff }
-    p { line-height: 1.7; color: #a9c8d9; max-width: 700px }
-    .tag { color: #72d6ff; letter-spacing: 3px; font-size: 12px }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 16px;
-      margin-top: 50px;
-    }
-    .card {
-      border: 1px solid #2b6789;
-      background: #0b1e30;
-      padding: 25px;
-      border-radius: 12px;
-    }
-    .card h2 { font-size: 20px }
-    .button {
-      display: inline-block;
-      background: #2fbbfa;
-      color: #041521;
-      text-decoration: none;
-      padding: 14px 22px;
-      border-radius: 8px;
-      font-weight: 750;
-      margin: 16px 12px 0 0;
-    }
-    .secondary {
-      background: transparent;
-      color: #a3e8ff;
-      border: 1px solid #3784a8;
-    }
-    footer { color: #8fb0c4; font-size: 13px }
-    header { flex-wrap: wrap; gap: 8px 16px }
-    .button:hover { background: #5bd3ff }
-    .secondary:hover { background: #0b1e30; color: #fff }
-    :focus-visible { outline: 2px solid #8bdfff; outline-offset: 3px }
-    @media (max-width: 560px) {
-      header, main, footer { padding: 16px }
-      h1 { margin-top: 32px; letter-spacing: -2px }
-      .button { display: block; text-align: center; margin: 12px 0 0 }
-      .grid { margin-top: 32px }
+    :root{color-scheme:dark;--bg:#0b0c0e;--p:#131518;--p2:#181b1f;--ln:#24282e;--ln2:#30353c;--tx:#d9dde2;--mu:#8b939d;--dim:#5d646d;
+      --ac:#3fd39a;--amb:#e5a13a;--red:#e5484d;
+      --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+      --sans:Inter,"SF Pro Text",-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+    body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.04;z-index:50;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+    a{color:inherit}
+    :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+    .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+    .lbl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);font-weight:600}
+    /* app bar */
+    .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:46px;padding:0 16px;
+      background:linear-gradient(#17191d,#121417);border-bottom:1px solid #000;box-shadow:inset 0 -1px 0 var(--ln)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px;letter-spacing:.02em;text-decoration:none;white-space:nowrap}
+    .brand b{display:inline-grid;place-items:center;height:22px;padding:0 6px;border-radius:3px;background:#e6e8eb;color:#0b0c0e;font-size:12px}
+    .sep{width:1px;height:20px;background:var(--ln2)}
+    nav{display:flex;gap:18px;font-size:12.5px;color:var(--mu)}
+    nav a{text-decoration:none}nav a:hover{color:var(--tx)}
+    .grow{flex:1}
+    .led{display:flex;align-items:center;gap:6px;font:600 10.5px/1 var(--mono);letter-spacing:.06em;color:var(--mu);white-space:nowrap}
+    .led i{width:7px;height:7px;border-radius:50%;background:#3a3f45}
+    .led.on i{background:var(--ac);box-shadow:0 0 6px rgba(63,211,154,.7)}
+    .led.warn i{background:var(--amb);box-shadow:0 0 6px rgba(229,161,58,.6)}
+    .btn{font:600 12px/1 var(--sans);color:var(--tx);background:linear-gradient(#2a2e34,#22262b);border:1px solid #0a0b0d;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06);border-radius:3px;padding:0 12px;height:30px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+    .btn:hover{background:linear-gradient(#32373e,#292d33)}
+    .btn.pri{background:linear-gradient(#45d9a1,#2fb784);color:#06140e;border-color:#0f3b2a}
+    .btn.pri:hover{background:linear-gradient(#5be3ae,#39c690)}
+    .btn kbd{font:600 10px var(--mono);opacity:.7}
+    /* layout */
+    .wrap{max-width:1360px;margin:0 auto;padding:10px}
+    .panel{background:var(--p);border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 0 0 1px var(--ln);border-radius:4px;min-width:0}
+    .ph{display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;background:var(--p2);border-bottom:1px solid #000;box-shadow:0 1px 0 var(--ln);border-radius:4px 4px 0 0}
+    .ph .lbl{flex:1}.ph .meta{font:11px var(--mono);color:var(--dim)}
+    .stage{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:8px}
+    /* left: copy + spec sheet */
+    .intro{display:flex;flex-direction:column}
+    .intro .body{padding:22px 20px 8px}
+    h1{font-size:clamp(28px,3.1vw,40px);line-height:1.04;letter-spacing:-.025em;margin:6px 0 14px;font-weight:700}
+    h1 em{font-style:normal;color:var(--ac)}
+    .intro p{color:#aab2bb;margin:0 0 12px;max-width:44ch}
+    .specs{margin:6px 0 0;padding:0;list-style:none;border-top:1px solid #000;box-shadow:inset 0 1px 0 var(--ln)}
+    .specs li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:9px 20px;border-bottom:1px solid #0e1012;font:12px/1.4 var(--mono)}
+    .specs li span:first-child{color:var(--dim);letter-spacing:.06em;text-transform:uppercase;font-size:10.5px;padding-top:1px}
+    .cta{display:flex;gap:8px;flex-wrap:wrap;padding:16px 20px 20px;margin-top:auto}
+    /* program monitor */
+    .mon .screen{position:relative;aspect-ratio:16/9;background:#000 url("/clipper/assets/hero.webp") center/cover;overflow:hidden}
+    .mon .screen::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
+    .safe{position:absolute;inset:5%;border:1px solid rgba(255,255,255,.12);z-index:1}
+    .safe::before{content:"";position:absolute;inset:5.5%;border:1px dashed rgba(255,255,255,.08)}
+    .ovl{position:absolute;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;z-index:2;font:600 11px/1 var(--mono);text-shadow:0 1px 2px #000}
+    .ovl.t{top:10px}.ovl.b{bottom:10px}
+    .tag{background:rgba(0,0,0,.6);padding:4px 6px;border-radius:2px;color:#d3d8de}
+    .tag.rec{color:#fff}.tag.rec::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:0}
+    .meters{position:absolute;right:10px;top:34px;bottom:34px;width:14px;display:flex;gap:2px;z-index:2}
+    .meters i{flex:1;background:linear-gradient(to top,#2fb784 0 62%,#d8c43a 62% 82%,#e5484d 82%);border-radius:1px;
+      -webkit-mask:linear-gradient(to top,#000 var(--lv),rgba(0,0,0,.18) var(--lv));mask:linear-gradient(to top,#000 var(--lv),rgba(0,0,0,.18) var(--lv))}
+    .transport{display:flex;align-items:center;gap:12px;padding:8px 10px;font:11px var(--mono);color:var(--mu);flex-wrap:wrap}
+    .tcbig{font:600 18px/1 var(--mono);color:#f0f2f4;background:#0a0b0c;border:1px solid #000;box-shadow:0 0 0 1px var(--ln);padding:6px 10px;border-radius:3px}
+    .transport b{color:var(--tx);font-weight:600}.transport .in b,.transport .out b{color:var(--amb)}
+    /* timeline */
+    .tl{margin-top:8px}
+    .tlin{overflow-x:auto}
+    .tlgrid{min-width:760px;position:relative}
+    .ruler{position:relative;height:22px;margin-left:56px;border-bottom:1px solid #000;
+      background:repeating-linear-gradient(90deg,var(--ln2) 0 1px,transparent 1px 10%) bottom/100% 8px no-repeat,
+      repeating-linear-gradient(90deg,var(--ln) 0 1px,transparent 1px 2%) bottom/100% 4px no-repeat}
+    .ruler span{position:absolute;top:4px;font:10px var(--mono);color:var(--dim);transform:translateX(3px)}
+    .trk{display:grid;grid-template-columns:56px 1fr;height:62px;border-bottom:1px solid #000;box-shadow:0 1px 0 var(--ln)}
+    .trk.a{height:38px}
+    .thd{display:flex;align-items:center;justify-content:center;font:700 11px var(--mono);color:var(--mu);background:var(--p2);border-right:1px solid #000}
+    .lane{position:relative;background:#0e1012}
+    .clip{position:absolute;top:4px;bottom:4px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.7);background:#26313a center/auto 100% repeat-x;overflow:hidden}
+    .clip .nm{position:absolute;left:0;top:0;font:600 10px/1 var(--sans);background:rgba(18,44,70,.88);color:#d8e6f2;padding:3px 6px;border-bottom-right-radius:2px;white-space:nowrap}
+    .clip.au{background:#0f241d center/100% 100% no-repeat}
+    .clip.au .nm{background:rgba(14,56,40,.9);color:#cfeee0}
+    .rng{position:absolute;top:0;bottom:0;border-left:3px solid var(--amb);border-right:3px solid var(--amb);background:rgba(229,161,58,.07);pointer-events:none}
+    .phl{position:absolute;top:0;bottom:0;width:1px;background:var(--red);z-index:3}
+    .phl::before{content:"";position:absolute;top:-1px;left:-5px;border:5px solid transparent;border-top:7px solid var(--red)}
+    .tlfoot{display:flex;gap:18px;padding:7px 10px;font:11px var(--mono);color:var(--dim);flex-wrap:wrap;border-top:1px solid #000;box-shadow:inset 0 1px 0 var(--ln)}
+    /* media pool */
+    .pool{margin-top:8px}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px}
+    figure{margin:0;background:var(--p2);border:1px solid #000;box-shadow:0 0 0 1px var(--ln);border-radius:3px;overflow:hidden}
+    figure .th{position:relative;aspect-ratio:16/9;background:#000}
+    figure img{width:100%;height:100%;object-fit:cover;display:block}
+    figure .d{position:absolute;right:5px;bottom:5px;font:600 10px/1 var(--mono);background:rgba(0,0,0,.75);padding:3px 4px;border-radius:2px}
+    figcaption{padding:8px 10px}
+    figcaption b{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    figcaption span{font:10.5px var(--mono);color:var(--mu)}
+    footer{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:16px 12px 28px;color:var(--dim);font-size:12px;max-width:1360px;margin:0 auto}
+    footer a{color:var(--mu);text-decoration:none}footer a:hover{color:var(--tx)}
+    @media(max-width:980px){.stage{grid-template-columns:1fr}.mon{order:-1}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){
+      .bar{gap:10px;padding:0 10px}.bar nav,.bar .sep,.hide-sm{display:none}
+      .wrap{padding:6px}.intro .body{padding:18px 14px 6px}.specs li{padding:8px 14px;grid-template-columns:84px 1fr}
+      .cta{padding:14px}.cta .btn{flex:1;justify-content:center;height:40px}
+      .tcbig{font-size:15px}.meters{display:none}
+      .cards{grid-template-columns:1fr 1fr;gap:6px;padding:6px}
     }
   </style>
 </head>
 <body>
-  <header>
-    <strong>WISE² <span style="color:#6bdcff">CLIPPER</span></strong>
-    <nav><a href="/wisevisions/">WiseVisions</a> · <a href="/trading">Trading</a></nav>
+  <header class="bar">
+    <a class="brand" href="/clipper/"><b>WISE²</b>Clipper</a>
+    <div class="sep"></div>
+    <nav><a href="/wisevisions/">WiseVisions</a><a href="/trading">Trading</a></nav>
+    <div class="grow"></div>
+    <span class="led" id="ledEngine" title="Clipper engine"><i></i>ENGINE</span>
+    <span class="led hide-sm" id="ledGpu" title="GPU encoder"><i></i>NVENC</span>
+    <a class="btn" href="/clipper/studio/">Operator login</a>
   </header>
-  <main>
-    <div class="tag">WISE² SOUND LABS × WISEVISIONS</div>
-    <h1>MAKE EVERY<br><span>FRAME COUNT.</span></h1>
-    <p>Precision clipping, GPU-assisted encoding, cinematic editing workflows and production coordination — powered by the WISE² ecosystem.</p>
-    <a class="button" href="/wisevisions/">EXPLORE WISEVISIONS</a>
-    <a class="button secondary" href="/clipper/studio/">PRODUCTION STUDIO <small>(login)</small></a>
-    <div class="grid">
-      <div class="card">
-        <h2>Precision clipping</h2>
-        <p>Cut and package footage with frame-conscious timing and efficient H.264 exports.</p>
-      </div>
-      <div class="card">
-        <h2>GPU-powered workflow</h2>
-        <p>Production engine supports NVIDIA NVENC encoding with CPU fallback.</p>
-      </div>
-      <div class="card">
-        <h2>Creator integration</h2>
-        <p>Connect your workflow with WiseVisions, Sound Labs and the wider WISE² production ecosystem.</p>
-      </div>
+
+  <main class="wrap">
+    <div class="stage">
+      <section class="panel intro" aria-labelledby="h">
+        <div class="ph"><span class="lbl">Project</span><span class="meta">wise2-station-reel</span></div>
+        <div class="body">
+          <div class="lbl">WISE² · WiseVisions clip room</div>
+          <h1 id="h">Cut the reel on our own <em>GPUs</em>.</h1>
+          <p>Clipper is the station-side edit bay behind WiseVisions. Operators drop in raw footage, mark an in and out on the timeline, and the cut renders on the WISE² box — no third-party upload, no watermark, no waiting in someone else's queue.</p>
+        </div>
+        <ul class="specs">
+          <li><span>Encoder</span><span>h264_nvenc · preset p4 · CQ 22</span></li>
+          <li><span>Fallback</span><span>libx264 · veryfast · CRF 21</span></li>
+          <li><span>Audio</span><span>AAC · MP4 +faststart</span></li>
+          <li><span>Ingest</span><span>mp4 · mov · mkv · webm ≤ 500 MB</span></li>
+          <li><span>Clip length</span><span>0.1 – 600 s, frame-stepped trim</span></li>
+          <li><span>Access</span><span>Studio is operator-only</span></li>
+        </ul>
+        <div class="cta">
+          <a class="btn pri" href="/clipper/studio/">Open Studio</a>
+          <a class="btn" href="/wisevisions/">WiseVisions work</a>
+        </div>
+      </section>
+
+      <section class="panel mon" aria-label="Program monitor">
+        <div class="ph"><span class="lbl">Program</span><span class="meta">wise2-station-hero.mp4 · 1280×720 · 24p</span></div>
+        <div class="screen" role="img" aria-label="Still from the WISE² station hero film: chrome WISE² logo in a misty subway station">
+          <div class="safe"></div>
+          <div class="ovl t"><span class="tag rec">PGM</span><span class="tag">01:00:04:22</span></div>
+          <div class="meters" aria-hidden="true"><i style="--lv:71%"></i><i style="--lv:64%"></i></div>
+          <div class="ovl b"><span class="tag">V1 · A1</span><span class="tag">h264 · 4:2:0 · Rec.709</span></div>
+        </div>
+        <div class="transport">
+          <span class="tcbig">01:00:04:22</span>
+          <span class="in">IN <b>01:00:04:00</b></span>
+          <span class="out">OUT <b>01:00:18:12</b></span>
+          <span>DUR <b>00:00:14:12</b></span>
+          <span class="hide-sm">FPS <b>24</b></span>
+        </div>
+      </section>
     </div>
-    <p><small>Public showcase requires no password. Production uploads and rendering are restricted to authorized operators.</small></p>
+
+    <section class="panel tl" aria-label="Timeline">
+      <div class="ph"><span class="lbl">Timeline — Reel A</span><span class="meta">2 clips · 00:01:14:12</span></div>
+      <div class="tlin">
+        <div class="tlgrid">
+          <div class="ruler">
+            <span style="left:0">00:00</span><span style="left:10%">00:07</span><span style="left:20%">00:15</span><span style="left:30%">00:22</span><span style="left:40%">00:30</span>
+            <span style="left:50%">00:37</span><span style="left:60%">00:44</span><span style="left:70%">00:52</span><span style="left:80%">00:59</span><span style="left:90%">01:07</span>
+          </div>
+          <div class="trk"><div class="thd">V1</div><div class="lane">
+            <div class="clip" style="left:0;width:43%;background-image:url('/clipper/assets/strip-hero.webp')"><span class="nm">wise2-station-hero.mp4</span></div>
+            <div class="clip" style="left:43.2%;width:56.8%;background-image:url('/clipper/assets/strip-intro.webp')"><span class="nm">wise2-official-intro.mp4</span></div>
+          </div></div>
+          <div class="trk a"><div class="thd">A1</div><div class="lane">
+            <div class="clip au" style="left:0;width:43%;background-image:url('/clipper/assets/wave-hero.webp')"><span class="nm">station-hero · AAC</span></div>
+            <div class="clip au" style="left:43.2%;width:56.8%;background-image:url('/clipper/assets/wave-intro.webp')"><span class="nm">official-intro · AAC</span></div>
+          </div></div>
+          <div style="position:absolute;top:22px;bottom:0;left:56px;right:0;pointer-events:none">
+            <div class="rng" style="left:5.4%;width:19.5%"></div>
+            <div class="phl" style="left:6.6%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tlfoot"><span>SEQ 1280×720 · 24p</span><span>IN/OUT marks render to MP4</span><span class="hide-sm">I · O · SPACE · ← →</span></div>
+    </section>
+
+    <section class="panel pool" aria-label="Media pool">
+      <div class="ph"><span class="lbl">Media Pool — from the WISE² reel</span><span class="meta">4 items</span></div>
+      <div class="cards">
+        <figure><div class="th"><img src="/clipper/assets/card-1.webp" alt="WISE² mascot on a subway platform" loading="lazy" width="640" height="360"><span class="d">00:00:42:15</span></div>
+          <figcaption><b>wise2-official-intro.mp4</b><span>TC 00:00:13:02 · 910×512 · 30p · h264</span></figcaption></figure>
+        <figure><div class="th"><img src="/clipper/assets/card-2.webp" alt="Fog rolling over an empty station platform" loading="lazy" width="640" height="360"><span class="d">00:00:32:00</span></div>
+          <figcaption><b>wise2-station-hero.mp4</b><span>TC 00:00:12:07 · 1280×720 · 24p · h264</span></figcaption></figure>
+        <figure><div class="th"><img src="/clipper/assets/card-3.webp" alt="Empty subway platform with WISE² signage" loading="lazy" width="640" height="360"><span class="d">00:00:42:15</span></div>
+          <figcaption><b>wise2-official-intro.mp4</b><span>TC 00:00:39:07 · 910×512 · 30p · h264</span></figcaption></figure>
+        <figure><div class="th"><img src="/clipper/assets/card-4.webp" alt="Neon-lit service tunnel" loading="lazy" width="640" height="360"><span class="d">00:00:32:00</span></div>
+          <figcaption><b>wise2-station-hero.mp4</b><span>TC 00:00:24:15 · 1280×720 · 24p · h264</span></figcaption></figure>
+      </div>
+    </section>
   </main>
-  <footer>WISE² · CREATIVE INFRASTRUCTURE</footer>
+
+  <footer>
+    <span>WISE² · Creative infrastructure · Footage: WISE² station hero &amp; official intro</span>
+    <span><a href="/wisevisions/">WiseVisions</a> · <a href="/trading">Trading</a> · <a href="/clipper/studio/">Operator login</a></span>
+  </footer>
+
+  <script>
+    fetch('/clipper/status', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+      if (!s) return;
+      document.getElementById('ledEngine').className = 'led ' + (s.status === 'online' ? 'on' : 'warn');
+      var g = document.getElementById('ledGpu');
+      g.className = 'led hide-sm ' + (s.nvenc ? 'on' : 'warn');
+      g.lastChild.textContent = s.nvenc ? 'NVENC' : 'CPU x264';
+    }).catch(function () {});
+  </script>
 </body>
 </html>
