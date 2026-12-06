@@ -100,6 +100,18 @@ replacement = "\n" + locations
 if not pattern.search(text):
     raise SystemExit("Could not locate existing /clipper nginx block to replace")
 updated = pattern.sub(replacement, text, count=1)
+# Keep `return 301 /path/;` from emitting http://www.wise2.net:18081/... on this
+# Cloudflare origin (HTTP listener on 18081, Host without a port).
+listen = "listen 127.0.0.1:18081;"
+if listen not in updated:
+    raise SystemExit("Could not find listen 127.0.0.1:18081; to attach redirect flags")
+updated = re.sub(r"\n\s*absolute_redirect off;", "", updated)
+updated = re.sub(r"\n\s*port_in_redirect off;", "", updated)
+updated = updated.replace(
+    listen,
+    listen + "\n absolute_redirect off;\n port_in_redirect off;",
+    1,
+)
 _fd, name = tempfile.mkstemp(prefix="wise2-clipper-nginx-", suffix=".conf")
 pathlib.Path(name).write_text(updated)
 print(name)
@@ -149,6 +161,13 @@ test "$bare_studio_loc" = "https://www.wise2.net/clipper/studio/"
 test "$studio_head" = 401
 test "$studio_get" = 401
 
+# Slash redirects on this vhost must not leak the origin port.
+radio_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/radio | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
+visions_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/wisevisions | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
+case "$radio_loc" in /radio/|https://www.wise2.net/radio/) ;; *) echo "Bad /radio Location: $radio_loc" >&2; exit 1 ;; esac
+case "$visions_loc" in /wisevisions/|https://www.wise2.net/wisevisions/) ;; *) echo "Bad /wisevisions Location: $visions_loc" >&2; exit 1 ;; esac
+printf '%s%s' "$radio_loc" "$visions_loc" | grep -q ':18081' && { echo "Redirect still leaks :18081" >&2; exit 1; }
+
 TOKEN="$(cat "$APP_DIR/access-token")"
 AUTH="$(printf 'clipper:%s' "$TOKEN" | base64 -w0)"
 auth_get="$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Basic $AUTH" -H 'Host: www.wise2.net' http://127.0.0.1:18081/clipper/studio/)"
@@ -161,6 +180,7 @@ printf '%s\n' "$auth_health" | grep -q '"status": "online"'
 
 echo "Clipper deploy verified:"
 echo "  landing=$landing_code redirect=$redirect_loc asset=$asset_code status=$status_code"
+echo "  radio=$radio_loc wisevisions=$visions_loc"
 echo "  studio_unauth GET/HEAD=$studio_get/$studio_head"
 echo "  studio_auth GET/HEAD=$auth_get/$auth_head"
 echo "  health=$auth_health"

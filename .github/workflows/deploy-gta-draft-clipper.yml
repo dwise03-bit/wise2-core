@@ -51,3 +51,8 @@ jobs:
           test "$bare" = "308 https://www.wise2.net/clipper/studio/"
           asset="$(curl -sS -o /dev/null -w '%{http_code}' https://www.wise2.net/clipper/assets/hero.webp)"
           test "$asset" = 200
+          radio="$(curl -sSI https://www.wise2.net/radio | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
+          visions="$(curl -sSI https://www.wise2.net/wisevisions | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
+          case "$radio" in /radio/|https://www.wise2.net/radio/) ;; *) echo "Bad /radio Location: $radio" >&2; exit 1 ;; esac
+          case "$visions" in /wisevisions/|https://www.wise2.net/wisevisions/) ;; *) echo "Bad /wisevisions Location: $visions" >&2; exit 1 ;; esac
+          printf '%s%s' "$radio" "$visions" | grep -q ':18081' && { echo "Public redirect still leaks :18081" >&2; exit 1; }
