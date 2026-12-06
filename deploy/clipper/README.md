@@ -33,3 +33,10 @@ serves them without auth at `/clipper/assets/<name>`. To refresh one:
 ```bash
 WISE2_CLIPPER_BASE=/tmp/clipper-test WISE2_CLIPPER_PORT=18899 python3 deploy/clipper/server.py
 ```
+
+## Origin redirects
+
+The live `wise2-trading-proxy` vhost (not checked in as a whole file) listens on
+`127.0.0.1:18081`. `deploy-wise2-clipper.sh` injects `absolute_redirect off;` and
+`port_in_redirect off;` after that listen line so relative `return 301 /path/;`
+rules do not advertise `http://www.wise2.net:18081`.
