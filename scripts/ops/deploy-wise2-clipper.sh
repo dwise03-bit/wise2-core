@@ -166,7 +166,9 @@ radio_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/radio | a
 visions_loc="$(curl -sSI -H 'Host: www.wise2.net' http://127.0.0.1:18081/wisevisions | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
 case "$radio_loc" in /radio/|https://www.wise2.net/radio/) ;; *) echo "Bad /radio Location: $radio_loc" >&2; exit 1 ;; esac
 case "$visions_loc" in /wisevisions/|https://www.wise2.net/wisevisions/) ;; *) echo "Bad /wisevisions Location: $visions_loc" >&2; exit 1 ;; esac
-printf '%s%s' "$radio_loc" "$visions_loc" | grep -q ':18081' && { echo "Redirect still leaks :18081" >&2; exit 1; }
+case "$radio_loc$visions_loc" in
+  *:18081*) echo "Redirect still leaks :18081: radio=$radio_loc wisevisions=$visions_loc" >&2; exit 1 ;;
+esac
 
 TOKEN="$(cat "$APP_DIR/access-token")"
 AUTH="$(printf 'clipper:%s' "$TOKEN" | base64 -w0)"
