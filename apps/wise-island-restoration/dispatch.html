@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subcontractor Dispatch &amp; Margin Hub | Wise Island Exterior Restoration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <style>
+    .ops-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .kpi-tile {
+      background: #121417;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 4px 0 2px;
+    }
+
+    .split-bar {
+      display: flex;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #121417;
+      border: 1px solid var(--border-subtle);
+      margin-top: 16px;
+    }
+
+    .split-sub { background: #F59E0B; transition: width 0.2s; }
+    .split-mat { background: #60A5FA; transition: width 0.2s; }
+    .split-net { background: #10B981; transition: width 0.2s; }
+
+    .sms-preview {
+      background: #0D1014;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      color: #E5E7EB;
+      margin-top: 14px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .roster-table-wrap {
+      overflow-x: auto;
+      margin-top: 18px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 0.88rem;
+    }
+
+    .roster-table th {
+      background: #121417;
+      color: var(--text-secondary);
+      text-align: left;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .roster-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    .roster-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    @media (max-width: 980px) {
+      .ops-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-lockup">
+        <div class="brand-logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+            <path d="M8 11h8"/>
+            <path d="M9.5 14.5l2 2 4-4.5"/>
+          </svg>
+        </div>
+        <div class="brand-text-wrap">
+          <span class="brand-title">WISE ISLAND EXTERIOR RESTORATION</span>
+          <span class="brand-subtitle">Internal Subcontractor Dispatch &amp; Margin Hub</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Landing Page</a>
+        <a href="flyer.html" class="nav-link">Commercial Flyer</a>
+        <a href="waiver.html" class="nav-link">Waiver</a>
+        <a href="dispatch.html" class="nav-link active">Dispatch Hub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-icon" data-open-settings>&#9881; Business Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section-tight">
+    <div class="container">
+      <div class="section-header" style="margin-bottom:24px;">
+        <div class="eyebrow">Operations Control Center • Founder: Darrin Wise</div>
+        <h1 class="section-title" style="margin-bottom:6px;">Subcontractor Dispatch, Margin &amp; COI Hub</h1>
+        <p class="section-subtitle">
+          Calculate 50/50 subcontractor splits, verify material allowances against the 8–14% target, generate compliant SMS work orders, and track crew COI &amp; W-9 status.
+        </p>
+      </div>
+
+      <!-- TOP ROW: MARGIN CALCULATOR + SMS WORK ORDER GENERATOR -->
+      <div class="ops-grid">
+        <!-- 50/50 MARGIN & PAYOUT CALCULATOR -->
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h2 style="font-size:1.6rem;margin:0;">50/50 Margin &amp; Payout Calculator</h2>
+            <span class="badge badge-amber">50% Sub Split</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="m-quote">Customer Gross Quote ($)</label>
+              <input type="number" id="m-quote" min="0" step="5" value="450" />
+            </div>
+            <div class="form-group">
+              <label for="m-materials">Material Cost ($)</label>
+              <input type="number" id="m-materials" min="0" step="1" value="48" />
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-tile">
+              <div class="kpi-label">Sub Payout (50%)</div>
+              <div class="kpi-val" id="kpi-sub" style="color:var(--accent-amber);">$225.00</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">50.0% of gross</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Materials</div>
+              <div class="kpi-val" id="kpi-mat" style="color:#60A5FA;">$48.00</div>
+              <div id="kpi-mat-pct" style="font-size:0.78rem;color:var(--accent-green);font-weight:700;">10.7% (On Target 8–14%)</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label">Net Owner Profit</div>
+              <div class="kpi-val" id="kpi-net" style="color:var(--accent-green);">$177.00</div>
+              <div id="kpi-net-pct" style="font-size:0.78rem;color:var(--text-secondary);">39.3% net margin</div>
+            </div>
+          </div>
+
+          <div class="split-bar" aria-label="Gross Quote Breakdown Bar">
+            <div class="split-sub" id="bar-sub" style="width:50%;"></div>
+            <div class="split-mat" id="bar-mat" style="width:11%;"></div>
+            <div class="split-net" id="bar-net" style="width:39%;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--text-muted);margin-top:6px;">
+            <span>&#9632; <span style="color:#F59E0B;">Subcontractor (50%)</span></span>
+            <span>&#9632; <span style="color:#60A5FA;">Materials (Target 8–14%)</span></span>
+            <span>&#9632; <span style="color:#10B981;">Owner Net Profit</span></span>
+          </div>
+
+          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-push-payout">
+              Send Payout to Work Order &rarr;
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-set-11pct">
+              Auto-Estimate Materials (11%)
+            </button>
+          </div>
+        </section>
+
+        <!-- 1-CLICK SMS WORK ORDER GENERATOR -->
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h2 style="font-size:1.6rem;margin:0;">1-Click SMS Work-Order Generator</h2>
+            <span class="badge badge-green">SOP Rules Auto-Embedded</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="wo-num">Work Order #</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="wo-num" value="WI-2026-101" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-next-wo" title="Increment Work Order #">+1</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="wo-sub-select">Assign Subcontractor (From Roster)</label>
+              <select id="wo-sub-select">
+                <option value="">-- Manual Phone / Select Crew --</option>
+              </select>
+            </div>
+
+            <div class="form-group full">
+              <label for="wo-property">Property Name &amp; Address</label>
+              <input type="text" id="wo-property" placeholder="e.g. Centereach Plaza — 2140 Middle Country Rd, Centereach, NY" />
+            </div>
+
+            <div class="form-group">
+              <label for="wo-contact">On-Site Contact</label>
+              <input type="text" id="wo-contact" placeholder="e.g. Mike (Mgr) 631-555-0188" />
+            </div>
+
+            <div class="form-group">
+              <label for="wo-window">Target Window</label>
+              <input type="text" id="wo-window" value="Tomorrow 7:00 AM – 10:00 AM (Before Open)" />
+            </div>
+
+            <div class="form-group full">
+              <label for="wo-scope">Surface &amp; Color-Match Scope</label>
+              <input type="text" id="wo-scope" placeholder="e.g. Rear alley painted cinderblock (12x8ft), stain-block primer + exact beige masonry match + sacrificial shield" />
+            </div>
+
+            <div class="form-group">
+              <label for="wo-payout">Subcontractor Payout ($)</label>
+              <input type="number" id="wo-payout" min="0" step="5" value="225" />
+            </div>
+
+            <div class="form-group">
+              <label for="wo-sub-phone">Subcontractor Mobile #</label>
+              <input type="tel" id="wo-sub-phone" placeholder="(631) 555-0190" />
+            </div>
+          </div>
+
+          <div class="sms-preview" id="wo-preview" aria-label="Formatted SMS Work Order Preview"></div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-secondary" id="btn-copy-wo" style="flex:1;">
+              &#128203; Copy to Clipboard
+            </button>
+            <a href="#" class="btn btn-primary" id="btn-launch-sms" style="flex:1;">
+              &#128172; Launch SMS Dispatch
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <!-- SUBCONTRACTOR ROSTER & COI TRACKER -->
+      <section class="card" style="margin-top:28px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">Compliance &amp; Crew Readiness (LocalStorage)</div>
+            <h2 style="font-size:1.7rem;margin:0;">Subcontractor Roster &amp; COI Tracker</h2>
+          </div>
+          <span class="badge badge-neutral" id="roster-count-badge">0 Crews</span>
+        </div>
+
+        <form id="roster-form" class="form-grid" style="background:#121417;padding:18px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);">
+          <div class="form-group">
+            <label for="sub-name">Subcontractor / Crew Name *</label>
+            <input type="text" id="sub-name" placeholder="e.g. Suffolk Pro Coatings LLC" required />
+          </div>
+          <div class="form-group">
+            <label for="sub-phone">Mobile Phone *</label>
+            <input type="tel" id="sub-phone" placeholder="(631) 555-0182" required />
+          </div>
+          <div class="form-group">
+            <label for="sub-equip">Equipment Setup</label>
+            <select id="sub-equip">
+              <option value="Airless Sprayer">Airless Sprayer</option>
+              <option value="Hot-Water Rig">Hot-Water Pressure Rig</option>
+              <option value="Both (Airless + Hot-Water)">Both (Airless + Hot-Water)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sub-coi">COI Expiration Date *</label>
+            <input type="date" id="sub-coi" required />
+          </div>
+          <div class="form-group">
+            <label for="sub-w9">W-9 Status</label>
+            <select id="sub-w9">
+              <option value="On File">On File</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sub-agreement">Sub Agreement</label>
+            <select id="sub-agreement">
+              <option value="Signed">Signed</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+          <div class="form-group full" style="display:flex;flex-direction:row;justify-content:flex-end;gap:10px;">
+            <button type="submit" class="btn btn-primary btn-sm">+ Add Subcontractor to Roster</button>
+          </div>
+        </form>
+
+        <div class="roster-table-wrap">
+          <table class="roster-table">
+            <thead>
+              <tr>
+                <th>Subcontractor</th>
+                <th>Phone</th>
+                <th>Equipment</th>
+                <th>COI Expiration</th>
+                <th>W-9 / Agreement</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="roster-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/settings.js?v=3"></script>
+  <script src="js/dispatch.js"></script>
+</body>
+</html>

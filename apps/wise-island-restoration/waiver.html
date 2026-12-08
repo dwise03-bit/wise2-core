@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Property Authorization &amp; Liability Waiver | Wise Island Exterior Restoration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <style>
+    .waiver-container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    .waiver-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .surface-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .check-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: #121417;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .check-pill input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-amber);
+      flex-shrink: 0;
+    }
+
+    .terms-box {
+      background: #121417;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      font-size: 0.88rem;
+      color: #D1D5DB;
+      line-height: 1.55;
+    }
+
+    .terms-box h4 {
+      color: var(--accent-amber);
+      font-size: 1.15rem;
+      margin: 0 0 8px;
+    }
+
+    .terms-box ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sig-pad-wrap {
+      position: relative;
+      background: #FFFFFF;
+      border: 2px solid var(--accent-amber);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #signature-canvas {
+      display: block;
+      width: 100%;
+      height: 200px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .sig-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9CA3AF;
+      font-size: 0.95rem;
+      font-weight: 600;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .sig-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .print-only-header {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.55in;
+      }
+      html, body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        font-size: 10.5pt !important;
+      }
+      .site-header,
+      .no-print {
+        display: none !important;
+      }
+      .print-only-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #111827;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+      .waiver-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .waiver-card {
+        background: #FFFFFF !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      label, .field-label {
+        color: #374151 !important;
+      }
+      input[type="text"],
+      input[type="number"],
+      select,
+      textarea {
+        background: #F9FAFB !important;
+        color: #111827 !important;
+        border: 1px solid #9CA3AF !important;
+        padding: 7px 10px !important;
+      }
+      .check-pill,
+      .terms-box {
+        background: #F9FAFB !important;
+        color: #111827 !important;
+        border: 1px solid #D1D5DB !important;
+      }
+      .terms-box h4 {
+        color: #111827 !important;
+      }
+      .sig-pad-wrap {
+        border: 1.5px solid #111827 !important;
+      }
+      #signature-canvas {
+        height: 145px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN NAVIGATION -->
+  <header class="site-header no-print">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-lockup">
+        <div class="brand-logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+            <path d="M8 11h8"/>
+            <path d="M9.5 14.5l2 2 4-4.5"/>
+          </svg>
+        </div>
+        <div class="brand-text-wrap">
+          <span class="brand-title">WISE ISLAND EXTERIOR RESTORATION</span>
+          <span class="brand-subtitle">Mobile Customer Authorization &amp; Waiver</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Landing Page</a>
+        <a href="flyer.html" class="nav-link">Commercial Flyer</a>
+        <a href="waiver.html" class="nav-link active">Waiver</a>
+        <a href="dispatch.html" class="nav-link">Dispatch Hub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-icon" data-open-settings>&#9881; Business Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="waiver-container">
+    <div class="waiver-card">
+      <!-- PRINT DOCUMENT HEADER -->
+      <div class="print-only-header">
+        <div>
+          <div style="font-family:var(--font-display);font-size:20pt;font-weight:800;letter-spacing:0.03em;">
+            WISE ISLAND EXTERIOR RESTORATION
+          </div>
+          <div style="font-size:9pt;color:#4B5563;">
+            Centereach, NY • Suffolk County 24-Hour Graffiti Removal &amp; Protective Coatings
+          </div>
+        </div>
+        <div style="text-align:right;font-size:9pt;color:#111827;">
+          <div><strong>Phone:</strong> <span data-setting-text="phone">(934) 236-1961</span></div>
+          <div><strong>Email:</strong> <span data-setting-text="email">darrinwisejr@gmail.com</span></div>
+          <div><strong>Web:</strong> <span data-setting-text="domain">wisevillain86.github.io/wise-island-restoration</span></div>
+        </div>
+      </div>
+
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+        <div>
+          <div class="eyebrow">Pre-Spray On-Site Authorization</div>
+          <h1 style="font-size:2.1rem;margin:0;">Property Authorization &amp; Liability Waiver</h1>
+        </div>
+        <span class="badge badge-amber">Sign Before Spraying</span>
+      </div>
+
+      <form id="waiver-form" class="form-grid">
+        <div class="form-group">
+          <label for="w-client">Client / Company Name *</label>
+          <input type="text" id="w-client" placeholder="e.g. Suffolk Retail Holdings LLC" required />
+        </div>
+
+        <div class="form-group">
+          <label for="w-role">Authorized Role *</label>
+          <select id="w-role" required>
+            <option value="Owner">Property Owner</option>
+            <option value="Property Manager">Property Manager</option>
+            <option value="Authorized Agent">Authorized Agent / Tenant Rep</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label for="w-address">Property Address *</label>
+          <input type="text" id="w-address" placeholder="Full street address, town, NY" required />
+        </div>
+
+        <div class="form-group full">
+          <span class="field-label">Surface(s) Approved for Restoration *</span>
+          <div class="surface-check-grid" style="margin-top:4px;">
+            <label class="check-pill"><input type="checkbox" name="surfaces" value="Painted Cinderblock Wall" checked /> Painted Cinderblock</label>
+            <label class="check-pill"><input type="checkbox" name="surfaces" value="Metal Roll-Down Gate" /> Metal Roll-Down Gate</label>
+            <label class="check-pill"><input type="checkbox" name="surfaces" value="Textured Exterior Stucco" /> Exterior Stucco</label>
+            <label class="check-pill"><input type="checkbox" name="surfaces" value="Wood Privacy Fence" /> Wood Privacy Fence</label>
+            <label class="check-pill"><input type="checkbox" name="surfaces" value="Unpainted Brick / Concrete" /> Brick / Concrete</label>
+            <label class="check-pill"><input type="checkbox" name="surfaces" value="Dumpster Enclosure / Doors" /> Dumpster / Trim</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="w-quote">Agreed Flat Quote ($) *</label>
+          <input type="number" id="w-quote" min="150" step="1" placeholder="250" required />
+        </div>
+
+        <div class="form-group">
+          <label for="w-shield">Optional Sacrificial Anti-Graffiti Shield</label>
+          <select id="w-shield">
+            <option value="No">No — Standard Color-Matched Paint-Out Only</option>
+            <option value="Yes">Yes — Include Clear Sacrificial Anti-Graffiti Shield</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label for="w-notes">Specific Scope / Color Notes (Optional)</label>
+          <input type="text" id="w-notes" placeholder="e.g. Rear alley wall only; match existing beige Sherwin-Williams flat masonry" />
+        </div>
+
+        <!-- TERMS & ACKNOWLEDGEMENT -->
+        <div class="form-group full">
+          <div class="terms-box">
+            <h4>Authorization, Color-Match &amp; Overspray Protection Terms</h4>
+            <ul>
+              <li><strong>Property Access &amp; Work Authorization:</strong> The undersigned certifies they are the Property Owner, Property Manager, or Authorized Agent with legal authority to authorize Wise Island Exterior Restoration and its vetted subcontractor technicians to enter the property and perform graffiti removal, priming, color-matched painting, and/or anti-graffiti coating on the approved surface(s).</li>
+              <li><strong>Color-Match &amp; Weathering Tolerance:</strong> Wise Island Exterior Restoration performs exact substrate color-matching. Minor sheen or tonal variance may occur on heavily sun-faded, chalked, porous, or previously patched surfaces until fresh coatings cure and weather.</li>
+              <li><strong>Overspray Protection &amp; 20-Ft Clearance:</strong> Technicians will mask adjacent glass, trim, and signage and maintain a 20-foot spray buffer around parked vehicles. Client agrees to notify tenants to keep vehicles clear of the immediate work zone during active application.</li>
+              <li><strong>Pre-Existing Substrate Conditions:</strong> Wise Island Exterior Restoration is not liable for pre-existing peeling paint, loose mortar, rotted wood, rusted metal slats, or failing stucco uncovered during cleaning or restoration.</li>
+              <li><strong>Payment &amp; Photo Verification:</strong> Upon completion and delivery of same-angle Before &amp; After verification photos, the Agreed Flat Quote above is due per agreed invoice terms.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label class="check-pill" style="border-color:var(--accent-amber);">
+            <input type="checkbox" id="w-agree" required />
+            <span>I have read and accept the Color-Match, Overspray Protection, and Property Authorization terms above and approve work at the Agreed Flat Quote.</span>
+          </label>
+        </div>
+
+        <!-- SIGNATURE PAD -->
+        <div class="form-group full">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span class="field-label">Authorized Signature (Sign with Finger, Stylus, or Mouse) *</span>
+            <span id="sig-status-badge" class="badge badge-neutral no-print">Awaiting Signature</span>
+          </div>
+          <div class="sig-pad-wrap" style="margin-top:6px;">
+            <canvas id="signature-canvas"></canvas>
+            <div class="sig-placeholder" id="sig-placeholder">Sign Here</div>
+          </div>
+          <div class="sig-meta-bar">
+            <div style="font-size:0.86rem;color:var(--text-secondary);">
+              <strong>Date &amp; Timestamp:</strong> <span id="w-timestamp" style="color:var(--text-primary);"></span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm no-print" id="btn-clear-sig">
+              Clear Signature
+            </button>
+          </div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="form-group full no-print" style="display:flex;flex-direction:row;gap:12px;flex-wrap:wrap;margin-top:10px;">
+          <button type="submit" class="btn btn-primary btn-lg" style="flex:1;min-width:240px;">
+            &#128424; Export Signed Authorization PDF / Print
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-save-waiver">
+            Save Record Locally
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- RECENT SAVED WAIVERS (SCREEN ONLY) -->
+    <section class="card no-print" style="margin-top:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <h2 style="font-size:1.35rem;margin:0;">Recent On-Site Signed Waivers (Local)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-history">Clear History</button>
+      </div>
+      <div id="waiver-history-list" style="font-size:0.88rem;color:var(--text-secondary);">
+        No waivers saved on this device yet.
+      </div>
+    </section>
+  </main>
+
+  <script src="js/settings.js?v=3"></script>
+  <script src="js/waiver.js"></script>
+</body>
+</html>

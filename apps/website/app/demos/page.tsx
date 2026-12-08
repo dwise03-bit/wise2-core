@@ -37,6 +37,14 @@ const demos = [
     features: ['Mobile checkout', 'Analytics', 'Inventory sync']
   },
   {
+    name: 'Wise Island Exterior Restoration',
+    description: '24-hour commercial graffiti removal, live quote calculator, printable QR flyer, mobile waiver & subcontractor dispatch suite',
+    url: 'https://wisevillain86.github.io/wise-island-restoration/',
+    status: 'active',
+    clientType: 'Featured',
+    features: ['Before/After slider', 'Live sq-ft quote calc', 'Printable QR flyer', '50/50 Dispatch hub']
+  },
+  {
     name: 'WISE HVAC Demo',
     description: 'Field technician toolkit for HVAC services',
     url: 'https://hvac.wise2.net/wise-hvac-demo/',

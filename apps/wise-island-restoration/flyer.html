@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commercial Flyer &amp; Rate Card | Wise Island Exterior Restoration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <style>
+    body {
+      background: #0D0F12;
+    }
+
+    .flyer-toolbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 0;
+    }
+
+    .flyer-toolbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .flyer-wrapper {
+      padding: 32px 16px 56px;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* EXACT 8.5in x 11in PRINT SHEET */
+    .flyer-sheet {
+      width: 8.5in;
+      min-height: 11in;
+      background: #121417;
+      color: #F3F4F6;
+      border: 1px solid #2D333B;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .flyer-top-bar {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+      color: #121417;
+      padding: 8px 0.42in;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 10.5pt;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .flyer-header {
+      padding: 0.22in 0.42in 0.16in;
+      border-bottom: 2px solid #3A424E;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 2px,
+          rgba(0, 0, 0, 0.22) 2px,
+          rgba(0, 0, 0, 0.22) 14px
+        ),
+        linear-gradient(180deg, #1E242D 0%, #121519 100%);
+    }
+
+    .flyer-brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .flyer-company {
+      font-family: var(--font-display);
+      font-size: 29pt;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 0.95;
+      color: #FFFFFF;
+      margin: 0;
+    }
+
+    .flyer-tagline {
+      color: #F59E0B;
+      font-size: 10pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 3px;
+    }
+
+    .flyer-hero-banner {
+      margin-top: 10px;
+      padding: 11px 15px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 5px solid #F59E0B;
+    }
+
+    .flyer-hero-banner h2 {
+      font-family: var(--font-display);
+      font-size: 22pt;
+      margin: 0 0 3px;
+      color: #FFFFFF;
+      line-height: 1;
+    }
+
+    .flyer-hero-banner p {
+      margin: 0;
+      font-size: 9.2pt;
+      line-height: 1.38;
+      color: #D1D5DB;
+    }
+
+    .flyer-body {
+      padding: 0.16in 0.42in;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+    }
+
+    .flyer-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .flyer-pillar {
+      background: #1C2026;
+      border: 1px solid #2D333B;
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+
+    .flyer-pillar strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 12pt;
+      color: #10B981;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .flyer-pillar span {
+      font-size: 8.2pt;
+      color: #D1D5DB;
+      line-height: 1.3;
+      display: block;
+    }
+
+    .rate-section-title {
+      font-family: var(--font-display);
+      font-size: 14.5pt;
+      color: #F59E0B;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .rate-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1C2026;
+      border: 1px solid #2D333B;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .rate-table th {
+      background: #262C35;
+      color: #F59E0B;
+      text-align: left;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 7px 11px;
+      border-bottom: 1px solid #3E4652;
+    }
+
+    .rate-table td {
+      padding: 7.5px 11px;
+      font-size: 8.8pt;
+      line-height: 1.3;
+      border-bottom: 1px solid #2D333B;
+      vertical-align: middle;
+    }
+
+    .rate-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rate-price {
+      font-family: var(--font-display);
+      font-size: 13pt;
+      font-weight: 800;
+      color: #FFFFFF;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .rate-sub {
+      display: block;
+      font-size: 7.8pt;
+      color: #9CA3AF;
+      margin-top: 1px;
+    }
+
+    .corridor-strip {
+      background: #1C2026;
+      border: 1px solid #2D333B;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-size: 8.4pt;
+      line-height: 1.35;
+      color: #D1D5DB;
+    }
+
+    .corridor-strip strong {
+      color: #F59E0B;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .flyer-footer {
+      background: #1C2026;
+      border-top: 3px solid #F59E0B;
+      padding: 0.16in 0.42in;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .flyer-contact-block h3 {
+      font-family: var(--font-display);
+      font-size: 14.5pt;
+      color: #F59E0B;
+      margin: 0 0 2px;
+    }
+
+    .flyer-phone-big {
+      font-family: var(--font-display);
+      font-size: 25pt;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1;
+      margin: 2px 0 5px;
+    }
+
+    .flyer-meta {
+      font-size: 8.6pt;
+      color: #D1D5DB;
+      line-height: 1.4;
+    }
+
+    .qr-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #121417;
+      border: 1px solid #3E4652;
+      border-radius: 8px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    .qr-svg-wrap {
+      width: 86px;
+      height: 86px;
+      background: #FFFFFF;
+      padding: 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .qr-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    @media print {
+      @page {
+        size: 8.5in 11in;
+        margin: 0;
+      }
+      html, body {
+        width: 8.5in;
+        height: 11in;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #121417 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .site-header,
+      .flyer-toolbar,
+      .no-print {
+        display: none !important;
+      }
+      .flyer-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .flyer-sheet {
+        width: 8.5in !important;
+        height: 11in !important;
+        min-height: 11in !important;
+        max-height: 11in !important;
+        border: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .flyer-sheet {
+        width: 100%;
+        max-height: none;
+        min-height: auto;
+      }
+      .flyer-pillars {
+        grid-template-columns: 1fr;
+      }
+      .flyer-footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN-ONLY NAVIGATION -->
+  <header class="site-header no-print">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-lockup">
+        <div class="brand-logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+            <path d="M8 11h8"/>
+            <path d="M9.5 14.5l2 2 4-4.5"/>
+          </svg>
+        </div>
+        <div class="brand-text-wrap">
+          <span class="brand-title">WISE ISLAND EXTERIOR RESTORATION</span>
+          <span class="brand-subtitle">Printable 1-Page Commercial Flyer</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Landing Page</a>
+        <a href="flyer.html" class="nav-link active">Commercial Flyer</a>
+        <a href="waiver.html" class="nav-link">Waiver</a>
+        <a href="dispatch.html" class="nav-link">Dispatch Hub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-icon" data-open-settings>&#9881; Business Settings</button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">&#128424; Print / Save as PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SCREEN-ONLY FLYER CONTROLS -->
+  <div class="flyer-toolbar no-print">
+    <div class="container flyer-toolbar-inner">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span class="badge badge-green">8.5&quot; &times; 11&quot; Print-Ready</span>
+        <span style="font-size:0.86rem;color:var(--text-secondary);">
+          Tip: In the Print dialog, enable <strong>Background graphics</strong> and set Margins to <strong>None</strong> for edge-to-edge PDF output.
+        </span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <label for="qr-mode" style="margin:0;">QR Target:</label>
+        <select id="qr-mode" style="width:auto;padding:7px 12px;font-size:0.84rem;">
+          <option value="website">Website Quote Page</option>
+          <option value="sms">Direct SMS Photo Quote</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8.5 x 11 PRINT SHEET -->
+  <main class="flyer-wrapper">
+    <article class="flyer-sheet">
+      <!-- TOP GUARANTEE RIBBON -->
+      <div class="flyer-top-bar">
+        <span>&#9889; 24-Hour Commercial Graffiti Removal</span>
+        <span>Centereach, NY • All of Suffolk County</span>
+      </div>
+
+      <!-- HEADER -->
+      <div class="flyer-header">
+        <div class="flyer-brand-row">
+          <div>
+            <h1 class="flyer-company">WISE ISLAND EXTERIOR RESTORATION</h1>
+            <div class="flyer-tagline">24-Hour Graffiti Removal, Color-Matched Paint-Outs &amp; Protective Coatings</div>
+          </div>
+          <div class="brand-logo-mark" style="width:52px;height:52px;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+              <path d="M8 11h8"/>
+              <path d="M9.5 14.5l2 2 4-4.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flyer-hero-banner">
+          <h2>GOT TAGGED? WE MAKE IT DISAPPEAR IN 24 HOURS.</h2>
+          <p>
+            Commercial-grade color-matched paint-outs for strip centers, roll-down security gates, stucco facades, cinderblock alleys &amp; perimeter fences. Zero mismatched patches. Same-angle before &amp; after photo verification on every work order.
+          </p>
+        </div>
+      </div>
+
+      <!-- BODY -->
+      <div class="flyer-body">
+        <div class="flyer-pillars">
+          <div class="flyer-pillar">
+            <strong>24-Hr Rapid Dispatch</strong>
+            <span>Text a photo, get a flat commercial quote in 10 minutes, and eliminate tags before repeat vandals strike.</span>
+          </div>
+          <div class="flyer-pillar">
+            <strong>Exact Color-Match</strong>
+            <span>We match your substrate color &amp; sheen so repaired walls and roll-up gates look clean—never patched.</span>
+          </div>
+          <div class="flyer-pillar">
+            <strong>Anti-Graffiti Shield</strong>
+            <span>Clear sacrificial coatings let future spray paint wash off easily with warm water—saving 70% on repeat calls.</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="rate-section-title">
+            <span>Commercial Rate Card</span>
+            <span style="font-size:9pt;color:#9CA3AF;font-family:var(--font-body);font-weight:600;">$150.00 Minimum Service Call • Licensed &amp; Insured</span>
+          </div>
+
+          <table class="rate-table">
+            <thead>
+              <tr>
+                <th>Commercial Service Tier</th>
+                <th>Ideal Application</th>
+                <th style="text-align:right;">Rate Range</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Rapid Single-Tag Paint-Out</strong>
+                  <span class="rate-sub">Up to 25 sq. ft. • Stain-block + exact color-match</span>
+                </td>
+                <td>Dumpster pads, side doors, small alley tags</td>
+                <td class="rate-price">$150 – $225</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Large-Scale Wall / Roll-Up Gate Cover-Up</strong>
+                  <span class="rate-sub">Cinderblock, corrugated steel gates, stucco &amp; masonry</span>
+                </td>
+                <td>Storefronts, loading bays, strip-center rear walls</td>
+                <td class="rate-price">$2.50 – $5.00 / sq. ft.</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Wood Fence Restoration</strong>
+                  <span class="rate-sub">Controlled removal or solid-stain color blending</span>
+                </td>
+                <td>Perimeter fencing &amp; commercial enclosures</td>
+                <td class="rate-price">$200 – $600+</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Sacrificial Anti-Graffiti Shield</strong>
+                  <span class="rate-sub">Clear breathable coat — future tags wash off with warm water</span>
+                </td>
+                <td>High-risk alleys, brick, block &amp; repeat-target walls</td>
+                <td class="rate-price">$2.00 – $4.50 / sq. ft.<span class="rate-sub" style="text-align:right;color:#10B981;">(or $95+ add-on)</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Monthly &ldquo;Zero-Tolerance&rdquo; Property Retainer</strong>
+                  <span class="rate-sub">Bi-weekly property inspections + priority 24-hr dispatch</span>
+                </td>
+                <td>Multi-tenant plazas, industrial parks &amp; HOAs</td>
+                <td class="rate-price">$250 – $600 / mo</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="corridor-strip">
+          <strong>Priority Suffolk County Corridors:</strong>
+          Route 25 / Middle Country Rd (Centereach, Selden, Coram) • Route 347 (Smithtown to Lake Grove) • Portion Rd / Lake Ronkonkoma • Hauppauge Industrial Park • Bohemia &amp; Medford
+        </div>
+      </div>
+
+      <!-- FOOTER WITH DYNAMIC CONTACT & QR CODE -->
+      <div class="flyer-footer">
+        <div class="flyer-contact-block">
+          <h3>TEXT A PHOTO FOR A 10-MINUTE QUOTE</h3>
+          <div class="flyer-phone-big" data-setting-text="phone">(934) 236-1961</div>
+          <div class="flyer-meta">
+            <strong>Darrin Wise</strong> — Founder &amp; Commercial Dispatch<br />
+            Email: <strong data-setting-text="email">darrinwisejr@gmail.com</strong> &nbsp;|&nbsp;
+            Web: <strong data-setting-text="domain">wisevillain86.github.io/wise-island-restoration</strong>
+          </div>
+        </div>
+
+        <div class="qr-box">
+          <div class="qr-svg-wrap" id="flyer-qr-wrap" aria-label="Scannable Quote QR Code"></div>
+          <div style="max-width:135px;">
+            <div style="font-family:var(--font-display);font-size:13pt;font-weight:800;color:#F59E0B;line-height:1.05;text-transform:uppercase;" id="qr-label-title">
+              SCAN FOR INSTANT QUOTE
+            </div>
+            <div style="font-size:8pt;color:#9CA3AF;margin-top:4px;line-height:1.3;" id="qr-label-sub">
+              Point phone camera to calculate pricing &amp; book 24-hr dispatch.
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script src="js/settings.js?v=3"></script>
+  <script src="js/qrcode.js"></script>
+  <script>
+    (function () {
+      function renderFlyerQR() {
+        const s = window.WiseSettings.get();
+        const mode = document.getElementById('qr-mode').value;
+        const wrap = document.getElementById('flyer-qr-wrap');
+        const title = document.getElementById('qr-label-title');
+        const sub = document.getElementById('qr-label-sub');
+
+        let payload = window.WiseSettings.buildDomainUrl(s.domain);
+        if (mode === 'sms') {
+          payload = 'SMSTO:' + window.WiseSettings.normalizePhoneDigits(s.phoneDisplay) + ':Hi Wise Island, here is a photo of graffiti for a quick quote:';
+          title.textContent = 'SCAN TO TEXT PHOTO';
+          sub.textContent = 'Opens SMS directly to our 10-minute photo quote line.';
+        } else {
+          title.textContent = 'SCAN FOR INSTANT QUOTE';
+          sub.textContent = 'Point phone camera to calculate pricing & book 24-hr dispatch.';
+        }
+
+        wrap.innerHTML = window.WiseQR.toSVG(payload, { fg: '#121417', bg: '#FFFFFF', quiet: 2 });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('qr-mode').addEventListener('change', renderFlyerQR);
+        window.addEventListener('wiseSettingsChanged', renderFlyerQR);
+        renderFlyerQR();
+      });
+    })();
+  </script>
+</body>
+</html>
