@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
   ArrowRight,
@@ -21,7 +22,7 @@ const pipeline = [
   ['Active pilot', '1', 'Measure against baseline'],
 ];
 
-const gates = [
+const gates: Array<[string, string, LucideIcon]> = [
   ['Mutual NDA', 'Required before confidential exchange', LockKeyhole],
   ['Need confirmed', 'Customer validates the discovery summary', ClipboardCheck],
   ['Pilot approved', 'Scope, baseline, and acceptance criteria signed', BadgeCheck],
@@ -125,11 +126,11 @@ export default function OwnerDemoPage() {
               {gates.map(([title, note, icon]) => {
                 const Icon = icon;
                 return (
-                  <div key={title as string} className="flex gap-3 border border-white/10 bg-black/20 p-4">
+                  <div key={title} className="flex gap-3 border border-white/10 bg-black/20 p-4">
                     <Icon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
                     <div>
-                      <p className="font-bold">{title as string}</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-400">{note as string}</p>
+                      <p className="font-bold">{title}</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-400">{note}</p>
                     </div>
                   </div>
                 );
