@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { ArrowRight, Gauge, Zap, CheckCircle2, BarChart3, Users } from 'lucide-react';
 
 export const metadata = {
-  title: 'WISE² HVAC Solutions — Field Diagnostics & Service Tools',
-  description: 'Professional HVAC field diagnostics, AI analysis, and service workflows. Smart tools, real data, better results.',
+  title: 'WISE² HVAC Solutions — Powered by Revenue OS',
+  description: 'A focused HVAC operating solution for guided diagnostics, documented workflows, faster technician onboarding, and measurable service improvement.',
 };
 
 export default function HvacPage() {
@@ -17,13 +17,13 @@ export default function HvacPage() {
         <div className="relative mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-8">
           <div className="max-w-3xl">
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.28em] text-[#8EDBFF]">
-              WISE² HVAC Solutions
+              WISE² HVAC Solutions · Powered by Revenue OS
             </p>
             <h1 className="text-5xl font-black leading-[0.93] text-white sm:text-6xl lg:text-7xl">
-              Smart tools. Better results.
+              More calls. Faster onboarding. Better proof.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-8 text-[#D4DAE2] sm:text-lg">
-              Professional HVAC technicians use WISE² to capture real equipment data, run AI diagnostics, and turn field readings into recommended actions. Faster diagnostics. Higher accuracy. More customer trust.
+              WISE² helps HVAC teams capture real equipment data, follow documented diagnostic workflows, and turn field readings into clear next actions—while keeping technicians and customer approval in control.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -34,10 +34,10 @@ export default function HvacPage() {
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link
-                href="/platform"
+                href="/contractor"
                 className="inline-flex min-h-12 items-center justify-center gap-2 border border-white/20 bg-white/5 px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white transition duration-200 hover:-translate-y-0.5 hover:border-[#8EDBFF]/70 hover:bg-[#8EDBFF]/10 focus:outline-none focus:ring-2 focus:ring-[#8EDBFF] focus:ring-offset-2 focus:ring-offset-[#050607]"
               >
-                Explore Platform
+                See Revenue OS
               </Link>
             </div>
           </div>
@@ -49,10 +49,10 @@ export default function HvacPage() {
             </div>
             <div className="mt-5 space-y-4">
               {[
-                { label: 'Smart Diagnostics', value: '82% confidence' },
-                { label: 'Active Tools', value: '7+ connected' },
-                { label: 'Diagnostic Workflow', value: '6-step process' },
-                { label: 'AI Analysis', value: 'Real-time' },
+                { label: 'Guided Diagnostics', value: 'Technician-reviewed' },
+                { label: 'Connected Tools', value: 'One field workflow' },
+                { label: 'Diagnostic Workflow', value: 'Documented process' },
+                { label: 'Revenue OS', value: 'Reusable operating layer' },
               ].map((item) => (
                 <div key={item.label} className="flex items-start gap-3 border-l border-[#8EDBFF]/30 pl-4 py-2">
                   <Gauge className="mt-0.5 h-5 w-5 flex-none text-[#8EDBFF]" aria-hidden="true" />
@@ -75,7 +75,7 @@ export default function HvacPage() {
               What Technicians Get
             </p>
             <h2 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">
-              Professional diagnostics, translated into software.
+              Field knowledge, turned into a repeatable operating system.
             </h2>
           </div>
           <div className="grid gap-px overflow-hidden border border-white/10 bg-white/10 md:grid-cols-2">
@@ -148,10 +148,10 @@ export default function HvacPage() {
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: 'Diagnostic Accuracy', value: '82%', icon: Gauge },
-              { label: 'Smart Tools Supported', value: '7+', icon: Zap },
-              { label: 'Systems Analyzed', value: '187+', icon: CheckCircle2 },
-              { label: 'Active Technicians', value: '32+', icon: Users },
+              { label: 'Diagnostic Guidance', value: 'Human-reviewed', icon: Gauge },
+              { label: 'Field Inputs', value: 'Connected', icon: Zap },
+              { label: 'Service Evidence', value: 'Documented', icon: CheckCircle2 },
+              { label: 'Team Onboarding', value: 'Repeatable', icon: Users },
             ].map((metric) => {
               const Icon = metric.icon;
               return (
@@ -170,13 +170,13 @@ export default function HvacPage() {
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
         <div className="grid gap-8 border border-white/10 bg-[#DCE7EF] p-6 text-[#050607] sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center lg:p-10">
           <div>
-            <h2 className="text-3xl font-black leading-tight">Ready to transform your HVAC operation?</h2>
+            <h2 className="text-3xl font-black leading-tight">Ready for a protected HVAC discovery session?</h2>
             <p className="mt-3 max-w-2xl text-base leading-7 text-[#26313A]">
-              See how WISE² Field Tech powers faster diagnostics, higher accuracy, and more customer trust.
+              We listen first, document the current workflow, confirm the highest-value bottleneck, and define a focused pilot with measurable acceptance criteria. Confidential implementation details are exchanged only under appropriate mutual protection.
             </p>
           </div>
           <Link href="/case-studies/hvac" className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#050607] px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white transition hover:bg-[#111A22] focus:outline-none focus:ring-2 focus:ring-[#050607] focus:ring-offset-2 focus:ring-offset-[#DCE7EF]">
-            See Case Study
+            Review the HVAC Proof
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
