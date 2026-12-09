@@ -12,7 +12,7 @@ export default function HvacPage() {
     <main className="min-h-screen bg-[#050607] text-white">
       {/* Hero */}
       <section className="relative border-b border-white/10 bg-[#050607]">
-        <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(142,219,255,0.14),rgba(242,182,50,0.07)_34%,rgba(5,6,7,0)_66%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(255,116,26,0.30),transparent_28%),radial-gradient(circle_at_74%_35%,rgba(14,165,233,0.16),transparent_26%),linear-gradient(120deg,#02070C,#08111B_54%,#090605)]" />
         <div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(220,231,239,0.65)_1px,transparent_1px),linear-gradient(90deg,rgba(220,231,239,0.65)_1px,transparent_1px)] [background-size:72px_72px]" />
         <div className="relative mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-8">
           <div className="max-w-3xl">
@@ -27,10 +27,10 @@ export default function HvacPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/case-studies/hvac"
+                href="/contractor"
                 className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#DCE7EF] px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-[#050607] transition duration-200 hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#8EDBFF] focus:ring-offset-2 focus:ring-offset-[#050607]"
               >
-                See Case Study
+                Book Discovery
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link
@@ -42,10 +42,10 @@ export default function HvacPage() {
             </div>
           </div>
 
-          <div className="border border-white/12 bg-[#080B0E]/92 p-5 shadow-2xl backdrop-blur-md">
+          <div className="border border-[#FF8A3D]/35 bg-[#080B0E]/92 p-5 shadow-2xl backdrop-blur-md">
             <div className="flex items-center justify-between border-b border-white/10 pb-4 text-[11px] uppercase tracking-[0.18em] text-[#8FA0AE]">
               <span>WISE² HVAC Solutions</span>
-              <span className="text-[#8EDBFF]">Real field data</span>
+              <span className="text-[#8EDBFF]">Revenue Operations</span>
             </div>
             <div className="mt-5 space-y-4">
               {[
@@ -176,7 +176,7 @@ export default function HvacPage() {
             </p>
           </div>
           <Link href="/case-studies/hvac" className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#050607] px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white transition hover:bg-[#111A22] focus:outline-none focus:ring-2 focus:ring-[#050607] focus:ring-offset-2 focus:ring-offset-[#DCE7EF]">
-            Review the HVAC Proof
+            Start a Discovery Session
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
