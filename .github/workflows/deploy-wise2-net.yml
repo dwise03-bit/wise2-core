@@ -33,15 +33,15 @@ jobs:
           systemctl --user cat wise2-website.service
           pnpm --filter @wise2/website build
           systemctl --user restart wise2-website.service
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:3001/ | grep -F 'WISE² official cinematic subway intro' >/dev/null
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:3001/ | grep -F 'We go live.' >/dev/null
           DEPLOY
   verify:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Verify public cinematic entrance
+      - name: Verify public WISE² Management homepage
         run: |
           set -euo pipefail
           curl -fsSL --retry 5 --max-time 30 https://www.wise2.net/ -o /tmp/wise2-home.html
-          grep -F 'WISE² official cinematic subway intro' /tmp/wise2-home.html
-          grep -F '0cc916c8-ef76-468e-9e88-93b799075c3d.mp4' /tmp/wise2-home.html
+          grep -F 'We go live.' /tmp/wise2-home.html
+          grep -F 'Wise Two Records' /tmp/wise2-home.html
