@@ -27,10 +27,10 @@ export default function HvacPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/contractor"
+                href="#assessment"
                 className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#DCE7EF] px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-[#050607] transition duration-200 hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#8EDBFF] focus:ring-offset-2 focus:ring-offset-[#050607]"
               >
-                Book Discovery
+                Explore Assessments
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link
@@ -64,6 +64,32 @@ export default function HvacPage() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Paid business assessment */}
+      <section id="assessment" className="border-b border-white/10 bg-[#0A0E12] px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-xs font-bold uppercase tracking-[0.28em] text-[#FF8A3D]">Business assessment</p>
+          <h2 className="mt-4 text-4xl font-black">Find the bottleneck before buying the solution.</h2>
+          <p className="mt-4 max-w-3xl text-[#D4DAE2]">Start with a confidential discovery session. We agree on scope, review authorized workflow evidence, and deliver prioritized recommendations before proposing implementation.</p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              { name: 'Business Health Check', price: '$500', items: ['Dispatch and scheduling review', 'Technician workflow and tool utilization', 'Revenue leakage review', 'Written recommendations'] },
+              { name: 'Operational Assessment', price: '$1,000', items: ['Health check scope', 'CRM and ServiceTitan workflow review', 'Callback and repeat-visit analysis', '30-day improvement roadmap'] },
+              { name: 'Full Business Process Mapping', price: '$2,000–$3,000', items: ['Department workflow mapping', 'Fieldpiece integration feasibility', 'Training and knowledge systems', 'ROI assumptions and implementation proposal'] },
+            ].map((plan) => (
+              <article key={plan.name} className="flex flex-col border border-white/15 bg-[#090C10] p-6">
+                <h3 className="text-xl font-bold">{plan.name}</h3>
+                <p className="mt-4 text-3xl font-black text-[#8EDBFF]">{plan.price}</p>
+                <ul className="my-6 flex-1 space-y-3 text-sm text-[#D4DAE2]">
+                  {plan.items.map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-5 w-5 flex-none text-[#FF8A3D]" aria-hidden="true" />{item}</li>)}
+                </ul>
+                <Link href="/contractor" className="inline-flex min-h-12 items-center justify-center border border-[#8EDBFF] px-4 py-3 font-bold text-[#8EDBFF] hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#8EDBFF]">Request assessment</Link>
+              </article>
+            ))}
+          </div>
+          <p className="mt-6 text-sm text-[#B7C0CB]">Indicative pricing in USD, subject to agreed scope. Implementation, travel and third-party licenses are separate. No guaranteed savings or equipment repairs are included. No payment is collected on this page.</p>
         </div>
       </section>
 
