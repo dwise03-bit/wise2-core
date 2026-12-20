@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const vm=require('node:vm');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../public/gaming-catalog.html'),'utf8');
+const data=JSON.parse(html.match(/<script type="application\/json" id="games">([\s\S]*?)<\/script>/)[1]);
+assert.equal(data.length,13);assert.equal(new Set(data.map(g=>g.id)).size,13);
+assert(data.every(g=>g.gb>0&&g.ram>0&&g.source===`https://store.steampowered.com/app/${g.id}/`));
+assert.equal(data.filter(g=>g.benchmark).length,3);
+class Element{constructor(){this.children=[];this.style={};this.dataset={};this.handlers={};this.value='';this.checked=false;this.textContent='';this.classList={add:()=>{}};}append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}setAttribute(k,v){this[k]=v}addEventListener(k,v){this.handlers[k]=v}querySelector(){return null}focus(){}}
+const elements={};const get=id=>elements[id]??=(new Element());
+get('games').textContent=JSON.stringify(data);get('sort').value='size';get('reserve').value='20';
+const ctx={document:{getElementById:get,createElement:()=>new Element()},console};vm.createContext(ctx);
+vm.runInContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1],ctx);
+const trigger=(id,value,field='value')=>{get(id)[field]=value;get(id).handlers.input()};
+const count=()=>get('cards').children.length;
+assert.equal(count(),13);
+trigger('search','grand theft');assert.equal(count(),1);trigger('search','not a game');assert.match(get('cards').children[0].textContent,/No games/);trigger('search','');
+trigger('bench',true,'checked');assert.equal(count(),3);trigger('bench',false,'checked');
+trigger('tier','light');assert.equal(count(),7);trigger('tier','');
+trigger('free','100');trigger('fits',true,'checked');assert.equal(count(),9);
+const click=id=>get('cards').children.flatMap(c=>c.children).find(c=>c.dataset.gameId===String(id)).handlers.click();
+click(1091500);assert.match(get('total').textContent,/70 GB/);assert.match(get('space').textContent,/10 GB remaining/);
+trigger('fits',false,'checked');click(3240220);assert.match(get('space').textContent,/95 GB over/);
+get('clear').handlers.click();assert.match(get('total').textContent,/0 GB/);
+trigger('sort','large');assert.match(get('cards').children[0].children[1].children[0].textContent,/150 GB/);
+trigger('sort','size');assert.match(get('cards').children[0].children[0].textContent,/Balatro/);
+console.log('PASS: dataset, script execution, search, empty state, tier, ASUS filter, fit filter, plan sums, over-budget warning, reset and sort. DOM simulated; visual QA not covered.');
