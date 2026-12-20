@@ -15,12 +15,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
       
+      - name: Skip when Mac deploy key is not configured
+        if: ${{ secrets.MAC_DEPLOY_KEY == '' }}
+        run: |
+          echo "MAC_DEPLOY_KEY is not set; skipping iOS auto-deploy (expected when hub secrets are unavailable)."
+      
       - name: Setup SSH to Mac
+        if: ${{ secrets.MAC_DEPLOY_KEY != '' }}
         uses: webfactory/ssh-agent@v0.7.0
         with:
           ssh-private-key: ${{ secrets.MAC_DEPLOY_KEY }}
       
       - name: Trigger Mac Deploy
+        if: ${{ secrets.MAC_DEPLOY_KEY != '' }}
         run: |
           ssh -o StrictHostKeyChecking=no dwise@100.109.186.4 \
             '/tmp/ios-auto-deploy.sh check'
@@ -28,7 +35,7 @@ jobs:
           echo "✅ Deploy hub updated"
       
       - name: Notify Discord
-        if: always()
+        if: ${{ success() && secrets.DISCORD_WEBHOOK_WISE2 != '' }}
         run: |
           curl -X POST "${{ secrets.DISCORD_WEBHOOK_WISE2 }}" \
             -H 'Content-Type: application/json' \
