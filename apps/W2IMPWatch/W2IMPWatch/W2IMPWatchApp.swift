@@ -4,7 +4,7 @@ import SwiftUI
 struct W2IMPWatchApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            WatchRootView()
         }
     }
 }
