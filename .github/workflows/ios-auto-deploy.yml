@@ -5,6 +5,7 @@ on:
     paths:
       - 'apps/wise2-ios/**'
       - 'apps/wise2-live-controller/**'
+      - '.github/workflows/ios-auto-deploy.yml'
   workflow_dispatch:
 
 jobs:
@@ -15,41 +16,40 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v3
       
-      - name: Skip when Mac deploy key is not configured
-        if: ${{ secrets.MAC_DEPLOY_KEY == '' }}
+      - name: Deploy to Mac hub when configured
+        env:
+          MAC_DEPLOY_KEY: ${{ secrets.MAC_DEPLOY_KEY }}
+          DISCORD_WEBHOOK_WISE2: ${{ secrets.DISCORD_WEBHOOK_WISE2 }}
         run: |
-          echo "MAC_DEPLOY_KEY is not set; skipping iOS auto-deploy (expected when hub secrets are unavailable)."
-      
-      - name: Setup SSH to Mac
-        if: ${{ secrets.MAC_DEPLOY_KEY != '' }}
-        uses: webfactory/ssh-agent@v0.7.0
-        with:
-          ssh-private-key: ${{ secrets.MAC_DEPLOY_KEY }}
-      
-      - name: Trigger Mac Deploy
-        if: ${{ secrets.MAC_DEPLOY_KEY != '' }}
-        run: |
+          set -euo pipefail
+          if [ -z "${MAC_DEPLOY_KEY}" ]; then
+            echo "MAC_DEPLOY_KEY is not set; skipping iOS auto-deploy (expected when hub secrets are unavailable)."
+            exit 0
+          fi
+
+          eval "$(ssh-agent -s)"
+          printf '%s\n' "${MAC_DEPLOY_KEY}" | tr -d '\r' | ssh-add -
+
           ssh -o StrictHostKeyChecking=no dwise@100.109.186.4 \
             '/tmp/ios-auto-deploy.sh check'
-          
+
           echo "✅ Deploy hub updated"
-      
-      - name: Notify Discord
-        if: ${{ success() && secrets.DISCORD_WEBHOOK_WISE2 != '' }}
-        run: |
-          curl -X POST "${{ secrets.DISCORD_WEBHOOK_WISE2 }}" \
-            -H 'Content-Type: application/json' \
-            -d '{
-              "content": "📱 iOS build triggered",
-              "embeds": [{
-                "title": "Auto-Deploy to iPhone 175",
-                "description": "New .ipa files deployed to hub",
-                "url": "http://100.109.186.4:3025",
-                "color": 65280,
-                "fields": [
-                  {"name": "Status", "value": "✅ Deployed", "inline": true},
-                  {"name": "Hub URL", "value": "http://100.109.186.4:3025", "inline": true},
-                  {"name": "Target", "value": "iPhone 175", "inline": false}
-                ]
-              }]
-            }'
+
+          if [ -n "${DISCORD_WEBHOOK_WISE2}" ]; then
+            curl -fsS -X POST "${DISCORD_WEBHOOK_WISE2}" \
+              -H 'Content-Type: application/json' \
+              -d '{
+                "content": "📱 iOS build triggered",
+                "embeds": [{
+                  "title": "Auto-Deploy to iPhone 175",
+                  "description": "New .ipa files deployed to hub",
+                  "url": "http://100.109.186.4:3025",
+                  "color": 65280,
+                  "fields": [
+                    {"name": "Status", "value": "✅ Deployed", "inline": true},
+                    {"name": "Hub URL", "value": "http://100.109.186.4:3025", "inline": true},
+                    {"name": "Target", "value": "iPhone 175", "inline": false}
+                  ]
+                }]
+              }'
+          fi
