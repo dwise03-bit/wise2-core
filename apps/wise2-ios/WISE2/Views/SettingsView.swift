@@ -69,27 +69,33 @@ struct SettingsView: View {
         }
 
         Section("Presets") {
-          Button(action: { setVPS() }) {
+          Button {
+            applyPreset(.production)
+          } label: {
             HStack {
-              Text("VPS Production")
+              Text("Public API")
               Spacer()
-              Text("173.208.147.165:3010")
+              Text("api.wise2.net")
                 .font(.caption)
                 .foregroundColor(.wise2TextSecondary)
             }
           }
-          .foregroundColor(.wise2TextPrimary)
 
-          Button(action: { setLocal() }) {
+          Button {
+            applyPreset(.tailscale)
+          } label: {
             HStack {
-              Text("Local Development")
+              Text("Tailscale VPS")
               Spacer()
-              Text("192.168.8.137:3005")
+              Text("wise2.tail44396d.ts.net")
                 .font(.caption)
                 .foregroundColor(.wise2TextSecondary)
             }
           }
-          .foregroundColor(.wise2TextPrimary)
+
+          Text("Apple Watch uses iPhone WatchConnectivity relay for Tailscale URLs.")
+            .font(.caption2)
+            .foregroundColor(.wise2TextMuted)
         }
       }
       .navigationTitle("Settings")
@@ -104,16 +110,13 @@ struct SettingsView: View {
     }
   }
 
-  func setVPS() {
-    apiURL = "http://173.208.147.165:3010/v1"
-  }
-
-  func setLocal() {
-    apiURL = "http://192.168.8.137:3005/v1"
+  func applyPreset(_ preset: MobileGatewayPreset) {
+    apiURL = preset.baseURL
   }
 
   func saveAndRestart() {
-    UserDefaults.standard.set(apiURL, forKey: "API_BASE_URL")
+    UserDefaults.standard.set(apiURL, forKey: MobileGatewaySettings.baseURLKey)
+    PhoneWatchConnectivityBridge.shared.publishAuthToWatch()
     showSaved = true
   }
 

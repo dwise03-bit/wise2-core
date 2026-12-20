@@ -6,7 +6,7 @@ set -e
 
 DEVICE_ID="00008130-001455242861401C"
 TEAM_ID="757UN8CV9G"
-BUNDLE_ID="com.wise2.app"
+BUNDLE_ID="com.wise2.commandcenter.ios"
 
 echo "🚀 WISE² iOS Deployment to Device"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

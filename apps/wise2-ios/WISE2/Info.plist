@@ -54,5 +54,13 @@
 	<string>WISE² needs Bluetooth access to connect to Fieldpiece smart tools for diagnostic measurements and readings.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>WISE² needs Bluetooth access to connect to Fieldpiece smart tools for diagnostic measurements and readings.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>WISE² uses the microphone for push-to-talk operator voice commands.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>WISE² converts your speech to text for WISE² voice commands.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 </dict>
 </plist>
