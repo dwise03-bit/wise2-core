@@ -82,6 +82,18 @@
       "intent": "mission.status",
       "action": "Read active agents, blockers and verified deployments",
       "approval": "none"
+    },
+    {
+      "phrase": "Discord status",
+      "intent": "discord.status",
+      "action": "Report configured Discord guild bridge and alert channel reachability",
+      "approval": "none"
+    },
+    {
+      "phrase": "Post to Discord",
+      "intent": "discord.post",
+      "action": "Send an approved message to a configured Discord channel",
+      "approval": "gated"
     }
   ],
   "security": {

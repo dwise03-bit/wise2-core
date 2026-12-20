@@ -197,8 +197,8 @@ export class BusinessOsController {
 
   @Post('command')
   @HttpCode(200)
-  submitCommand(@Body() body: SubmitCommandDto) {
-    return this.businessOsService.submitCommand(body.text ?? '');
+  submitCommand(@Body() body: SubmitCommandDto, @Req() req: { user: { id: string; email?: string; role?: string } }) {
+    return this.businessOsService.submitCommand(body.text ?? '', req.user);
   }
 
   /** iOS mobile capability gate */

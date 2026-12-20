@@ -59,8 +59,11 @@ describe('BusinessOsController', () => {
     });
   });
 
-  it('routes health_check command through service', () => {
-    const result = controller.submitCommand({ text: 'health_check' });
+  it('routes health_check command through service', async () => {
+    const result = await controller.submitCommand(
+      { text: 'health_check' },
+      { user: { id: 'tester', email: 't@wise2.net', role: 'FOUNDER' } },
+    );
     expect(result.status).toBe('completed');
     expect(result.result?.module).toBe('cloud');
   });
