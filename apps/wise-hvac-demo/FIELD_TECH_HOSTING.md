@@ -12,12 +12,12 @@ Field Tech lives in `apps/wise-hvac-demo` (Next.js, port **3024**, base path `/w
 | `OPENAI_API_KEY` | Optional cloud fallback after local timeout |
 | `WISE_HVAC_BIND_HOST` | Listen address (`127.0.0.1` on Ally, `0.0.0.0` on servers) |
 
-Copy `.env.example` to `.env.local` before running.
+Copy `env.example` to `.env.local` before running (repo `.gitignore` blocks committing `.env.example`).
 
 ## ASUS ROG Ally (Windows, offline + local AI over Tailscale)
 
 1. Install Node 20+ and pnpm; from repo root: `pnpm install`.
-2. Copy `apps/wise-hvac-demo/.env.example` → `apps/wise-hvac-demo/.env.local`.
+2. Copy `apps/wise-hvac-demo/env.example` → `apps/wise-hvac-demo/.env.local`.
 3. Set `WISE_HVAC_DEMO_MODE=true`, point `WISE_LOCAL_AI_URL` at your reachable Ollama or llama-server (Tailscale hostname).
 4. From `apps/wise-hvac-demo`: `pnpm dev` → open `http://127.0.0.1:3024/wise-hvac-demo/field-tech`.
 5. Use the built-in controller: D-pad / left stick moves focus, **A** activates, **B** backs out, **LB/RB** changes bottom tabs.
@@ -28,7 +28,7 @@ Production build on the Ally: `pnpm build && pnpm start` (or `bash start-product
 
 ```bash
 cd /path/to/wise2-core/apps/wise-hvac-demo
-cp .env.example .env.local
+cp env.example .env.local
 # WISE_HVAC_DEMO_MODE=true
 # WISE_HVAC_BIND_HOST=0.0.0.0
 # WISE_LOCAL_AI_URL=http://127.0.0.1:11434/v1
