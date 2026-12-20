@@ -6,20 +6,14 @@ import {
   buildStructuredDiagnosis,
   structuredToApiFields,
 } from '@/lib/imp-structured';
+import {
+  runDiagnoseAiChain,
+  aiProviderForEngine,
+  type DiagnosticResult,
+} from '@/lib/field-diagnose-ai';
+import { labelForDiagnosticEngine, type DiagnosticEngine } from '@/lib/diagnostic-engine';
 
 export const dynamic = 'force-dynamic';
-
-type DiagnosticResult = {
-  likelyCause: string;
-  confidence: number;
-  reasoning: string;
-  checks: string[];
-  parts: string[];
-  safety: string;
-  customerSummary: string;
-};
-
-let aiUnavailableUntil = 0;
 
 function diagnose(symptoms: string, complaint: string): DiagnosticResult {
   const text = `${symptoms} ${complaint}`.toLowerCase();
@@ -71,20 +65,6 @@ function diagnose(symptoms: string, complaint: string): DiagnosticResult {
   };
 }
 
-function isDiagnosticResult(value: unknown): value is DiagnosticResult {
-  if (!value || typeof value !== 'object') return false;
-  const result = value as Record<string, unknown>;
-  return typeof result.likelyCause === 'string'
-    && typeof result.confidence === 'number'
-    && typeof result.reasoning === 'string'
-    && Array.isArray(result.checks)
-    && result.checks.every((item) => typeof item === 'string')
-    && Array.isArray(result.parts)
-    && result.parts.every((item) => typeof item === 'string')
-    && typeof result.safety === 'string'
-    && typeof result.customerSummary === 'string';
-}
-
 function sanitizeMeasurements(value: unknown): Measurement[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -108,60 +88,6 @@ function sanitizeMeasurements(value: unknown): Measurement[] {
       simulated: row.simulated === true,
     }];
   });
-}
-
-async function diagnoseWithAi(
-  symptoms: string,
-  complaint: string,
-  equipment: string,
-  measurements: Measurement[],
-): Promise<DiagnosticResult | null> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey || Date.now() < aiUnavailableUntil) return null;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6_000);
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: process.env.WISE_HVAC_AI_MODEL || 'gpt-4o-mini',
-        temperature: 0.1,
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an HVAC field diagnostic copilot. Never invent measurements, equipment data, or work-order facts. Never treat missing, stale, demo, or calculated values as live tool readings. If data is insufficient, say INSUFFICIENT DATA and recommend the next measurement. Separate supporting evidence from contradicting evidence. Return only JSON with keys likelyCause, confidence (0-100), reasoning, checks (string array), parts (string array), safety, customerSummary.',
-          },
-          {
-            role: 'user',
-            content: JSON.stringify({
-              equipment,
-              complaint,
-              observedSymptomsAndMeasurements: symptoms,
-              verifiedMeasurements: measurements.filter((item) => item.value !== null),
-            }),
-          },
-        ],
-      }),
-    });
-    if (!response.ok) {
-      aiUnavailableUntil = Date.now() + 5 * 60_000;
-      return null;
-    }
-    const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const content = payload.choices?.[0]?.message?.content;
-    if (!content) return null;
-    const result = JSON.parse(content) as unknown;
-    return isDiagnosticResult(result) ? result : null;
-  } catch {
-    aiUnavailableUntil = Date.now() + 5 * 60_000;
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 export async function POST(request: NextRequest) {
@@ -203,8 +129,20 @@ export async function POST(request: NextRequest) {
     const structuredFields = structuredToApiFields(structured);
 
     const equipment = `${job.equipment.manufacturer} ${job.equipment.model}`.trim() || 'Equipment not identified';
-    const aiResult = await diagnoseWithAi(body.symptoms, job.complaint, equipment, measurements);
+    const aiAttempt = await runDiagnoseAiChain({
+      symptoms: body.symptoms,
+      complaint: job.complaint,
+      equipment,
+      measurements,
+    });
+    const aiResult = aiAttempt.result;
     const fallback = diagnose(body.symptoms, job.complaint);
+
+    let diagnosticEngine: DiagnosticEngine = 'offline-rules';
+    if (aiAttempt.engine === 'local-ai' || aiAttempt.engine === 'cloud-ai') {
+      diagnosticEngine = aiAttempt.engine;
+    }
+
     const narrative = aiResult || (structured.insufficientData ? fallback : {
       ...fallback,
       likelyCause: structured.primaryFinding,
@@ -219,7 +157,10 @@ export async function POST(request: NextRequest) {
       likelyCause: structured.insufficientData ? 'INSUFFICIENT DATA' : (aiResult?.likelyCause || structured.primaryFinding),
       generatedAt: new Date().toISOString(),
       equipment,
-      aiProvider: aiResult ? 'openai' : 'verified-fallback',
+      diagnosticEngine,
+      diagnosticEngineLabel: labelForDiagnosticEngine(diagnosticEngine),
+      aiProvider: aiResult ? aiProviderForEngine(diagnosticEngine) : 'verified-fallback',
+      aiModel: aiAttempt.model || null,
       disclaimer: 'AI guidance supports—not replaces—licensed technician judgment and manufacturer procedures. Calculated and demo values are not live tool readings.',
       severity: structured.insufficientData ? 'INSUFFICIENT_DATA' : undefined,
     });

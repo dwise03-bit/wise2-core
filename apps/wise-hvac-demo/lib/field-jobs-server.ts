@@ -1,6 +1,7 @@
 import { getWise2AccessToken } from './session';
 import type { FieldJob, JobStatus } from './field-data';
-import { listFieldJobs, updateFieldJob } from './field-data';
+import { hydrateFieldJobs, listFieldJobs, updateFieldJob } from './field-data';
+import { createDemoFieldJobs } from './demo-field-jobs';
 import {
   mapApiJobToField,
   mapApiStatusToWeb,
@@ -11,6 +12,11 @@ import { wise2Fetch } from './wise2-api';
 
 function isDemoMode(): boolean {
   return process.env.WISE_HVAC_DEMO_MODE === 'true';
+}
+
+function ensureDemoJobsSeeded(): void {
+  if (!isDemoMode() || listFieldJobs().length > 0) return;
+  hydrateFieldJobs(createDemoFieldJobs());
 }
 
 async function requireWise2AccessToken(): Promise<string | null> {
@@ -29,6 +35,7 @@ async function fetchEquipment(accessToken: string, equipmentId?: string | null) 
 
 export async function getJobForSession(id: string): Promise<{ job: FieldJob | null; status: number; error?: string }> {
   if (isDemoMode()) {
+    ensureDemoJobsSeeded();
     const job = listFieldJobs().find((item) => item.id === id) ?? null;
     return job
       ? { job, status: 200 }
@@ -57,6 +64,7 @@ export async function getJobForSession(id: string): Promise<{ job: FieldJob | nu
 
 export async function listJobsForSession(): Promise<{ jobs: FieldJob[]; status: number; error?: string }> {
   if (isDemoMode()) {
+    ensureDemoJobsSeeded();
     return { jobs: listFieldJobs(), status: 200 };
   }
 

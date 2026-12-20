@@ -67,10 +67,12 @@ export function ConfidencePanel({
   confidenceLabel,
   confidence,
   band,
+  engineLabel,
 }: {
   confidenceLabel: string;
   confidence: number | null;
   band: ConfidenceBand | null;
+  engineLabel?: string;
 }) {
   const filled = confidence === null ? 0 : Math.min(4, Math.ceil(confidence / 25) || (confidence > 0 ? 1 : 0));
 
@@ -81,6 +83,11 @@ export function ConfidencePanel({
           DIAGNOSTIC CONFIDENCE
           <Info size={12} aria-hidden />
         </small>
+        {engineLabel ? (
+          <span className="imp-engine-badge" title="Diagnostic engine that produced this narrative">
+            {engineLabel}
+          </span>
+        ) : null}
         <strong>{confidenceLabel}</strong>
         <div className="imp-segments" data-band={band || undefined} aria-hidden>
           {[0, 1, 2, 3].map((index) => (
