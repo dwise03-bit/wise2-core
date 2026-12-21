@@ -30,20 +30,32 @@ namespace Wise2.XR
             if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri) ||
                 !string.Equals(uri.Scheme, Wise2Config.AppScheme, StringComparison.OrdinalIgnoreCase) ||
                 (!string.Equals(uri.Host, Wise2Config.DigitalTwinRoute, StringComparison.OrdinalIgnoreCase) &&
-                 !string.Equals(uri.Host, Wise2Config.WiseDefenseTrainingRoute, StringComparison.OrdinalIgnoreCase)))
+                 !string.Equals(uri.Host, Wise2Config.WiseDefenseTrainingRoute, StringComparison.OrdinalIgnoreCase) &&
+                 !string.Equals(uri.Host, Wise2Config.FieldCommandRoute, StringComparison.OrdinalIgnoreCase)))
             {
-                Debug.LogWarning($"WISE² XR: Ignored unsupported deep link: {rawUrl}");
+                Debug.LogWarning("WISE² XR: Ignored unsupported deep link.");
                 return;
             }
 
+            var isFieldCommand = string.Equals(uri.Host, Wise2Config.FieldCommandRoute, StringComparison.OrdinalIgnoreCase);
+            // Only route context, never a token, work order, customer record, or command.
+            if (isFieldCommand && (!string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment)
+                || !string.IsNullOrEmpty(uri.UserInfo) || !uri.IsDefaultPort
+                || (uri.AbsolutePath != "" && uri.AbsolutePath != "/")))
+            {
+                Debug.LogWarning("WISE² XR: Ignored non-contextual field command link.");
+                return;
+            }
             var runtime = FindFirstObjectByType<XRCommandCenterRuntime>();
             if (runtime == null)
             {
-                Debug.LogWarning("WISE² XR: Digital Twin link received before the command center loaded.");
+                Debug.LogWarning("WISE² XR: Context link received before the command center loaded.");
                 return;
             }
 
-            if (string.Equals(uri.Host, Wise2Config.WiseDefenseTrainingRoute, StringComparison.OrdinalIgnoreCase))
+            if (isFieldCommand)
+                runtime.OpenFieldCommand();
+            else if (string.Equals(uri.Host, Wise2Config.WiseDefenseTrainingRoute, StringComparison.OrdinalIgnoreCase))
                 runtime.OpenWiseDefenseTraining();
             else
                 runtime.OpenDigitalTwin();

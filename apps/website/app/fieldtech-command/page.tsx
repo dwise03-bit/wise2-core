@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +83,7 @@ export default function FieldTechCommand() {
           <Icon className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
         </div>
         <div className="flex items-baseline gap-2">
-          <p className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-neon-green to-cyan-400">
+          <p className="text-2xl font-bold text-slate-100 tabular-nums">
             {typeof value === 'number' && value > 1000 ? `$${(value / 1000).toFixed(1)}K` : value}
           </p>
           <div className={`flex items-center gap-1 text-xs font-semibold ${trend === 'up' ? 'text-neon-green' : 'text-red-400'}`}>
@@ -107,7 +108,7 @@ export default function FieldTechCommand() {
         {/* Header */}
         <header className="border-b border-slate-800/50 backdrop-blur-sm bg-black/20">
           <div className="max-w-8xl mx-auto px-6 py-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-4">
                 <div className="relative">
                   <div className="text-2xl font-black bg-gradient-to-r from-cyan-400 via-neon-green to-cyan-400 bg-clip-text text-transparent animate-pulse">
@@ -121,7 +122,7 @@ export default function FieldTechCommand() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="hidden md:flex items-center gap-2 bg-slate-900/50 rounded-lg p-2 border border-slate-800/50">
                   <Button variant="ghost" size="sm" className="h-7 text-xs bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30">
                     AUTO
@@ -133,8 +134,11 @@ export default function FieldTechCommand() {
                     ☁️ CLOUD
                   </Button>
                 </div>
-                <Badge variant="outline" className="border-neon-green/50 bg-neon-green/10 text-neon-green">
-                  🟢 LIVE
+                <Link href="/quest?surface=field-command" className="min-h-10 inline-flex items-center rounded-lg border border-cyan-400/60 bg-cyan-500/15 px-3 text-sm font-bold text-cyan-200 hover:bg-cyan-500/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
+                  Open on Quest
+                </Link>
+                <Badge variant="outline" className="border-amber-500/60 bg-amber-500/10 text-amber-300">
+                  DEMO · SIMULATED
                 </Badge>
               </div>
             </div>
@@ -142,10 +146,10 @@ export default function FieldTechCommand() {
         </header>
 
         {/* Sidebar + Main Content */}
-        <div className="flex h-[calc(100vh-70px)]">
+        <div className="flex min-h-[calc(100vh-70px)] flex-col lg:flex-row">
           {/* Sidebar */}
-          <aside className="w-48 border-r border-slate-800/50 bg-black/20 backdrop-blur-sm overflow-y-auto">
-            <nav className="space-y-1 p-3">
+          <aside className="w-full shrink-0 border-b border-slate-800/50 bg-black/20 backdrop-blur-sm lg:w-48 lg:border-b-0 lg:border-r">
+            <nav className="flex gap-1 overflow-x-auto p-3 lg:block lg:space-y-1">
               {[
                 { icon: '🏠', label: 'Dashboard', active: true },
                 { icon: '📋', label: 'Work Orders' },
@@ -159,7 +163,7 @@ export default function FieldTechCommand() {
               ].map((item, i) => (
                 <button
                   key={i}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all duration-300 flex items-center gap-2 ${
+                  className={`shrink-0 whitespace-nowrap lg:w-full text-left px-3 py-2 rounded-lg text-sm transition-all duration-300 flex items-center gap-2 ${
                     item.active
                       ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-[inset_0_0_8px_rgba(0,217,255,0.1)]'
                       : 'text-slate-400 hover:text-slate-300 hover:bg-slate-900/50'
@@ -173,8 +177,9 @@ export default function FieldTechCommand() {
           </aside>
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto">
-            <div className="max-w-8xl mx-auto p-6 space-y-6">
+          <main className="min-w-0 flex-1">
+            <div className="max-w-8xl mx-auto p-3 sm:p-6 space-y-6">
+              <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">Preview mode. Numbers, technician locations, work orders and device states are illustrative, not connected to a live account.</div>
               {/* KPI Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
                 <MetricCard title="Revenue (MTD)" value={metrics.revenue} delta="↑ 12%" icon={BarChart3} />
@@ -193,10 +198,10 @@ export default function FieldTechCommand() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4 text-cyan-400" />
-                        <CardTitle className="text-lg">Live Dispatch Map</CardTitle>
+                        <CardTitle className="text-lg">Dispatch preview</CardTitle>
                       </div>
                       <Badge variant="secondary" className="bg-cyan-500/20 text-cyan-300">
-                        5 technicians active
+                        5 sample technicians
                       </Badge>
                     </div>
                   </CardHeader>
@@ -204,7 +209,8 @@ export default function FieldTechCommand() {
                     <div className="h-64 bg-gradient-to-br from-cyan-500/10 to-neon-green/5 rounded-lg border border-slate-700/50 flex items-center justify-center">
                       <div className="text-center">
                         <MapPin className="w-8 h-8 text-cyan-400/60 mx-auto mb-2 animate-pulse" />
-                        <p className="text-sm text-slate-400">Interactive map loading...</p>
+                        <p className="text-sm text-slate-300">Live GPS feed unavailable</p>
+                        <p className="mt-1 text-xs text-slate-400">No technician locations are connected.</p>
                       </div>
                     </div>
                     <div className="mt-4 grid grid-cols-4 gap-2">
@@ -231,7 +237,7 @@ export default function FieldTechCommand() {
                         <Gauge className="w-4 h-4 text-neon-green" />
                         HVAC Status
                       </CardTitle>
-                      <Badge className="bg-neon-green/20 text-neon-green border-0">🟢 Normal</Badge>
+                      <Badge className="bg-amber-500/20 text-amber-300 border-0">Sample data</Badge>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -316,21 +322,21 @@ export default function FieldTechCommand() {
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Smartphone className="w-4 h-4 text-cyan-400" />
-                      Connected Devices
+                      Device preview
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-2 gap-3">
                       {[
-                        { icon: '🔧', label: 'Fieldpiece', status: 'Connected' },
-                        { icon: '📟', label: 'Pocket Node', status: 'Connected' },
-                        { icon: '🌡️', label: 'K10 Sensors', status: 'Connected' },
-                        { icon: 'W²', label: 'WISE² Hub', status: 'Connected' },
+                        { icon: '🔧', label: 'Fieldpiece', status: 'Simulated' },
+                        { icon: '📟', label: 'Pocket Node', status: 'Simulated' },
+                        { icon: '🌡️', label: 'K10 Sensors', status: 'Simulated' },
+                        { icon: 'W²', label: 'WISE² Hub', status: 'Simulated' },
                       ].map((device, i) => (
                         <div key={i} className="p-3 bg-slate-900/50 rounded-lg border border-slate-700/50 text-center">
                           <p className="text-xl mb-1">{device.icon}</p>
                           <p className="text-xs font-semibold text-slate-300">{device.label}</p>
-                          <p className="text-xs text-neon-green mt-1">{device.status}</p>
+                          <p className="text-xs text-amber-300 mt-1">{device.status}</p>
                         </div>
                       ))}
                     </div>

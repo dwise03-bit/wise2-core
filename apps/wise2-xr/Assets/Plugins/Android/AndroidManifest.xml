@@ -46,6 +46,13 @@
         <data android:scheme="wise2" android:host="wise-defense-training" />
       </intent-filter>
 
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="wise2" android:host="field-command" />
+      </intent-filter>
+
       <meta-data android:name="com.oculus.vr.focusaware" android:value="true" />
     </activity>
   </application>
