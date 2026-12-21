@@ -8,7 +8,8 @@ namespace Wise2.XR
     {
         private const int HvacStationIndex = 0;
         private const int SoundLabsStationIndex = 4;
-        private const string HvacNodeId = "pocket-node-01";
+        private static string HvacNodeId => HvacFieldCommandPresentation.ResolveNodeId(
+            System.Environment.GetEnvironmentVariable("WISE2_XR_HVAC_NODE_ID"));
 
         private Vector3 worldOffset;
         private readonly string[] stations = { "HVAC", "CRM", "CLOUD", "AI AGENTS", "SOUND LABS", "COMMS", "DIGITAL TWIN" };
@@ -17,6 +18,9 @@ namespace Wise2.XR
         private readonly List<Renderer> stationRenderers = new List<Renderer>();
         private readonly List<Transform> worldOrnaments = new List<Transform>();
         private Wise2HvacApiClient hvacClient;
+        private TextMesh hvacWorldHeader;
+        private TextMesh hvacAssessment;
+        private readonly TextMesh[] hvacGaugeLabels = new TextMesh[4];
         private ContractorOsApiClient contractorOsClient;
         private SoundLabsApiClient soundLabsClient;
         private bool digitalTwinRequested;
@@ -111,10 +115,36 @@ namespace Wise2.XR
 
             var snapshot = hvacClient.Latest;
             var state = snapshot.ParsedState;
-            var readings = HvacStateMapper.ReadingSummary(snapshot.reading);
-            var body = string.IsNullOrEmpty(readings) ? "SELECT TO INSPECT" : readings;
-            stationLabels[HvacStationIndex].text = $"HVAC\n{HvacStateMapper.StatusLabel(state)}\n{body}";
+
+            var status = HvacStateMapper.StatusLabel(state);
+            var hasUsableReading = state == HvacConnectionState.Connected || state == HvacConnectionState.Demo;
+            var reading = hasUsableReading ? snapshot.reading : null;
+            var readings = HvacStateMapper.ReadingSummary(reading);
+            var body = string.IsNullOrEmpty(readings) ? "NO CURRENT READINGS" : readings;
+            stationLabels[HvacStationIndex].text = $"HVAC\n{status}\n{body}";
             stationRenderers[HvacStationIndex].material.color = HvacStationColor(state);
+
+            // Both the station tile and the spatial gauges consume the same snapshot.
+            // Explicitly remove old numbers after a degraded/no-telemetry response.
+            if (hvacWorldHeader != null)
+                hvacWorldHeader.text = $"WISE² HVAC SOLUTIONS  ·  {status}\nNODE: {snapshot.nodeId}";
+            SetHvacGauge(0, "LOW SIDE", status, reading?.suctionPressure);
+            SetHvacGauge(1, "HIGH SIDE", status, reading?.dischargePressure);
+            SetHvacGauge(2, "SUPERHEAT", status, reading?.superheat);
+            SetHvacGauge(3, "SUBCOOLING", status, reading?.subcooling);
+            if (hvacAssessment != null)
+                hvacAssessment.text = state == HvacConnectionState.Connected
+                    ? "FIELD DIAGNOSTICS\nMEASUREMENTS ONLY  ·  NO AUTOMATED ASSESSMENT"
+                    : state == HvacConnectionState.Demo
+                        ? "DEMO DATA\nNOT FOR EQUIPMENT DIAGNOSIS"
+                        : "TELEMETRY UNAVAILABLE\nCHECK AUTHENTICATION AND NODE CONNECTION";
+        }
+
+        private void SetHvacGauge(int index, string title, string status, HvacMeasurement measurement)
+        {
+            if (hvacGaugeLabels[index] == null) return;
+            var value = HvacFieldCommandPresentation.MeasurementText(status, measurement?.value, measurement?.unit);
+            hvacGaugeLabels[index].text = $"{title}\n{value}\n{status}";
         }
 
         private static Color HvacStationColor(HvacConnectionState state)
@@ -282,11 +312,12 @@ namespace Wise2.XR
             header.transform.localPosition = new Vector3(0f, 2.45f, 0f);
             header.transform.localScale = new Vector3(5.8f, .08f, .08f);
             header.GetComponent<Renderer>().material = Material(new Color(.05f, .9f, .45f));
-            Label(header.transform, "WISE² HVAC SOLUTIONS  ·  CIRCUIT 01  ·  BLE TOOLS ONLINE", new Vector3(0f, .12f, 0f), .10f);
+            hvacWorldHeader = Label(room.transform, "WISE² HVAC SOLUTIONS  ·  AWAITING TELEMETRY", new Vector3(0f, 2.27f, -.08f), .10f);
 
-            CreateGauge(room.transform, "LOW SIDE\n118.0 psig", new Vector3(-1.8f, 1.6f, 0f), new Color(0f, .69f, 1f));
-            CreateGauge(room.transform, "HIGH SIDE\n300.0 psig", new Vector3(0f, 1.6f, 0f), new Color(1f, .34f, .13f));
-            CreateGauge(room.transform, "AIR DELTA-T\n15.0 °F", new Vector3(1.8f, 1.6f, 0f), new Color(0f, .9f, .46f));
+            hvacGaugeLabels[0] = CreateGauge(room.transform, "LOW SIDE", new Vector3(-2.1f, 1.6f, 0f), new Color(0f, .69f, 1f));
+            hvacGaugeLabels[1] = CreateGauge(room.transform, "HIGH SIDE", new Vector3(-.7f, 1.6f, 0f), new Color(1f, .34f, .13f));
+            hvacGaugeLabels[2] = CreateGauge(room.transform, "SUPERHEAT", new Vector3(.7f, 1.6f, 0f), new Color(0f, .9f, .46f));
+            hvacGaugeLabels[3] = CreateGauge(room.transform, "SUBCOOLING", new Vector3(2.1f, 1.6f, 0f), new Color(.85f, .68f, .12f));
 
             var assessment = GameObject.CreatePrimitive(PrimitiveType.Cube);
             assessment.name = "IMP assessment panel";
@@ -294,10 +325,10 @@ namespace Wise2.XR
             assessment.transform.localPosition = new Vector3(0f, .35f, .02f);
             assessment.transform.localScale = new Vector3(4.8f, .85f, .06f);
             assessment.GetComponent<Renderer>().material = Material(new Color(.025f, .10f, .07f));
-            Label(assessment.transform, "WISE² IMP SYSTEM ASSESSMENT\nAIRFLOW OR CHARGE ISSUE  ·  82% CONFIDENCE\nVERIFY FILTER / BLOWER  ·  CONFIRM CHARGE PROCEDURE", new Vector3(0f, 0f, -.04f), .085f);
+            hvacAssessment = Label(room.transform, "FIELD DIAGNOSTICS\nAWAITING TELEMETRY", new Vector3(0f, .35f, -.04f), .085f);
         }
 
-        private void CreateGauge(Transform parent, string value, Vector3 position, Color color)
+        private TextMesh CreateGauge(Transform parent, string title, Vector3 position, Color color)
         {
             var gauge = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             gauge.name = "HVAC digital gauge";
@@ -312,7 +343,8 @@ namespace Wise2.XR
             ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             ring.transform.localScale = new Vector3(.43f, .02f, .43f);
             ring.GetComponent<Renderer>().material = Material(color);
-            Label(gauge.transform, value, new Vector3(0f, 0f, -.08f), .10f);
+            // A sibling label avoids inheriting the rotated/scaled cylinder transform.
+            return Label(parent, title + "\n--", position + new Vector3(0f, 0f, -.08f), .075f);
         }
 
         private static TextMesh Label(Transform parent, string value, Vector3 position, float size)
