@@ -15,10 +15,26 @@ index 2aaf9ab..717363a 100644
    <body class="bg-[#0B0E14] text-[#F4F7FA] antialiased selection:bg-[#00D4FF]/30 selection:text-white">
      <div id="root"></div>
 diff --git a/src/App.tsx b/src/App.tsx
-index 8fd0882..914d95e 100644
+index 8fd0882..fa2a1fe 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
-@@ -95,7 +95,7 @@ export function App() {
+@@ -11,6 +11,7 @@ import {
+   Sparkles,
+   Wrench,
+ } from 'lucide-react';
++import { HvacSnapshotPanel } from './components/HvacSnapshotPanel';
+ import { SpatialShell, type AmbientReelId, type TelemetrySnapshot } from './components/SpatialShell';
+ import { SpatialViewport } from './components/SpatialViewport';
+ import { EntryReveal } from './components/EntryReveal';
+@@ -78,6 +79,7 @@ export function App() {
+ 
+   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
+   const [showPricing, setShowPricing] = useState(false);
++  const [showPhysicalTelemetry, setShowPhysicalTelemetry] = useState(false);
+   const [showQuoteModal, setShowQuoteModal] = useState(false);
+   const [commandOpen, setCommandOpen] = useState(false);
+   const [showEntryReveal, setShowEntryReveal] = useState(true);
+@@ -95,7 +97,7 @@ export function App() {
  
    // Wire telemetryAdapter stream & connectionStatus
    useEffect(() => {
@@ -27,7 +43,7 @@ index 8fd0882..914d95e 100644
      const stop = startTelemetryStream(activeEquipment.id, upsertTelemetry, {
        wsUrl,
        onStatusChange: setConnectionStatus,
-@@ -536,7 +536,7 @@ export function App() {
+@@ -536,7 +538,7 @@ export function App() {
            </div>
          ) : (
            <p className="mt-2 text-[11px] text-[#94A3B8]">
@@ -36,7 +52,7 @@ index 8fd0882..914d95e 100644
            </p>
          )}
        </div>
-@@ -582,7 +582,7 @@ export function App() {
+@@ -582,7 +584,7 @@ export function App() {
                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#00D4FF] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0B0E14] transition hover:bg-[#33DDFF]"
              >
                <PackagePlus className="h-3.5 w-3.5" />
@@ -45,6 +61,22 @@ index 8fd0882..914d95e 100644
              </button>
              {quoteTotalCount > 0 && (
                <button
+@@ -669,6 +671,7 @@ export function App() {
+ 
+   const headerActions = (
+     <div className="flex items-center gap-1.5">
++      <button type="button" onClick={() => setShowPhysicalTelemetry(true)} aria-label="Physical telemetry" className="rounded-lg border border-cyan-400/40 px-2 py-2 text-[10px] font-mono text-cyan-300">LIVE</button>
+       <button
+         type="button"
+         onClick={() => setShowQuoteModal(true)}
+@@ -746,6 +749,7 @@ export function App() {
+         headerActions={headerActions}
+       />
+ 
++      {showPhysicalTelemetry && <HvacSnapshotPanel onClose={() => setShowPhysicalTelemetry(false)} />}
+       {showPricing && <PricingOverlay onClose={() => setShowPricing(false)} />}
+ 
+       {showQuoteModal && (
 diff --git a/src/components/ReplacementQuoteModal.tsx b/src/components/ReplacementQuoteModal.tsx
 index 7b8ff18..68fb52c 100644
 --- a/src/components/ReplacementQuoteModal.tsx
