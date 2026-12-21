@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateSnapshot,readHvacSnapshot} from './hvacSnapshotAdapter.ts';
+const now=Date.parse('2026-12-20T20:00:00Z');
+const good={nodeId:'fixture-node',connectionState:'CONNECTED',quality:'ok',capturedAt:new Date(now-2000).toISOString(),reading:{suctionPressure:{value:118.4,unit:'psig'}}};
+test('fresh valid fixture',()=>assert.equal(validateSnapshot(good,'fixture-node',now).state,'CONNECTED'));
+test('wrong device',()=>assert.equal(validateSnapshot(good,'other',now).state,'DEGRADED'));
+test('stale fixture',()=>assert.equal(validateSnapshot(good,'fixture-node',now+121000).state,'DEGRADED'));
+test('demo never live',()=>assert.equal(validateSnapshot({...good,connectionState:'DEMO'},'fixture-node',now).state,'DEMO'));
+test('wrong units not accepted',()=>assert.equal(validateSnapshot({...good,reading:{suctionPressure:{value:118.4,unit:'banana'}}},'fixture-node',now).state,'DEGRADED'));
+test('nonfinite rejected',()=>assert.equal(validateSnapshot({...good,reading:{suctionPressure:{value:NaN,unit:'psig'}}},'fixture-node',now).state,'DEGRADED'));
+test('unknown data not promoted',()=>assert.equal(validateSnapshot({...good,reading:{foo:{value:1,unit:'V'}}},'fixture-node',now).state,'NO_TELEMETRY'));
+test('future rejected',()=>assert.equal(validateSnapshot({...good,capturedAt:new Date(now+60000).toISOString()},'fixture-node',now).state,'DEGRADED'));
+test('redirect/foreign origin guard',async()=>assert.equal((await readHvacSnapshot('https://example.org','fixture-node','test-only')).state,'DEGRADED'));
+test('prototype keys ignored',()=>assert.equal(validateSnapshot({...good,reading:JSON.parse('{"__proto__":{"value":1,"unit":"V"}}')},'fixture-node',now).state,'NO_TELEMETRY'));
