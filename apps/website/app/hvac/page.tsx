@@ -67,6 +67,17 @@ export default function HvacPage() {
         </div>
       </section>
 
+      <section aria-labelledby="wisespec-heading" className="border-b border-white/10 bg-[#08111B] px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#8EDBFF]">WISE² Spatial Telemetry</p>
+            <h2 id="wisespec-heading" className="text-3xl font-black text-white sm:text-4xl">WiseSpec 3D equipment workbench</h2>
+            <p className="mt-3 max-w-2xl text-[#D4DAE2]">Explore equipment, inspect components and share spatial views. Training readings are simulated; physical telemetry requires an authenticated, verified source.</p>
+          </div>
+          <a href="/hvac/wisespec/" className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#8EDBFF]/70 bg-[#8EDBFF]/10 px-5 py-3 text-sm font-bold uppercase tracking-[0.14em] text-white hover:bg-[#8EDBFF]/20 focus:outline-none focus:ring-2 focus:ring-[#8EDBFF]">Open WiseSpec 3D <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+      </section>
+
       {/* Key Features */}
       <section className="border-b border-white/10 bg-[#0A0E12] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">
