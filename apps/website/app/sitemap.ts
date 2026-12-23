@@ -5,6 +5,7 @@ const publicRoutes = [
   '/solutions', '/work', '/pricing', '/process', '/soundlab', '/sound-labs',
   '/wise-defense', '/hvac', '/fieldtech', '/quest', '/privacy', '/terms',
   '/start-your-build',
+  '/management', '/records', '/join', '/talent', '/podcasts', '/partner', '/bookings',
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
