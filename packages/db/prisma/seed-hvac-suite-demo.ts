@@ -1,0 +1,151 @@
+/**
+ * DEMO seed for WISE² HVAC suite — fictional data only.
+ * Refused in production (NODE_ENV=production).
+ *
+ * Usage (from repo root):
+ *   pnpm --filter @wise2/db exec ts-node -O '{"module":"commonjs"}' prisma/seed-hvac-suite-demo.ts
+ *
+ * Requires HVAC_SUITE_DEMO_SEED=true and a non-production DATABASE_URL.
+ */
+import { PrismaClient, HvacEquipmentType, HvacRefrigerantType, HvacMeteringDevice, HvacJobStatus, HvacJobType } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('HVAC suite DEMO seed is refused in production.');
+  }
+  if (process.env.HVAC_SUITE_DEMO_SEED !== 'true') {
+    throw new Error(
+      'Set HVAC_SUITE_DEMO_SEED=true to run this seed (off by default). This creates a DEMO-labeled tenant and sample no-cool job.',
+    );
+  }
+
+  const slug = 'demo-fictional-hvac-suite';
+  const tenant = await prisma.tenant.upsert({
+    where: { slug },
+    create: {
+      slug,
+      name: 'DEMO — Fictional Arctic Breeze HVAC (SIMULATED)',
+      vertical: 'hvac',
+      demoMode: true,
+      revenueOsEnabled: false,
+      state: 'ACTIVE',
+    },
+    update: {
+      name: 'DEMO — Fictional Arctic Breeze HVAC (SIMULATED)',
+      demoMode: true,
+    },
+  });
+
+  await prisma.hvacCompanySettings.upsert({
+    where: { tenantId: tenant.id },
+    create: {
+      tenantId: tenant.id,
+      displayName: 'Arctic Breeze HVAC (DEMO)',
+      address: '100 Demo Lane, Fictional City, FS 00000',
+      phone: '(555) 010-9999',
+      invoicePrefix: 'DEMO-INV',
+      taxRateBps: 700,
+      paymentTermsText: 'DEMO — payment terms for testing only.',
+    },
+    update: {},
+  });
+
+  const customer = await prisma.hvacCustomer.create({
+    data: {
+      tenantId: tenant.id,
+      firstName: 'Alex',
+      lastName: 'Sampleton',
+      companyName: 'Sampleton Residence (FICTIONAL)',
+      phone: '(555) 010-1001',
+      email: 'alex.sampleton@example.invalid',
+      tags: ['DEMO', 'SIMULATED'],
+      notes: 'DEMO customer — not a real person.',
+    },
+  });
+
+  const location = await prisma.hvacLocation.create({
+    data: {
+      tenantId: tenant.id,
+      customerId: customer.id,
+      address1: '42 Fictional Maple St',
+      city: 'North Demo',
+      state: 'FS',
+      postalCode: '00042',
+      accessNotes: 'DEMO — gate code 0000',
+    },
+  });
+
+  const equipment = await prisma.hvacEquipment.create({
+    data: {
+      tenantId: tenant.id,
+      locationId: location.id,
+      equipmentType: HvacEquipmentType.ac_condenser,
+      manufacturer: 'DemoCool',
+      model: 'DC-3T-DEMO',
+      serial: 'DEMO-SN-0001',
+      refrigerant: HvacRefrigerantType.R_410A,
+      meteringDevice: HvacMeteringDevice.txv,
+      nominalTons: 3,
+      voltage: '240',
+      phase: '1',
+      oemTargetSubcoolF: 10,
+      notes: 'DEMO equipment record.',
+    },
+  });
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(10, 0, 0, 0);
+
+  const settings = await prisma.hvacCompanySettings.findUniqueOrThrow({
+    where: { tenantId: tenant.id },
+  });
+
+  const job = await prisma.$transaction(async (tx) => {
+    const updated = await tx.hvacCompanySettings.update({
+      where: { tenantId: tenant.id },
+      data: { nextJobNumber: { increment: 1 } },
+    });
+    const jobNumber = updated.nextJobNumber - 1;
+    return tx.hvacJob.create({
+      data: {
+        tenantId: tenant.id,
+        jobNumber,
+        customerId: customer.id,
+        locationId: location.id,
+        equipmentId: equipment.id,
+        scheduledStart: tomorrow,
+        jobType: HvacJobType.service,
+        complaint: 'DEMO — No cooling; warm air from vents (SIMULATED complaint).',
+        status: HvacJobStatus.SCHEDULED,
+        officeNotes: 'DEMO seed job — assign a technician membership before field testing.',
+      },
+    });
+  });
+
+  console.log(
+    JSON.stringify(
+      {
+        label: 'DEMO',
+        tenantId: tenant.id,
+        tenantSlug: slug,
+        customerId: customer.id,
+        locationId: location.id,
+        equipmentId: equipment.id,
+        jobId: job.id,
+        jobNumber: job.jobNumber,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());
