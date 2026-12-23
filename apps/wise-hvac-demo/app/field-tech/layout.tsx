@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 export default function FieldTechLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <HvacPlatformNav activeId="field-tech" variant="compact" />
+      <HvacPlatformNav activeId="field-tech" />
       {children}
     </>
   );

@@ -32,7 +32,7 @@ Next.js mirrors these in `apps/website/next.config.js` via `@wise2/hvac-platform
 
 ## Go-live checklist (server; not automated from this repo)
 
-1. Build WiseSpec from upstream pin + `integrations/wisespec` patch; deploy `dist` to `/var/www/wisespec/` (or your chosen root).
+1. Build WiseSpec via `bash integrations/wisespec/build-wisespec.sh`; deploy `dist` under `/var/www/wise2-static/hvac/` (see nginx snippet `root` + `/hvac/` prefix).
 2. Merge nginx snippet into the active `wise2.net` vhost; `nginx -t` and reload.
 3. Ensure `wise-hvac-demo` listens on `127.0.0.1:3024`.
 4. Set `NEXT_PUBLIC_HVAC_FIELD_TECH_LIVE=true` on the website service and redeploy website.
@@ -41,7 +41,7 @@ Next.js mirrors these in `apps/website/next.config.js` via `@wise2/hvac-platform
 
 ## WiseSpec navigation
 
-Website and Field Tech use `@wise2/hvac-platform` (`HvacPlatformNav`). WiseSpec is a separate Vite build: add the shell from `integrations/wisespec/platform-nav/` when applying `wise2-deployment.patch` (see draft PR #323). Do not fork upstream; extend via patch only.
+Website, Field Tech, and sign-in use `@wise2/hvac-platform` (`HvacPlatformNavPresentation`). WiseSpec embeds the same chrome via `wise2-platform-nav.patch` after `wise2-deployment.patch` (draft PR #323). See `integrations/wisespec/README.md` for patch order. Do not fork upstream.
 
 ## Optional follow-up: equipment context handoff
 

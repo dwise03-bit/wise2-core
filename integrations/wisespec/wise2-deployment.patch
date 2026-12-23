@@ -1,0 +1,404 @@
+diff --git a/index.html b/index.html
+index 2aaf9ab..717363a 100644
+--- a/index.html
++++ b/index.html
+@@ -3,9 +3,10 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <meta name="robots" content="noindex, nofollow" />
+     <meta name="theme-color" content="#0B0E14" />
+     <link rel="icon" type="image/png" href="./brand/wisespec-owl-icon.png" />
+-    <title>WiseSpec 3D — Spatial Telemetry Systems</title>
++    <title>WISE² WiseSpec 3D — Spatial Telemetry Systems (Simulation)</title>
+   </head>
+   <body class="bg-[#0B0E14] text-[#F4F7FA] antialiased selection:bg-[#00D4FF]/30 selection:text-white">
+     <div id="root"></div>
+diff --git a/src/App.tsx b/src/App.tsx
+index 8fd0882..fa2a1fe 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -11,6 +11,7 @@ import {
+   Sparkles,
+   Wrench,
+ } from 'lucide-react';
++import { HvacSnapshotPanel } from './components/HvacSnapshotPanel';
+ import { SpatialShell, type AmbientReelId, type TelemetrySnapshot } from './components/SpatialShell';
+ import { SpatialViewport } from './components/SpatialViewport';
+ import { EntryReveal } from './components/EntryReveal';
+@@ -78,6 +79,7 @@ export function App() {
+ 
+   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
+   const [showPricing, setShowPricing] = useState(false);
++  const [showPhysicalTelemetry, setShowPhysicalTelemetry] = useState(false);
+   const [showQuoteModal, setShowQuoteModal] = useState(false);
+   const [commandOpen, setCommandOpen] = useState(false);
+   const [showEntryReveal, setShowEntryReveal] = useState(true);
+@@ -95,7 +97,7 @@ export function App() {
+ 
+   // Wire telemetryAdapter stream & connectionStatus
+   useEffect(() => {
+-    const wsUrl = import.meta.env.VITE_TELEMETRY_WS_URL;
++    const wsUrl = ''; // Staging is explicitly simulation-only.
+     const stop = startTelemetryStream(activeEquipment.id, upsertTelemetry, {
+       wsUrl,
+       onStatusChange: setConnectionStatus,
+@@ -536,7 +538,7 @@ export function App() {
+           </div>
+         ) : (
+           <p className="mt-2 text-[11px] text-[#94A3B8]">
+-            All inspected parameters on this sensor are within nominal OEM limits. Trigger a fault scenario below to test 3D visual localization.
++            No fault indicated by the simulated reading. Limits are illustrative, not verified OEM specifications. Trigger a fault scenario below to test 3D visual localization.
+           </p>
+         )}
+       </div>
+@@ -582,7 +584,7 @@ export function App() {
+               className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#00D4FF] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0B0E14] transition hover:bg-[#33DDFF]"
+             >
+               <PackagePlus className="h-3.5 w-3.5" />
+-              <span>Add Part to Quote</span>
++              <span>Add Demo Part to Quote</span>
+             </button>
+             {quoteTotalCount > 0 && (
+               <button
+@@ -669,6 +671,7 @@ export function App() {
+ 
+   const headerActions = (
+     <div className="flex items-center gap-1.5">
++      <button type="button" onClick={() => setShowPhysicalTelemetry(true)} aria-label="Physical telemetry" className="rounded-lg border border-cyan-400/40 px-2 py-2 text-[10px] font-mono text-cyan-300">LIVE</button>
+       <button
+         type="button"
+         onClick={() => setShowQuoteModal(true)}
+@@ -746,6 +749,7 @@ export function App() {
+         headerActions={headerActions}
+       />
+ 
++      {showPhysicalTelemetry && <HvacSnapshotPanel onClose={() => setShowPhysicalTelemetry(false)} />}
+       {showPricing && <PricingOverlay onClose={() => setShowPricing(false)} />}
+ 
+       {showQuoteModal && (
+diff --git a/src/components/ReplacementQuoteModal.tsx b/src/components/ReplacementQuoteModal.tsx
+index 7b8ff18..68fb52c 100644
+--- a/src/components/ReplacementQuoteModal.tsx
++++ b/src/components/ReplacementQuoteModal.tsx
+@@ -59,7 +59,7 @@ export function ReplacementQuoteModal({
+ 
+   const handleCopyProposal = async () => {
+     const lines = [
+-      'WISESPEC 3D — DIGITAL DIAGNOSTIC & REPLACEMENT PROPOSAL',
++      'WISESPEC 3D — SIMULATED DEMO PROPOSAL (NOT FOR PURCHASE OR FIELD SERVICE)',
+       `Generated: ${new Date().toLocaleString()}`,
+       '------------------------------------------------------------',
+       ...items.map(
+@@ -110,7 +110,7 @@ export function ReplacementQuoteModal({
+               WiseSpec 3D • Exchangeable Parts &amp; Field Sales Proposal
+             </span>
+             <h2 className="mt-1 text-lg font-semibold text-[#F4F7FA]">
+-              Digital Replacement Quote &amp; Diagnostic Justification
++              SIMULATED Demo Quote — Not for Purchase or Field Service
+             </h2>
+           </div>
+           <button
+diff --git a/src/components/SpatialShell.tsx b/src/components/SpatialShell.tsx
+index f045eb5..5785d39 100644
+--- a/src/components/SpatialShell.tsx
++++ b/src/components/SpatialShell.tsx
+@@ -127,6 +127,7 @@ export function SpatialShell({
+   const viewMode = controlledViewMode ?? internalMode;
+   const [leftOpen, setLeftOpen] = useState(defaultLeftOpen);
+   const [rightOpen, setRightOpen] = useState(defaultRightOpen);
++  const [mobilePanel, setMobilePanel] = useState<'fleet' | 'inspector' | null>(null);
+   const [reducedMotion, setReducedMotion] = useState(false);
+   const [iconError, setIconError] = useState(false);
+   const [posterError, setPosterError] = useState(false);
+@@ -319,7 +320,20 @@ export function SpatialShell({
+           </div>
+         </header>
+ 
+-        {/* Main 3-Column Floating Overlay Row */}
++        <nav aria-label="Mobile spatial controls" className="pointer-events-auto mx-3 mt-2 flex flex-wrap justify-center gap-1 rounded-xl border border-white/10 bg-[#0B0E14]/95 p-1 md:hidden">
++          {(['2d', '3d', 'webxr'] as const).map(mode => (
++            <button key={mode} type="button" aria-pressed={viewMode===mode} onClick={()=>{handleModeChange(mode);setMobilePanel(null)}} className={`rounded-md px-3 py-2 text-xs uppercase ${viewMode===mode?'bg-[#00D4FF]/20 text-[#00D4FF]':'text-white/80'}`}>{mode}</button>
++          ))}
++          <button type="button" aria-pressed={mobilePanel==='fleet'} onClick={()=>setMobilePanel(mobilePanel==='fleet'?null:'fleet')} className="rounded-md px-3 py-2 text-xs text-white">Fleet</button>
++          <button type="button" aria-pressed={mobilePanel==='inspector'} onClick={()=>setMobilePanel(mobilePanel==='inspector'?null:'inspector')} className="rounded-md px-3 py-2 text-xs text-white">Inspect</button>
++        </nav>
++        {mobilePanel && (
++          <aside aria-label={mobilePanel==='fleet'?'Mobile equipment fleet':'Mobile telemetry inspector'} className="pointer-events-auto absolute inset-x-3 top-32 bottom-24 z-50 flex flex-col overflow-hidden rounded-xl border border-white/20 bg-[#0B0E14]/98 shadow-xl md:hidden">
++            <div className="flex items-center justify-between border-b border-white/10 p-3 text-sm"><span>{mobilePanel==='fleet'?'Equipment fleet':'Telemetry inspector'}</span><button type="button" onClick={()=>setMobilePanel(null)} aria-label="Close mobile panel" className="rounded p-2">Close</button></div>
++            <div className="min-h-0 flex-1 overflow-y-auto p-3">{mobilePanel==='fleet'?leftRail:rightInspector}</div>
++          </aside>
++        )}
++                {/* Main 3-Column Floating Overlay Row */}
+         <div className="flex min-h-0 flex-1 items-stretch justify-between gap-3 p-3">
+           {/* Left Rail */}
+           {leftRail && leftOpen ? (
+diff --git a/src/components/SpatialViewport.tsx b/src/components/SpatialViewport.tsx
+index 5684eed..ff97182 100644
+--- a/src/components/SpatialViewport.tsx
++++ b/src/components/SpatialViewport.tsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useRef, useState } from 'react';
+ import * as THREE from 'three';
+ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
++import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
+ import { Box, Eye, LogIn, RotateCcw, Tag } from 'lucide-react';
+ import type { EquipmentAsset, EquipmentHotspot } from '../lib/assetManifest';
+ import type { TelemetryReading } from '../lib/telemetryAdapter';
+@@ -66,7 +67,8 @@ function ThreeEquipmentScene({
+   onInteriorModeChange,
+   onToggleLabels,
+   onResetCamera,
+-}: Omit<SpatialViewportProps, 'viewMode'>) {
++  xrMode = false,
++}: Omit<SpatialViewportProps, 'viewMode'> & { xrMode?: boolean }) {
+   const containerRef = useRef<HTMLDivElement | null>(null);
+   const explodedRef = useRef(explodedFactor);
+   const activeTagRef = useRef(activeTagId);
+@@ -138,13 +140,20 @@ function ThreeEquipmentScene({
+       alpha: true,
+       powerPreference: 'high-performance',
+     });
+-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
++    renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 1000 ? 1.25 : 2));
+     renderer.setSize(container.clientWidth, container.clientHeight);
+     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+     renderer.toneMappingExposure = 1.05;
+     renderer.shadowMap.enabled = true;
+     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+     container.appendChild(renderer.domElement);
++    renderer.xr.enabled = xrMode;
++    let vrButton: HTMLElement | null = null;
++    if (xrMode) {
++      vrButton = VRButton.createButton(renderer);
++      Object.assign(vrButton.style, {position:'absolute', top:'132px', bottom:'auto', left:'calc(50% - 80px)', zIndex:'40'});
++      container.appendChild(vrButton);
++    }
+ 
+     const envMap = createStudioEnvironment(renderer);
+     scene.environment = envMap;
+@@ -285,14 +294,50 @@ function ThreeEquipmentScene({
+       hotspotAnchors.push({ hotspot: spot, marker, markerMat, halo, haloMat, basePos: anchorPos });
+     }
+ 
+-    let rafId = 0;
++    const savedCamera = DEFAULT_CAM_POS.clone();
++    const savedTarget = DEFAULT_CAM_TARGET.clone();
++    const onXRStart = () => {
++      savedCamera.copy(camera.position);
++      savedTarget.copy(controls.target);
++      controls.enabled = false;
++      cameraGoalPosRef.current = null;
++      cameraGoalTargetRef.current = null;
++      camera.position.set(0, 0, 0);
++      camera.rotation.set(0, 0, 0);
++      assembly.position.set(0, 1.1, -3.5);
++    };
++    const onXREnd = () => {
++      assembly.position.set(0, 0, 0);
++      camera.position.copy(savedCamera);
++      controls.target.copy(savedTarget);
++      controls.enabled = true;
++      controls.update();
++    };
++    renderer.xr.addEventListener('sessionstart', onXRStart);
++    renderer.xr.addEventListener('sessionend', onXREnd);
++    const controller = renderer.xr.getController(0);
++    const ray = new THREE.Raycaster();
++    const rayLine = new THREE.Line(
++      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-5)]),
++      new THREE.LineBasicMaterial({color:0x00d4ff}),
++    );
++    rayLine.visible = xrMode;
++    controller.add(rayLine);
++    scene.add(controller);
++    const selectXR = () => {
++      ray.ray.origin.setFromMatrixPosition(controller.matrixWorld);
++      ray.ray.direction.set(0,0,-1).transformDirection(controller.matrixWorld);
++      const hit=ray.intersectObjects(hotspotAnchors.map(a=>a.marker),false)[0];
++      const spot=hotspotAnchors.find(a=>a.marker===hit?.object);
++      if (spot) onSelectTag(spot.hotspot.tagId);
++    };
++    controller.addEventListener('select', selectXR);
+     const clock = new THREE.Clock();
+     const tmpVec = new THREE.Vector3();
+     let frameCount = 0;
+     let lastAppliedInteriorMode: InteriorMode | null = null;
+ 
+     const animate = () => {
+-      rafId = window.requestAnimationFrame(animate);
+       const delta = Math.min(clock.getDelta(), 0.05);
+       const elapsed = clock.elapsedTime;
+       const factor = explodedRef.current;
+@@ -316,7 +361,7 @@ function ThreeEquipmentScene({
+       }
+ 
+       // Smoothly tween camera if a fly-to goal is active
+-      if (cameraGoalPosRef.current && cameraGoalTargetRef.current) {
++      if (!renderer.xr.isPresenting && cameraGoalPosRef.current && cameraGoalTargetRef.current) {
+         const lerpAlpha = Math.min(1, delta * 5.2);
+         camera.position.lerp(cameraGoalPosRef.current, lerpAlpha);
+         controls.target.lerp(cameraGoalTargetRef.current, lerpAlpha);
+@@ -371,12 +416,12 @@ function ThreeEquipmentScene({
+         }
+       }
+ 
+-      controls.update();
++      if (!renderer.xr.isPresenting) controls.update();
+       renderer.render(scene, camera);
+ 
+       // Project 3D hotspot tags & structural component labels every 2 frames
+       frameCount += 1;
+-      if (frameCount % 2 === 0 && container.clientWidth > 0 && container.clientHeight > 0) {
++      if (!renderer.xr.isPresenting && frameCount % 2 === 0 && container.clientWidth > 0 && container.clientHeight > 0) {
+         const w = container.clientWidth;
+         const h = container.clientHeight;
+ 
+@@ -414,7 +459,7 @@ function ThreeEquipmentScene({
+       }
+     };
+ 
+-    animate();
++    renderer.setAnimationLoop(animate);
+ 
+     const onResize = () => {
+       if (!container) return;
+@@ -427,7 +472,20 @@ function ThreeEquipmentScene({
+     window.addEventListener('resize', onResize);
+ 
+     return () => {
+-      window.cancelAnimationFrame(rafId);
++      renderer.setAnimationLoop(null);
++      const session = renderer.xr.getSession();
++      if (session) void session.end().catch(() => {});
++      renderer.xr.removeEventListener('sessionstart', onXRStart);
++      renderer.xr.removeEventListener('sessionend', onXREnd);
++      controller.removeEventListener('select', selectXR);
++      rayLine.geometry.dispose();
++      (rayLine.material as THREE.Material).dispose();
++      vrButton?.remove();
++      const geometries = new Set<THREE.BufferGeometry>();
++      scene.traverse(obj => {
++        if (obj instanceof THREE.Mesh && obj.geometry) geometries.add(obj.geometry);
++      });
++      geometries.forEach(g => g.dispose());
+       window.removeEventListener('resize', onResize);
+       controls.removeEventListener('start', cancelTween);
+       controls.dispose();
+@@ -439,7 +497,7 @@ function ThreeEquipmentScene({
+         container.removeChild(renderer.domElement);
+       }
+     };
+-  }, [equipment]);
++  }, [equipment, xrMode]);
+ 
+   return (
+     <div ref={containerRef} className="relative h-full w-full">
+@@ -608,10 +666,10 @@ function Schematic2DView({
+   telemetryByTag,
+   onSelectTag,
+ }: Pick<SpatialViewportProps, 'equipment' | 'activeTagId' | 'telemetryByTag' | 'onSelectTag'>) {
+-  const [svgError, setSvgError] = useState(false);
++  const [svgError, setSvgError] = useState(true);
+ 
+   useEffect(() => {
+-    setSvgError(false);
++    setSvgError(true);
+   }, [equipment.schematicSvgUrl]);
+ 
+   return (
+@@ -624,7 +682,7 @@ function Schematic2DView({
+             </p>
+             <h2 className="text-sm font-semibold text-[#F4F7FA]">{equipment.name}</h2>
+           </div>
+-          <span className="font-mono text-[10px] text-[#94A3B8]">{equipment.schematicSvgUrl}</span>
++          <span className="font-mono text-[10px] text-[#94A3B8]">Conceptual diagram · not OEM-certified</span>
+         </div>
+ 
+         <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#070A10]/90 p-4">
+@@ -724,47 +782,6 @@ function Schematic2DView({
+   );
+ }
+ 
+-function WebXRStage({
+-  equipment,
+-  telemetryByTag,
+-  onSelectTag,
+-}: Pick<SpatialViewportProps, 'equipment' | 'telemetryByTag' | 'onSelectTag'>) {
+-  return (
+-    <div className="flex h-full w-full items-center justify-center px-6 py-20 md:pl-80 md:pr-[392px]">
+-      <div className="max-w-xl rounded-2xl border border-[#00D4FF]/25 bg-[#0B0E14]/70 p-6 text-center backdrop-blur-xl">
+-        <span className="inline-block rounded-full border border-[#00D4FF]/40 bg-[#00D4FF]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[#00D4FF]">
+-          WebXR Spatial Hardware Stage
+-        </span>
+-        <h2 className="mt-3 text-lg font-semibold text-[#F4F7FA]">{equipment.name}</h2>
+-        <p className="mt-1.5 text-xs leading-relaxed text-[#94A3B8]">
+-          Ambient hardware reel active (<code className="text-[#00D4FF]">floating-exploded-hardware</code>).
+-          Connect an OpenXR / WebXR headset to walk inside and inspect exploded subsystems in 1:1 room scale.
+-        </p>
+-
+-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+-          {equipment.hotspots.map((spot) => {
+-            const r = telemetryByTag[spot.tagId];
+-            return (
+-              <button
+-                key={spot.tagId}
+-                type="button"
+-                onClick={() => onSelectTag(spot.tagId)}
+-                className="rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-[#00D4FF]/50"
+-              >
+-                <div className="font-mono text-[10px] text-[#00D4FF]">{spot.tagId}</div>
+-                <div className="mt-1 font-mono text-sm font-semibold text-[#F4F7FA]">
+-                  {r ? `${r.value} ${r.unit}` : '—'}
+-                </div>
+-                <div className="mt-0.5 truncate text-[10px] text-[#94A3B8]">{spot.label}</div>
+-              </button>
+-            );
+-          })}
+-        </div>
+-      </div>
+-    </div>
+-  );
+-}
+-
+ export function SpatialViewport(props: SpatialViewportProps) {
+   if (props.viewMode === '2d') {
+     return (
+@@ -776,14 +793,5 @@ export function SpatialViewport(props: SpatialViewportProps) {
+       />
+     );
+   }
+-  if (props.viewMode === 'webxr') {
+-    return (
+-      <WebXRStage
+-        equipment={props.equipment}
+-        telemetryByTag={props.telemetryByTag}
+-        onSelectTag={props.onSelectTag}
+-      />
+-    );
+-  }
+-  return <ThreeEquipmentScene {...props} />;
++  return <ThreeEquipmentScene {...props} xrMode={props.viewMode === 'webxr'} />;
+ }
+diff --git a/src/lib/partsCatalog.ts b/src/lib/partsCatalog.ts
+index 43e8a97..4bd9864 100644
+--- a/src/lib/partsCatalog.ts
++++ b/src/lib/partsCatalog.ts
+@@ -315,7 +315,7 @@ export function buildReplacementReasoning(
+       severity: diagnosis.severity,
+       capturedReading,
+       nominalSpec,
+-      reasoning: `${diagnosis.headline}. Live sensor reads ${capturedReading} (OEM spec: ${nominalSpec}). Likely cause: ${primaryCause}. Recommended action: ${primaryAction}.`,
++      reasoning: `${diagnosis.headline}. Simulated sensor reads ${capturedReading} (illustrative range: ${nominalSpec}). Likely cause: ${primaryCause}. Recommended action: ${primaryAction}.`,
+     };
+   }
+ 
+@@ -323,7 +323,7 @@ export function buildReplacementReasoning(
+     severity: 'nominal',
+     capturedReading,
+     nominalSpec,
+-    reasoning: `Preventive / optional replacement. Current digital readout is ${capturedReading} (within OEM spec ${nominalSpec}). Recommended for scheduled lifecycle overhaul or spares kit.`,
++    reasoning: `Preventive / optional replacement. Current digital readout is ${capturedReading} (within illustrative range ${nominalSpec}). Recommended for scheduled lifecycle overhaul or spares kit.`,
+   };
+ }
+
