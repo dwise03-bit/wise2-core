@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: false,
+  transpilePackages: ['@wise2/hvac-refrigerant'],
   basePath: '/wise-hvac-demo',
   output: 'standalone',
   trailingSlash: false,
