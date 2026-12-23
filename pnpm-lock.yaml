@@ -1400,6 +1400,9 @@ importers:
       '@wise2/hvac-contracts':
         specifier: workspace:*
         version: link:../wise2-hvac-contracts
+      '@wise2/hvac-refrigerant':
+        specifier: workspace:*
+        version: link:../hvac-refrigerant
       agora-access-token:
         specifier: ^2.0.0
         version: 2.0.4
@@ -1637,6 +1640,12 @@ importers:
       tailwindcss:
         specifier: ^3.4.0
         version: 3.4.19
+
+  packages/hvac-refrigerant:
+    devDependencies:
+      typescript:
+        specifier: ^5.3.0
+        version: 5.9.3
 
   packages/ops-protocol:
     devDependencies:
