@@ -285,6 +285,28 @@ export function FieldTechApp() {
     return saved;
   }
 
+  async function pushReadingToSuite(
+    kind: 'TEST_IN' | 'TEST_OUT',
+    snapshot: Record<string, Measurement>,
+  ) {
+    if (!selected) return;
+    try {
+      const response = await fetch(`${basePath}/api/field/hvac-reading`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: selected.id, kind, mode: 'COOLING', snapshot }),
+      });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        throw new Error((detail as { error?: string }).error || 'Server could not save readings.');
+      }
+      setMessage(kind === 'TEST_IN' ? 'Test-in readings synced to WISE².' : 'Test-out readings synced to WISE².');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Readings saved locally; sync failed.');
+    }
+  }
+
   function changeTab(next: FieldTechTab, hash?: string) {
     setTab(next);
     if (hash === 'live') setToolsView('live');
@@ -664,8 +686,16 @@ export function FieldTechApp() {
             session={session}
             generatedNotes={generatedNotes}
             generatedReport={generatedReport}
-            onCaptureTestIn={() => persist({ ...session, testIn: captureSnapshot(measurements) })}
-            onCaptureTestOut={() => persist({ ...session, testOut: captureSnapshot(measurements) })}
+            onCaptureTestIn={() => {
+              const snap = captureSnapshot(measurements);
+              persist({ ...session, testIn: snap });
+              void pushReadingToSuite('TEST_IN', snap);
+            }}
+            onCaptureTestOut={() => {
+              const snap = captureSnapshot(measurements);
+              persist({ ...session, testOut: snap });
+              void pushReadingToSuite('TEST_OUT', snap);
+            }}
             onRepair={(kind: RepairKind, summary, repairNotes) => persist({
               ...session,
               repair: { kind, summary, notes: repairNotes, savedAt: new Date().toISOString() },
