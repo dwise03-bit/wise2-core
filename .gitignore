@@ -137,11 +137,14 @@ out/
 # Video files
 *.mp4
 !apps/website/public/hive/*.mp4
+!apps/website/public/media/wise2-intro.mp4
 *.mov
 *.avi
 
 # Large media
 media/
+!apps/website/public/media/
+!apps/website/public/media/wise2-intro.mp4
 uploads/
 downloads/
 !apps/wise-hvac-demo/public/downloads/
