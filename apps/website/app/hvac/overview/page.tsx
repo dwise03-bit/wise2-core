@@ -12,7 +12,7 @@ export default function HvacPage() {
   const fieldTechLive = isFieldTechWebLive();
 
   return (
-    <main className="min-h-screen bg-[#050607] text-white">
+    <main className="min-h-screen overflow-x-hidden bg-[#050607] text-white">
       {/* Hero */}
       <section className="relative border-b border-white/10 bg-[#050607]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(255,116,26,0.30),transparent_28%),radial-gradient(circle_at_74%_35%,rgba(14,165,233,0.16),transparent_26%),linear-gradient(120deg,#02070C,#08111B_54%,#090605)]" />
@@ -96,15 +96,16 @@ export default function HvacPage() {
             <Link href="/contractor" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
               WISE² Contractor OS
             </Link>{' '}
-            is the business-side story: leads, estimates, scheduling, and invoices for multi-trade contractors. That
-            office experience is in active development and is not a live production install for HVAC teams yet.
+            is for the office side of the business—leads, estimates, scheduling, invoices, and crew coordination for
+            multi-trade contractors. That experience is still being built; what you see on the Contractor OS page is a
+            guided preview, not a finished product you can run day to day yet.
           </p>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-[#B7C0CB]">
-            This HVAC platform focuses on the field layer:{' '}
+            On the technical side,{' '}
             <a href="/hvac/" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
               WiseSpec 3D
             </a>{' '}
-            for spatial equipment exploration (simulated readings unless verified telemetry) and{' '}
+            lets you walk through HVAC equipment in 3D with simulated readings unless verified live telemetry is connected.{' '}
             {fieldTechLive ? (
               <Link
                 href={HVAC_FIELD_TECH_CANONICAL}
@@ -113,17 +114,13 @@ export default function HvacPage() {
                 Field Tech
               </Link>
             ) : (
-              <>
-                <span className="font-semibold text-[#C9CED6]">Field Tech</span> (not hosted on the web yet at{' '}
-                <code className="text-[#8EDBFF]">{HVAC_FIELD_TECH_CANONICAL}</code>). Install the Android app from the{' '}
-                <Link href="/fieldtech" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
-                  Downloads
-                </Link>{' '}
-                page
-              </>
+              <span className="font-semibold text-[#C9CED6]">Field Tech</span>
             )}{' '}
-            for technician workflows. Demos and pilots evolve here first; office flows will connect through Contractor OS
-            as those products ship.
+            {!fieldTechLive ? (
+              <>is on the way for the web—technician workflows will land here when the web preview is ready.</>
+            ) : (
+              <>supports technician workflows on the web.</>
+            )}
           </p>
         </div>
       </section>
@@ -207,7 +204,7 @@ export default function HvacPage() {
       {/* Metrics */}
       <section className="border-b border-white/10 bg-[#0A0E12] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
             {[
               { label: 'Diagnostic Guidance', value: 'Human-reviewed', icon: Gauge },
               { label: 'Field Inputs', value: 'Connected', icon: Zap },
@@ -216,10 +213,14 @@ export default function HvacPage() {
             ].map((metric) => {
               const Icon = metric.icon;
               return (
-                <div key={metric.label} className="border border-white/10 bg-[#090C10] p-6">
+                <div key={metric.label} className="min-w-0 border border-white/10 bg-[#090C10] p-4 sm:p-6">
                   <Icon className="h-6 w-6 text-[#8EDBFF]" aria-hidden="true" />
-                  <p className="mt-4 text-sm uppercase tracking-[0.18em] text-[#8FA0AE]">{metric.label}</p>
-                  <p className="mt-2 text-3xl font-black text-[#8EDBFF]">{metric.value}</p>
+                  <p className="mt-4 text-xs uppercase tracking-[0.14em] text-[#8FA0AE] sm:text-sm sm:tracking-[0.18em]">
+                    {metric.label}
+                  </p>
+                  <p className="mt-2 break-words text-lg font-black leading-tight text-[#8EDBFF] sm:text-2xl lg:text-3xl">
+                    {metric.value}
+                  </p>
                 </div>
               );
             })}

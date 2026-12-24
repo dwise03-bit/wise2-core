@@ -212,7 +212,7 @@ export default function ContractorOsPage() {
   }).join(', ');
 
   return (
-    <div className="bg-[#050505] text-white">
+    <div className="overflow-x-hidden bg-[#050505] text-white">
       <div className="mx-auto max-w-[1600px] px-4 pt-6 sm:px-6 lg:px-8">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs leading-relaxed text-[#8D98A5]">
           <Link
@@ -275,13 +275,13 @@ export default function ContractorOsPage() {
               <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8D98A5]">
                 Replaces 7+ Apps
               </div>
-              <div className="grid grid-cols-4 gap-3 sm:grid-cols-7 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
                 {REPLACES.map(({ icon: Icon, label }) => (
-                  <div key={label} className="flex flex-col items-center gap-1.5 text-center">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.04] text-[#C9CED6]">
+                  <div key={label} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-[#C9CED6]">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <span className="text-[10px] font-medium text-[#8D98A5]">{label}</span>
+                    <span className="text-[9px] font-medium leading-tight text-[#8D98A5] sm:text-[10px]">{label}</span>
                   </div>
                 ))}
               </div>
@@ -291,7 +291,7 @@ export default function ContractorOsPage() {
           {/* ---- Right: hero banner + KPIs + dashboard mock ---- */}
           <div className="space-y-6">
             {/* Hero banner */}
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#0D1117] via-[#0A0A0A] to-[#1A1206] p-8">
+            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#0D1117] via-[#0A0A0A] to-[#1A1206] p-4 sm:p-8">
               <div
                 className="pointer-events-none absolute inset-0 opacity-40"
                 style={{
@@ -313,17 +313,17 @@ export default function ContractorOsPage() {
                     the work you approve.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-auto">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:w-auto">
                   {HERO_BADGES.map(({ icon: Icon, title, desc }) => (
                     <div
                       key={title}
-                      className="rounded-2xl border border-white/10 bg-black/40 p-3 text-center"
+                      className="min-w-0 rounded-2xl border border-white/10 bg-black/40 p-3 text-center"
                     >
                       <span className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#F2B632]/10 text-[#F2B632]">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
-                      <div className="text-[11px] font-bold text-white">{title}</div>
-                      <div className="text-[10px] leading-tight text-[#8D98A5]">{desc}</div>
+                      <div className="text-xs font-bold leading-snug text-white">{title}</div>
+                      <div className="text-[10px] leading-snug text-[#8D98A5]">{desc}</div>
                     </div>
                   ))}
                 </div>

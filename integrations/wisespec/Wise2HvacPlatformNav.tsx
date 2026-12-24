@@ -61,6 +61,8 @@ const simLine: CSSProperties = {
   margin: 0,
 };
 
+const focusRing = '2px solid #00d9ff';
+
 const menuToggle: CSSProperties = {
   flexShrink: 0,
   borderRadius: 8,
@@ -229,11 +231,15 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
           [data-hvac-nav-desktop] { display: none !important; }
         }
         [data-hvac-nav-scroll]::-webkit-scrollbar { height: 6px; }
+        [data-hvac-platform-nav] a:focus,
         [data-hvac-platform-nav] a:focus-visible,
+        [data-hvac-platform-nav] button:focus,
         [data-hvac-platform-nav] button:focus-visible,
+        [data-hvac-platform-nav] span[tabindex]:focus,
         [data-hvac-platform-nav] span[tabindex]:focus-visible {
           outline: 2px solid #00d9ff !important;
           outline-offset: 2px;
+          box-shadow: none !important;
         }
       `}</style>
       <div style={inner}>
@@ -253,6 +259,13 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
                 event.preventDefault();
                 setMobileOpen(false);
               }
+            }}
+            onFocus={(e) => {
+              e.currentTarget.style.outline = focusRing;
+              e.currentTarget.style.outlineOffset = '2px';
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.outline = 'none';
             }}
             style={{ ...menuToggle, marginLeft: 'auto' }}
           >
