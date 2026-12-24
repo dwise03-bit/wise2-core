@@ -14,6 +14,7 @@ import { HvacAccessService } from './hvac-access.service';
 import { HvacAuditService } from './hvac-audit.service';
 import { HvacDiagnosticsService } from './diagnostics.service';
 import { HvacNumberingService } from './numbering.service';
+import { HVAC_DEMO_TENANT_SLUG } from '../hvac-demo-constants';
 import { CreateHvacReadingSetDto } from '../dto/readings.dto';
 
 @Injectable()
@@ -39,10 +40,15 @@ export class HvacReadingsService {
     if (source !== 'SIMULATED') return;
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { demoMode: true },
+      select: { demoMode: true, slug: true },
     });
-    if (!tenant?.demoMode) {
-      throw new BadRequestException('Simulated readings require tenant demo mode');
+    if (
+      !tenant?.demoMode ||
+      tenant.slug !== HVAC_DEMO_TENANT_SLUG
+    ) {
+      throw new BadRequestException(
+        'Simulated readings are only allowed for the seeded HVAC demo company.',
+      );
     }
   }
 

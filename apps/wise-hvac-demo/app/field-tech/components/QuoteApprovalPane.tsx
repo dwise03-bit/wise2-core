@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { suiteJson } from '@/lib/suite-api';
 import { canvasHasInk, typedSignatureDataUrl } from '@/lib/signature-capture';
+import { formatDateTimeInTimeZone } from '@/lib/office-format';
 import { FieldHeader } from './FieldChrome';
 
 type QuoteOption = {
@@ -41,7 +42,15 @@ function formatMoney(cents: number) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 }
 
-export function QuoteApprovalPane({ jobId, jobNumber }: { jobId: string; jobNumber?: number | null }) {
+export function QuoteApprovalPane({
+  jobId,
+  jobNumber,
+  companyTimeZone = 'America/New_York',
+}: {
+  jobId: string;
+  jobNumber?: number | null;
+  companyTimeZone?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [quote, setQuote] = useState<HvacQuote | null>(null);
@@ -215,7 +224,8 @@ export function QuoteApprovalPane({ jobId, jobNumber }: { jobId: string; jobNumb
           {quote.status === 'APPROVED' && lastApproval ? (
             <p className="rounded-lg border border-emerald-500/30 bg-emerald-950/40 p-3 text-sm text-emerald-100">
               Customer approved <strong>{lastApproval.optionName}</strong> — signed by{' '}
-              {lastApproval.signerName} on {new Date(lastApproval.signedAt).toLocaleString()}.
+              {lastApproval.signerName} on{' '}
+              {formatDateTimeInTimeZone(lastApproval.signedAt, companyTimeZone)}.
             </p>
           ) : null}
           <div className="space-y-2">

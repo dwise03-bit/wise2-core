@@ -8049,6 +8049,7 @@ enum HvacDiagnosticResult {
   HIGH
   NOT_CHECKED
   NEEDS_OEM_TARGET
+  RECHECK
 }
 
 enum HvacPriceItemKind {

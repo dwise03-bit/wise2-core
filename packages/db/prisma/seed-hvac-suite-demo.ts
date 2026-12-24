@@ -89,14 +89,7 @@ async function main() {
   });
 
   if (process.env.HVAC_SUITE_UI_E2E === 'true') {
-    await prisma.hvacJob.updateMany({
-      where: {
-        tenantId: tenant.id,
-        assignedUserId: HVAC_DEMO_TECH_USER_ID,
-        status: { notIn: ['CANCELLED', 'PAID'] },
-      },
-      data: { status: 'CANCELLED' },
-    });
+    await prisma.hvacJob.deleteMany({ where: { tenantId: tenant.id } });
     await prisma.tenantMembership.upsert({
       where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID } },
       create: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID, role: 'OWNER' },
@@ -106,6 +99,62 @@ async function main() {
       where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_TECH_USER_ID } },
       create: { tenantId: tenant.id, userId: HVAC_DEMO_TECH_USER_ID, role: 'TECHNICIAN' },
       update: { role: 'TECHNICIAN' },
+    });
+    const sampleCustomer = await prisma.hvacCustomer.create({
+      data: {
+        tenantId: tenant.id,
+        firstName: 'Alex',
+        lastName: 'Sampleton',
+        phone: '(555) 010-1001',
+        email: 'alex.sampleton@example.invalid',
+        tags: ['DEMO', 'SIMULATED'],
+      },
+    });
+    const sampleLocation = await prisma.hvacLocation.create({
+      data: {
+        tenantId: tenant.id,
+        customerId: sampleCustomer.id,
+        address1: '42 Fictional Maple St',
+        city: 'North Demo',
+        state: 'FS',
+        postalCode: '00042',
+      },
+    });
+    const sampleEquipment = await prisma.hvacEquipment.create({
+      data: {
+        tenantId: tenant.id,
+        locationId: sampleLocation.id,
+        equipmentType: HvacEquipmentType.ac_condenser,
+        manufacturer: 'DemoCool',
+        model: 'DC-3T-DEMO',
+        serial: 'DEMO-E2E-SAMPLE-001',
+        refrigerant: HvacRefrigerantType.R_410A,
+        meteringDevice: HvacMeteringDevice.txv,
+        nominalTons: 3,
+        oemTargetSubcoolF: 10,
+      },
+    });
+    const day = new Date();
+    day.setDate(day.getDate() + 1);
+    day.setHours(10, 0, 0, 0);
+    await prisma.$transaction(async (tx) => {
+      const settingsRow = await tx.hvacCompanySettings.update({
+        where: { tenantId: tenant.id },
+        data: { nextJobNumber: { increment: 1 } },
+      });
+      await tx.hvacJob.create({
+        data: {
+          tenantId: tenant.id,
+          jobNumber: settingsRow.nextJobNumber - 1,
+          customerId: sampleCustomer.id,
+          locationId: sampleLocation.id,
+          equipmentId: sampleEquipment.id,
+          scheduledStart: day,
+          complaint: 'DEMO — No cooling; warm air from vents (SIMULATED complaint).',
+          status: HvacJobStatus.DISPATCHED,
+          assignedUserId: HVAC_DEMO_TECH_USER_ID,
+        },
+      });
     });
     console.log(
       JSON.stringify(

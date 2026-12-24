@@ -1,4 +1,5 @@
 import { checkResultPlain, formatRefrigerantLabel, readingKindLabel } from '@/lib/reading-labels';
+import { formatDateTimeInTimeZone } from '@/lib/office-format';
 
 type DiagnosticCheck = {
   label: string;
@@ -91,7 +92,13 @@ function sourceBadge(source: string | undefined) {
   );
 }
 
-export function HvacReadingSetTable({ sets }: { sets: unknown[] }) {
+export function HvacReadingSetTable({
+  sets,
+  companyTimeZone = 'America/New_York',
+}: {
+  sets: unknown[];
+  companyTimeZone?: string;
+}) {
   if (sets.length === 0) {
     return <p className="text-sm text-slate-400">No reading sets captured yet.</p>;
   }
@@ -112,7 +119,9 @@ export function HvacReadingSetTable({ sets }: { sets: unknown[] }) {
                 {sourceBadge(set.source)}
               </p>
               <p className="text-xs text-slate-500">
-                {set.capturedAt ? new Date(set.capturedAt).toLocaleString() : '—'}
+                {set.capturedAt
+                  ? formatDateTimeInTimeZone(set.capturedAt, companyTimeZone)
+                  : '—'}
                 {set.refrigerant ? ` · Refrigerant ${formatRefrigerantLabel(set.refrigerant)}` : ''}
               </p>
             </header>

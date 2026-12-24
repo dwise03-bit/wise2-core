@@ -1,4 +1,6 @@
 /** IDs used only when HVAC_SUITE_DEMO_SEED=true — not for production tenants. */
+export const HVAC_DEMO_TENANT_SLUG = 'demo-fictional-hvac-suite';
+
 export const HVAC_DEMO_OWNER_USER_ID = 'hvac-suite-demo-owner';
 export const HVAC_DEMO_TECH_USER_ID = 'hvac-suite-demo-tech';
 

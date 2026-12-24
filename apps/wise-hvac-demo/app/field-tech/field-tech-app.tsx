@@ -9,15 +9,19 @@ import {
 } from '@/lib/imp-diagnostics';
 import {
   addServiceVisit,
-  createBaselineReadings,
   loadCustomerMessages,
   loadServiceHistory,
   sendCustomerMessage,
   ServiceVisitRecord,
   tickSimulatedReadings,
   CustomerChatMessage,
+  type LiveReadingSnapshot,
 } from '@/lib/field-tech-local';
-import { buildSimulatedKitSnapshot } from '@/lib/simulated-kit-readings';
+import {
+  buildSimulatedKitSnapshot,
+  type SimulatedKitPhase,
+  type SimulatedKitSnapshot,
+} from '@/lib/simulated-kit-readings';
 import { FieldJob, JobStatus } from '@/lib/field-data';
 import {
   FieldTechBottomNav,
@@ -52,6 +56,7 @@ import {
   type ToolCard,
 } from '@/lib/measurements';
 import { applyStabilityToMeasurements, assessStability } from '@/lib/stability';
+import { suiteProxyUrl } from '@/lib/suite-api';
 import {
   captureSnapshot,
   emptySession,
@@ -124,6 +129,9 @@ export function FieldTechApp() {
   const [online, setOnline] = useState(true);
   const [impAvailable, setImpAvailable] = useState(true);
   const [streaming, setStreaming] = useState(false);
+  const [simulatedKitPhase, setSimulatedKitPhase] = useState<SimulatedKitPhase>('fault');
+  const [companyTimeZone, setCompanyTimeZone] = useState('America/New_York');
+  const demoModeEnabled = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
   const [scanOpen, setScanOpen] = useState(false);
   const [scanMessage, setScanMessage] = useState('');
   const [toolScanMessage, setToolScanMessage] = useState('');
@@ -256,28 +264,45 @@ export function FieldTechApp() {
     void runDiagnosis();
   }, [selected?.id, symptoms, analyzing, diagnosis]);
 
-  const demoRef = useRef(createBaselineReadings());
+  const demoRef = useRef<SimulatedKitSnapshot | LiveReadingSnapshot | null>(null);
 
   useEffect(() => {
-    if (!selected?.equipment?.refrigerant) return;
-    demoRef.current = buildSimulatedKitSnapshot(selected.equipment.refrigerant, 'fault');
-  }, [selected?.id, selected?.equipment?.refrigerant]);
+    if (typeof window === 'undefined') return;
+    fetch(suiteProxyUrl('dashboard'), { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { companyTimeZone?: string } | null) => {
+        if (data?.companyTimeZone) setCompanyTimeZone(data.companyTimeZone);
+      })
+      .catch(() => undefined);
+  }, []);
 
-  function captureSimulatedKit(phase: 'fault' | 'repaired') {
+  function applySimulatedKitToScreen(phase: SimulatedKitPhase): boolean {
+    if (!demoModeEnabled) return false;
     const kit = buildSimulatedKitSnapshot(selected?.equipment?.refrigerant, phase);
+    if (!kit) {
+      setError('Set the equipment refrigerant type before using the simulated test kit.');
+      return false;
+    }
     demoRef.current = kit;
+    setSimulatedKitPhase(phase);
     const raw = snapshotToRaw(kit);
-    setSession((current) => ({
-      ...current,
-      measurements: { ...current.measurements, ...raw },
-    }));
-    return raw;
+    setSession((current) =>
+      saveSession({
+        ...current,
+        measurements: { ...current.measurements, ...raw },
+      }),
+    );
+    return true;
   }
 
   useEffect(() => {
-    if (!streaming) return undefined;
-    demoRef.current = buildSimulatedKitSnapshot(selected?.equipment?.refrigerant, 'fault');
+    if (!streaming || !demoModeEnabled) return undefined;
+    if (!demoRef.current) {
+      const kit = buildSimulatedKitSnapshot(selected?.equipment?.refrigerant, simulatedKitPhase);
+      if (kit) demoRef.current = kit;
+    }
     const timer = window.setInterval(() => {
+      if (!demoRef.current) return;
       demoRef.current = tickSimulatedReadings(demoRef.current);
       const snapshot = demoRef.current;
       setSession((current) => {
@@ -294,7 +319,7 @@ export function FieldTechApp() {
       });
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [streaming]);
+  }, [streaming, demoModeEnabled, selected?.equipment?.refrigerant, simulatedKitPhase]);
 
   function persist(next: FieldSessionState) {
     const saved = saveSession(next);
@@ -623,16 +648,27 @@ export function FieldTechApp() {
             scanMessage={toolScanMessage}
             onScan={() => setToolScanMessage('No Fieldpiece SDK on this web client. Use the native Field Tech app or enter a manual reading.')}
             onConnectKit={() => {
-              setStreaming((value) => {
-                if (value) {
+              if (!demoModeEnabled) {
+                setToolScanMessage(
+                  'Simulated test kit is only available in HVAC demo mode. Enter readings manually or use a physical bridge.',
+                );
+                return;
+              }
+              setStreaming((wasOn) => {
+                if (wasOn) {
                   persist({
                     ...session,
                     measurements: Object.fromEntries(
-                      Object.entries(session.measurements).map(([key, item]) => [key, item.simulated ? emptyMeasurement(key) : item]),
+                      Object.entries(session.measurements).map(([key, item]) => [
+                        key,
+                        item.simulated ? emptyMeasurement(key) : item,
+                      ]),
                     ),
                   });
+                  demoRef.current = null;
+                  return false;
                 }
-                return !value;
+                return applySimulatedKitToScreen('fault') ? true : false;
               });
             }}
             onDisconnect={() => {
@@ -708,15 +744,23 @@ export function FieldTechApp() {
             generatedNotes={generatedNotes}
             generatedReport={generatedReport}
             onCaptureTestIn={() => {
-              const snap = captureSimulatedKit('fault');
+              const snap = captureSnapshot(measurements);
               persist({ ...session, testIn: snap });
               void pushReadingToSuite('TEST_IN', snap);
             }}
             onCaptureTestOut={() => {
-              const snap = captureSimulatedKit('repaired');
+              const snap = captureSnapshot(measurements);
               persist({ ...session, testOut: snap });
               void pushReadingToSuite('TEST_OUT', snap);
             }}
+            demoKitConnected={streaming && demoModeEnabled}
+            simulatedKitPhase={simulatedKitPhase}
+            onSimulatedKitPhase={(phase) => {
+              if (!streaming || !demoModeEnabled) return;
+              applySimulatedKitToScreen(phase);
+            }}
+            equipmentRefrigerant={selected?.equipment?.refrigerant}
+            companyTimeZone={companyTimeZone}
             onRepair={(kind: RepairKind, summary, repairNotes) => persist({
               ...session,
               repair: { kind, summary, notes: repairNotes, savedAt: new Date().toISOString() },
@@ -769,6 +813,7 @@ export function FieldTechApp() {
           <DiagnosticFullReport
             model={viewModel}
             customerName={selected?.customerName}
+            companyTimeZone={companyTimeZone}
             onClose={() => setReportOpen(false)}
           />
         ) : null}

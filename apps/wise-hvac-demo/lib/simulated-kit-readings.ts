@@ -24,8 +24,8 @@ export type SimulatedKitSnapshot = {
   updatedAt: string;
 };
 
-function prismaToRefrigerant(raw: string | null | undefined): Refrigerant {
-  return normalizeRefrigerant(raw ?? 'R_410A') ?? 'R-410A';
+function prismaToRefrigerant(raw: string | null | undefined): Refrigerant | null {
+  return normalizeRefrigerant(raw ?? undefined);
 }
 
 function lineTempFromSuperheat(refrigerant: Refrigerant, suctionPsig: number, superheatF: number) {
@@ -48,8 +48,9 @@ export function buildSimulatedKitSnapshot(
   equipmentRefrigerant: string | null | undefined,
   phase: SimulatedKitPhase,
   now = new Date(),
-): SimulatedKitSnapshot {
+): SimulatedKitSnapshot | null {
   const refrigerant = prismaToRefrigerant(equipmentRefrigerant);
+  if (!refrigerant) return null;
   const label = equipmentRefrigerant ?? 'R_410A';
 
   if (phase === 'fault') {

@@ -292,7 +292,7 @@ export function JobDetailTabs({
 
       {tab === 'readings' ? (
         <div className="wise-panel mt-4 overflow-x-auto p-4">
-          <HvacReadingSetTable sets={readings} />
+          <HvacReadingSetTable sets={readings} companyTimeZone={companyTimeZone} />
         </div>
       ) : null}
 

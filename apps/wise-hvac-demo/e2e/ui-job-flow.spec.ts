@@ -59,6 +59,12 @@ async function shot(page: Page, name: string, viewport?: { width: number; height
   await page.screenshot({ path: path.join(ARTIFACTS, `${name}.png`), fullPage: true });
 }
 
+async function saveManualReading(page: Page, label: string, value: string) {
+  await page.locator('select.wise-input').first().selectOption({ label });
+  await page.getByPlaceholder('Verified reading').fill(value);
+  await page.getByRole('button', { name: 'SAVE MANUAL READING' }).click();
+}
+
 async function fillQuoteOption(
   page: Page,
   position: 1 | 2 | 3,
@@ -179,8 +185,12 @@ test('fictional job from new lead through office, field tech, and customer scree
   await shot(techPage, 'fieldtech-job', { width: 390, height: 844 });
 
   await techPage.getByRole('button', { name: 'TOOLS', exact: true }).click();
-  await techPage.getByRole('button', { name: /CONNECT TEST KIT/i }).click();
-  await techPage.waitForTimeout(4000);
+  await saveManualReading(techPage, 'Suction pressure', '95');
+  await saveManualReading(techPage, 'Liquid pressure', '310');
+  await saveManualReading(techPage, 'Suction line temp', '45');
+  await saveManualReading(techPage, 'Liquid line temp', '98');
+  await saveManualReading(techPage, 'Return dry bulb', '78');
+  await saveManualReading(techPage, 'Supply dry bulb', '72');
   await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
   await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
   await shot(techPage, 'fieldtech-readings', { width: 390, height: 844 });
@@ -212,6 +222,13 @@ test('fictional job from new lead through office, field tech, and customer scree
   await techPage.getByRole('button', { name: 'QUOTE', exact: true }).click();
   await shot(techPage, 'fieldtech-quote-signature', { width: 390, height: 844 });
 
+  await techPage.getByRole('button', { name: 'TOOLS', exact: true }).click();
+  await saveManualReading(techPage, 'Suction pressure', '118');
+  await saveManualReading(techPage, 'Liquid pressure', '392');
+  await saveManualReading(techPage, 'Suction line temp', '52');
+  await saveManualReading(techPage, 'Liquid line temp', '92');
+  await saveManualReading(techPage, 'Return dry bulb', '78');
+  await saveManualReading(techPage, 'Supply dry bulb', '61');
   await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
   await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
   await techPage.getByRole('button', { name: /Capture after repair/i }).click();
@@ -263,9 +280,30 @@ test('fictional job from new lead through office, field tech, and customer scree
     timeout: 30_000,
   });
 
+  const tzContext = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
+  const tzPage = await tzContext.newPage();
+  await demoLogin(tzPage, 'owner', `/office/jobs/${jobId}`);
+  await tzPage.getByRole('button', { name: 'Readings', exact: true }).click();
+  await expect(tzPage.getByText(/Refrigerant R-410A/i).first()).toBeVisible({ timeout: 30_000 });
+  const readingsText = await tzPage.locator('body').innerText();
+  const wall = (tz: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date());
+  const easternWall = wall('America/New_York');
+  const laWall = wall('America/Los_Angeles');
+  expect(readingsText).toContain(easternWall);
+  if (easternWall !== laWall) {
+    expect(readingsText).not.toContain(laWall);
+  }
+  await shot(tzPage, 'office-job-readings', { width: 1280, height: 720 });
+  await tzContext.close();
+
   await ownerPage.getByRole('button', { name: 'Readings', exact: true }).click();
-  await expect(ownerPage.getByText(/Refrigerant R-410A/i).first()).toBeVisible({ timeout: 30_000 });
-  await shot(ownerPage, 'office-job-readings', { width: 1280, height: 720 });
+  await expect(ownerPage.getByText('95', { exact: false }).first()).toBeVisible({ timeout: 30_000 });
 
   await ownerPage.getByRole('button', { name: 'Invoice', exact: true }).click();
 
@@ -298,11 +336,16 @@ test('fictional job from new lead through office, field tech, and customer scree
 
   const reportPage = await customerContext.newPage();
   await reportPage.goto(reportUrl!);
+  await expect(reportPage.getByText(/Loading report/i)).not.toBeVisible({ timeout: 60_000 });
+  await expect(reportPage.getByText(/Before repair/i)).toBeVisible({ timeout: 60_000 });
   await shot(reportPage, 'customer-report-390', { width: 390, height: 844 });
   await shot(reportPage, 'customer-report-1280', { width: 1280, height: 720 });
   const reportText = await reportPage.locator('body').innerText();
   expect(reportText).toMatch(/Before repair|Before-repair/i);
   expect(reportText).toMatch(/After repair|After-repair/i);
+  expect(reportText).toMatch(/95\s*psig/i);
+  expect(reportText).toMatch(/118\s*psig/i);
+  expect(reportText).not.toMatch(/calc coolprop/i);
 
   await techContext.close();
   await customerContext.close();

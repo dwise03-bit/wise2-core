@@ -7,7 +7,6 @@ import {
   HvacReadingSet,
 } from '@prisma/client';
 import {
-  PT_DATA_VERSION,
   bubbleSaturationF,
   dewSaturationF,
   subcoolingF,
@@ -58,7 +57,6 @@ export class HvacDiagnosticsService {
   ): DiagnosticCheckRow[] {
     const checks: DiagnosticCheckRow[] = [];
     const refrigerant = mapPrismaRefrigerant(reading.refrigerant ?? equipment?.refrigerant);
-    const calcVersion = PT_DATA_VERSION;
 
     let suctionSat: number | null = reading.suctionDewF ?? null;
     let liquidSat: number | null = reading.liquidBubbleF ?? null;
@@ -91,14 +89,16 @@ export class HvacDiagnosticsService {
 
     if (mode === 'COOLING' || mode === 'HEATING') {
       const oemSh = equipment?.oemTargetSuperheatF ?? null;
-      const shResult =
-        metering === 'piston' || metering === 'txv' || metering === 'eev'
-          ? classifyBand(superheat, oemSh, settings.superheatToleranceF)
-          : superheat === null
-            ? 'NOT_CHECKED'
-            : oemSh === null
-              ? 'NEEDS_OEM_TARGET'
-              : classifyBand(superheat, oemSh, settings.superheatToleranceF);
+      const shResult: HvacDiagnosticResult =
+        superheat !== null && superheat < 0
+          ? 'RECHECK'
+          : metering === 'piston' || metering === 'txv' || metering === 'eev'
+            ? classifyBand(superheat, oemSh, settings.superheatToleranceF)
+            : superheat === null
+              ? 'NOT_CHECKED'
+              : oemSh === null
+                ? 'NEEDS_OEM_TARGET'
+                : classifyBand(superheat, oemSh, settings.superheatToleranceF);
 
       checks.push({
         checkKey: 'superheat',
@@ -111,18 +111,23 @@ export class HvacDiagnosticsService {
         result: shResult,
         explanation:
           superheat !== null && superheat < 0
-            ? 'Negative superheat — recheck refrigerant type, probe placement, and that the suction line used is fully saturated before trusting charge readings.'
+            ? "Negative superheat isn't physically meaningful here. Recheck the refrigerant type, gauge and temperature probe before using this reading."
             : shResult === 'OK'
               ? 'Superheat is within tolerance of the OEM charging target.'
               : shResult === 'NEEDS_OEM_TARGET'
                 ? 'Enter OEM superheat target on equipment before charging validation.'
                 : shResult === 'NOT_CHECKED'
                   ? 'Record suction pressure and suction line temperature to compute superheat.'
-                  : `Superheat is ${shResult.toLowerCase()} relative to OEM target (calc ${calcVersion}).`,
+                  : shResult === 'RECHECK'
+                    ? "Negative superheat isn't physically meaningful here. Recheck the refrigerant type, gauge and temperature probe before using this reading."
+                    : `Superheat is ${shResult.toLowerCase()} relative to OEM target.`,
       });
 
       const oemSub = equipment?.oemTargetSubcoolF ?? null;
-      const subResult = classifyBand(subcool, oemSub, settings.subcoolToleranceF);
+      const subResult: HvacDiagnosticResult =
+        subcool !== null && subcool < 0
+          ? 'RECHECK'
+          : classifyBand(subcool, oemSub, settings.subcoolToleranceF);
       checks.push({
         checkKey: 'subcooling',
         label: 'Subcooling',
@@ -134,14 +139,16 @@ export class HvacDiagnosticsService {
         result: subResult,
         explanation:
           subcool !== null && subcool < 0
-            ? 'Negative subcooling — recheck refrigerant type, liquid line probe placement, and saturated liquid pressure before charging.'
+            ? "Negative subcooling isn't physically meaningful here. Recheck the refrigerant type, gauge and liquid-line temperature probe before using this reading."
             : subResult === 'OK'
               ? 'Subcooling is within tolerance of the OEM target.'
               : subResult === 'NEEDS_OEM_TARGET'
                 ? 'Enter OEM subcooling target on equipment.'
                 : subResult === 'NOT_CHECKED'
                   ? 'Record liquid pressure and liquid line temperature to compute subcooling.'
-                  : `Subcooling is ${subResult.toLowerCase()} relative to OEM target.`,
+                  : subResult === 'RECHECK'
+                    ? "Negative subcooling isn't physically meaningful here. Recheck the refrigerant type, gauge and liquid-line temperature probe before using this reading."
+                    : `Subcooling is ${subResult.toLowerCase()} relative to OEM target.`,
       });
     }
 

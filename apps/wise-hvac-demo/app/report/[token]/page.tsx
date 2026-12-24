@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { suiteFetch } from '@/lib/suite-api';
 import { formatMoney } from '@/lib/office-format';
+import { scrubCustomerFacingDiagnosticText } from '@/lib/customer-facing-copy';
 import { checkResultPlain } from '@/lib/reading-labels';
 import { officeInvoiceStatusLabel } from '@/lib/office-job-status-labels';
 
@@ -122,7 +123,11 @@ export default function CustomerReportPage({ params }: { params: { token: string
                         <span>{c.label}</span>
                         <span>{checkResultPlain(c.result)}</span>
                       </div>
-                      {c.explanation ? <p className="mt-1 text-slate-600">{c.explanation}</p> : null}
+                      {c.explanation ? (
+                        <p className="mt-1 text-slate-600">
+                          {scrubCustomerFacingDiagnosticText(c.explanation)}
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

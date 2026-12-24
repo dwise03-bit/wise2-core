@@ -224,9 +224,54 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
       })
       .expect(201);
 
+    expect(r410Res.body.suctionPsig).toBe(118);
+    expect(r410Res.body.liquidPsig).toBe(350);
     expect(r410Res.body.subcoolingF).toBeCloseTo(11.7, 1);
     expect(r410Res.body.superheatF).toBeDefined();
     expect(r410Res.body.checks?.length).toBeGreaterThan(0);
+
+    await request(app.getHttpServer())
+      .post('/api/hvac-suite/readings')
+      .set(auth)
+      .send({
+        jobId,
+        kind: 'TEST_IN',
+        mode: 'COOLING',
+        source: 'SIMULATED',
+        capturedAt: new Date().toISOString(),
+        suctionPsig: 100,
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .patch(`/api/hvac-suite/jobs/${jobId}`)
+      .set(auth)
+      .send({ equipmentId: null })
+      .expect(200);
+
+    const noRefReading = await request(app.getHttpServer())
+      .post('/api/hvac-suite/readings')
+      .set(auth)
+      .send({
+        jobId,
+        kind: 'OTHER',
+        mode: 'COOLING',
+        source: 'MANUAL',
+        capturedAt: new Date().toISOString(),
+        suctionPsig: 110,
+        suctionLineTempF: 50,
+        refrigerant: null,
+      })
+      .expect(201);
+
+    expect(noRefReading.body.superheatF).toBeNull();
+    expect(noRefReading.body.subcoolingF).toBeNull();
+
+    await request(app.getHttpServer())
+      .patch(`/api/hvac-suite/jobs/${jobId}`)
+      .set(auth)
+      .send({ equipmentId: equipmentRes.body.id })
+      .expect(200);
 
     const r32Equip = await request(app.getHttpServer())
       .post(`/api/hvac-suite/locations/${convertRes.body.location.id}/equipment`)

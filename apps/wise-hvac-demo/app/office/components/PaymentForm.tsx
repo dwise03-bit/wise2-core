@@ -48,6 +48,8 @@ export function PaymentForm({
   );
   const [busy, setBusy] = useState(false);
 
+  if (balance <= 0) return null;
+
   return (
     <form
       className="mt-4 space-y-3 border-t border-white/10 pt-4"

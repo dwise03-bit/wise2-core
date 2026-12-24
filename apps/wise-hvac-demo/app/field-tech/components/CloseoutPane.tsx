@@ -11,13 +11,11 @@ import type {
   RepairKind,
   RepairVerification,
 } from '@/lib/field-session';
-import { MEASUREMENT_CATALOG } from '@/lib/measurements';
-import { buildTestComparison } from '@/lib/service-notes';
 import type { CustomerChatMessage, ServiceVisitRecord } from '@/lib/field-tech-local';
 import { getServiceHistoryStats } from '@/lib/field-tech-local';
+import { buildHvacFieldCompare } from '@/lib/field-hvac-compare';
+import type { SimulatedKitPhase } from '@/lib/simulated-kit-readings';
 import { QuoteApprovalPane } from './QuoteApprovalPane';
-
-const COMPARE_KEYS = ['suction_pressure', 'liquid_pressure', 'superheat', 'subcooling', 'delta_t', 'tesp', 'amperage'];
 
 export function CloseoutPane({
   view,
@@ -42,6 +40,11 @@ export function CloseoutPane({
   generatedReport,
   onCaptureTestIn,
   onCaptureTestOut,
+  demoKitConnected,
+  simulatedKitPhase,
+  onSimulatedKitPhase,
+  equipmentRefrigerant,
+  companyTimeZone,
   onRepair,
   onVerification,
   onAcceptNotes,
@@ -71,6 +74,11 @@ export function CloseoutPane({
   generatedReport: string;
   onCaptureTestIn: () => void;
   onCaptureTestOut: () => void;
+  demoKitConnected: boolean;
+  simulatedKitPhase: SimulatedKitPhase;
+  onSimulatedKitPhase: (phase: SimulatedKitPhase) => void;
+  equipmentRefrigerant?: string | null;
+  companyTimeZone: string;
   onRepair: (kind: RepairKind, summary: string, repairNotes: string) => void;
   onVerification: (value: RepairVerification) => void;
   onAcceptNotes: (text: string) => void;
@@ -79,8 +87,7 @@ export function CloseoutPane({
   onGenerateReport: () => void;
 }) {
   const stats = getServiceHistoryStats(serviceHistory);
-  const labels = Object.fromEntries(MEASUREMENT_CATALOG.map((item) => [item.key, { label: item.label, unit: item.unit }]));
-  const rows = buildTestComparison(session.testIn, session.testOut, COMPARE_KEYS, labels);
+  const rows = buildHvacFieldCompare(session.testIn, session.testOut, equipmentRefrigerant ?? null);
 
   return (
     <>
@@ -98,7 +105,11 @@ export function CloseoutPane({
 
           {view === 'quote' ? (
             <section className="imp-panel">
-              <QuoteApprovalPane jobId={selected?.id ?? ''} jobNumber={selected?.jobNumber} />
+              <QuoteApprovalPane
+                jobId={selected?.id ?? ''}
+                jobNumber={selected?.jobNumber}
+                companyTimeZone={companyTimeZone}
+              />
             </section>
           ) : null}
 
@@ -108,6 +119,9 @@ export function CloseoutPane({
               rows={rows}
               onCaptureTestIn={onCaptureTestIn}
               onCaptureTestOut={onCaptureTestOut}
+              demoKitConnected={demoKitConnected}
+              simulatedKitPhase={simulatedKitPhase}
+              onSimulatedKitPhase={onSimulatedKitPhase}
               onRepair={onRepair}
               onVerification={onVerification}
             />
@@ -232,13 +246,19 @@ function RepairPanel({
   rows,
   onCaptureTestIn,
   onCaptureTestOut,
+  demoKitConnected,
+  simulatedKitPhase,
+  onSimulatedKitPhase,
   onRepair,
   onVerification,
 }: {
   session: FieldSessionState;
-  rows: ReturnType<typeof buildTestComparison>;
+  rows: ReturnType<typeof buildHvacFieldCompare>;
   onCaptureTestIn: () => void;
   onCaptureTestOut: () => void;
+  demoKitConnected: boolean;
+  simulatedKitPhase: SimulatedKitPhase;
+  onSimulatedKitPhase: (phase: SimulatedKitPhase) => void;
   onRepair: (kind: RepairKind, summary: string, repairNotes: string) => void;
   onVerification: (value: RepairVerification) => void;
 }) {
@@ -260,12 +280,36 @@ function RepairPanel({
         </select>
         <input className="wise-input" value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Repair performed" />
         <textarea className="wise-input" value={repairNotes} onChange={(event) => setRepairNotes(event.target.value)} placeholder="Technician notes" />
+        {demoKitConnected ? (
+          <div className="imp-panel" style={{ marginBottom: 12, padding: '10px 12px' }}>
+            <p style={{ fontSize: 11, color: '#98A2AC', margin: '0 0 8px' }}>
+              Demo simulated kit connected
+              <span className="imp-source" style={{ marginLeft: 8 }}>Simulated</span>
+            </p>
+            <div className="imp-subnav" data-cols="2">
+              <button
+                type="button"
+                data-active={simulatedKitPhase === 'fault'}
+                onClick={() => onSimulatedKitPhase('fault')}
+              >
+                Fault scenario
+              </button>
+              <button
+                type="button"
+                data-active={simulatedKitPhase === 'repaired'}
+                onClick={() => onSimulatedKitPhase('repaired')}
+              >
+                Repaired scenario
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className="imp-capture-stack">
           <button type="button" className="imp-ghost-btn" onClick={onCaptureTestIn}>
-            Capture before repair (simulated kit)
+            Capture before repair
           </button>
           <button type="button" className="imp-ghost-btn" onClick={onCaptureTestOut}>
-            Capture after repair (simulated kit)
+            Capture after repair
           </button>
         </div>
         <button type="button" className="imp-primary" onClick={() => onRepair(kind, summary, repairNotes)}>SAVE REPAIR</button>
@@ -275,7 +319,7 @@ function RepairPanel({
         <p className="imp-empty" style={{ textAlign: 'left' }}>A numeric change is not automatically an improvement. Status is technician-verified.</p>
         <table className="imp-compare">
           <thead>
-            <tr><th>Parameter</th><th>Before repair</th><th>After repair</th><th>Change</th><th>Status</th></tr>
+            <tr><th>Parameter</th><th>Before repair</th><th>After repair</th><th>Change</th><th>Result</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (

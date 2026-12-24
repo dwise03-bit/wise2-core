@@ -28,6 +28,8 @@ export function checkResultPlain(result: string): string {
       return 'Not recorded';
     case 'NEEDS_OEM_TARGET':
       return 'Needs manufacturer target';
+    case 'RECHECK':
+      return 'Recheck';
     default:
       return result;
   }

@@ -1,6 +1,11 @@
 import { HvacReadingKind } from '@prisma/client';
 import { readingKindLabel, checkResultPlain } from './reading-labels';
 
+function scrubCustomerFacingDiagnosticText(text: string | null | undefined): string {
+  if (!text) return '';
+  return text.replace(/\s*\(calc [^)]+\)\.?/gi, '').trim();
+}
+
 export type ReadingSetRow = {
   kind?: string;
   mode?: string;
@@ -58,7 +63,7 @@ export function formatReadingSetForPublic(set: ReadingSetRow, timeZone: string) 
     set.checks?.map((c) => ({
       label: c.label,
       result: checkResultPlain(c.result),
-      explanation: c.explanation ?? undefined,
+      explanation: scrubCustomerFacingDiagnosticText(c.explanation) || undefined,
     })) ?? [];
 
   return {

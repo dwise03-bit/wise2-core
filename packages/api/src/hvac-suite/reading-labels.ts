@@ -26,6 +26,14 @@ export function checkResultPlain(result: string): string {
       return 'Out of range';
     case 'NEEDS_OEM_TARGET':
       return 'Needs manufacturer target';
+    case 'RECHECK':
+      return 'Recheck';
+    case 'OK':
+      return 'OK';
+    case 'LOW':
+      return 'Low';
+    case 'HIGH':
+      return 'High';
     default:
       return result;
   }

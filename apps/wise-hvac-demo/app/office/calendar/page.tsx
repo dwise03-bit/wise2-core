@@ -34,7 +34,8 @@ export default async function OfficeCalendarPage() {
   let loadError: string | null = null;
 
   try {
-    jobs = await suiteJsonServer<SuiteJob[]>('jobs');
+    const all = await suiteJsonServer<SuiteJob[]>('jobs');
+    jobs = all.filter((job) => job.status !== 'CANCELLED');
   } catch (error) {
     loadError = error instanceof SuiteApiError ? error.message : 'Could not load calendar.';
   }
