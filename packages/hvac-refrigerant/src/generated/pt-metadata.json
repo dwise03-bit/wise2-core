@@ -1,0 +1,43 @@
+{
+  "ptDataVersion": "coolprop-8.1.0-2026-12-23",
+  "coolpropVersion": "8.1.0",
+  "generatedOn": "2026-12-23",
+  "atmPsia": 14.6959487755,
+  "psiStep": 2.0,
+  "r454bMassFractions": {
+    "R32": 0.689,
+    "R1234yf": 0.311
+  },
+  "r454bCoolpropFluid": "R32[0.829247176836]&R1234yf[0.170752823164]",
+  "license": "CoolProp MIT",
+  "R-410A_psigRange": [
+    20.0,
+    550.0
+  ],
+  "R-410A_rowCount": 266,
+  "R-32_psigRange": [
+    20.0,
+    500.0
+  ],
+  "R-32_rowCount": 241,
+  "R-454B_psigRange": [
+    20.0,
+    462.0
+  ],
+  "R-454B_rowCount": 222,
+  "R-407C_psigRange": [
+    10.0,
+    400.0
+  ],
+  "R-407C_rowCount": 196,
+  "R-22_psigRange": [
+    10.0,
+    400.0
+  ],
+  "R-22_rowCount": 196,
+  "R-134a_psigRange": [
+    0.0,
+    250.0
+  ],
+  "R-134a_rowCount": 126
+}

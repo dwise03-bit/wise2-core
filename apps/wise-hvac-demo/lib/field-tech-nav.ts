@@ -1,7 +1,7 @@
 export type FieldTechTab = 'dashboard' | 'jobs' | 'tools' | 'imp' | 'more';
 
 export type ToolsView = 'discover' | 'live' | 'trends';
-export type MoreView = 'job-closeout' | 'repair' | 'notes' | 'report';
+export type MoreView = 'job-closeout' | 'repair' | 'notes' | 'report' | 'quote';
 export type ImpView = 'capture' | 'results' | 'next-test' | 'guided';
 
 export const HASH_TO_TAB: Record<string, FieldTechTab> = {
@@ -22,6 +22,7 @@ export const HASH_TO_TAB: Record<string, FieldTechTab> = {
   repair: 'more',
   notes: 'more',
   report: 'more',
+  quote: 'more',
   diagnostics: 'imp',
   imp: 'imp',
   test: 'imp',
@@ -53,6 +54,7 @@ export function moreViewFromHash(hash = ''): MoreView {
   if (key === 'repair') return 'repair';
   if (key === 'notes') return 'notes';
   if (key === 'report') return 'report';
+  if (key === 'quote') return 'quote';
   return 'job-closeout';
 }
 

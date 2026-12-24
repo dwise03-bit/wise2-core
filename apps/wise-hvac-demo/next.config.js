@@ -2,6 +2,7 @@
 const nextConfig = {
   reactStrictMode: false,
   basePath: '/wise-hvac-demo',
+  transpilePackages: ['@wise2/hvac-platform', '@wise2/hvac-refrigerant'],
   output: 'standalone',
   trailingSlash: false,
   redirects: async () => [
