@@ -176,8 +176,6 @@ const INTEGRATIONS = [
 ];
 
 const FOOTER_STATS = [
-  { icon: Users, value: '10,000+', label: 'Contractors Trust WISE²' },
-  { icon: ShieldCheck, value: '99.9%', label: 'Uptime, Always Reliable' },
   { icon: Lock, value: 'Bank-Level', label: 'Security, Your Data Is Safe' },
   { icon: Headphones, value: 'US-Based', label: 'Support, Real People, Real Help' },
 ];
@@ -187,6 +185,17 @@ function Pill({ children }: { children: React.ReactNode }) {
     <span className="inline-flex items-center gap-2 rounded-full border border-[#F2B632]/40 bg-[#F2B632]/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F2B632]">
       {children}
     </span>
+  );
+}
+
+function SamplePreviewLabel({ id }: { id: string }) {
+  return (
+    <p
+      id={id}
+      className="mb-2 text-[10px] font-bold uppercase leading-snug tracking-[0.1em] text-[#8D98A5] sm:text-[11px]"
+    >
+      Sample preview data — not live metrics
+    </p>
   );
 }
 
@@ -322,7 +331,11 @@ export default function ContractorOsPage() {
             </div>
 
             {/* KPI row */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <SamplePreviewLabel id="contractor-kpi-sample-label" />
+            <div
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+              aria-labelledby="contractor-kpi-sample-label"
+            >
               {KPIS.map(({ icon: Icon, label, value, meta, delta, tone }) => (
                 <div
                   key={label}
@@ -393,11 +406,15 @@ export default function ContractorOsPage() {
                   </nav>
 
                   <div className="flex-1 space-y-4 p-5">
+                    <SamplePreviewLabel id="contractor-dashboard-sample-label" />
                     <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#F2B632]">
                       Mission Control
                     </div>
 
-                    <div className="grid gap-4 lg:grid-cols-3">
+                    <div
+                      className="grid gap-4 lg:grid-cols-3"
+                      aria-labelledby="contractor-dashboard-sample-label"
+                    >
                       {/* Revenue overview */}
                       <div className="rounded-2xl border border-white/10 bg-[#0D1117] p-4 lg:col-span-1">
                         <div className="mb-1 flex items-center justify-between">
@@ -530,10 +547,14 @@ export default function ContractorOsPage() {
               {/* Field Copilot + Autonomy */}
               <div className="space-y-4">
                 <div className="rounded-3xl border border-white/10 bg-[#0A0A0A] p-4">
+                  <SamplePreviewLabel id="contractor-copilot-sample-label" />
                   <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F2B632]">
                     Field Copilot
                   </div>
-                  <div className="rounded-2xl border border-white/10 bg-black p-4">
+                  <div
+                    className="rounded-2xl border border-white/10 bg-black p-4"
+                    aria-labelledby="contractor-copilot-sample-label"
+                  >
                     <div className="mb-3 flex items-center justify-between text-[11px] text-[#8D98A5]">
                       <span>Job #1039</span>
                       <span className="rounded-full bg-[#22C55E]/10 px-2 py-0.5 text-[10px] font-bold text-[#22C55E]">
@@ -723,7 +744,7 @@ export default function ContractorOsPage() {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-6">
+          <div className="grid w-full max-w-md grid-cols-1 gap-6 sm:max-w-none sm:grid-cols-2 sm:gap-8 lg:w-auto lg:max-w-lg">
             {FOOTER_STATS.map(({ icon: Icon, value, label }) => (
               <div key={label} className="flex items-center gap-2">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#F2B632]">
