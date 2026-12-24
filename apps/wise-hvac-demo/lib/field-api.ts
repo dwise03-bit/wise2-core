@@ -117,7 +117,9 @@ function localDiagnosis(input: {
   return {
     ...structuredToApiFields(structured),
     generatedAt: new Date().toISOString(),
-    aiProvider: 'on-device',
+    diagnosticEngine: 'offline-rules',
+    diagnosticEngineLabel: 'Offline Rules',
+    aiProvider: 'verified-fallback',
     disclaimer:
       'On-device IMP supports licensed technician judgment. Calculated and demo values are not live tool readings.',
     customerSummary: structured.recommendedAction || structured.primaryFinding,

@@ -1,3 +1,5 @@
+import { labelForDiagnosticEngine, resolveDiagnosticEngine } from './diagnostic-engine.ts';
+
 export type FaultSeverity =
   | 'NORMAL'
   | 'WARNING'
@@ -48,7 +50,10 @@ export type DiagnosticApiResult = {
   disclaimer?: string;
   generatedAt?: string;
   equipment?: string;
+  diagnosticEngine?: 'local-ai' | 'cloud-ai' | 'offline-rules';
+  diagnosticEngineLabel?: string;
   aiProvider?: string;
+  aiModel?: string | null;
   evidence?: DiagnosticEvidenceInput[];
   recommendations?: string[];
   severity?: string;
@@ -128,6 +133,7 @@ export type ImpDiagnosticViewModel = {
   disclaimer: string;
   generatedAt: string;
   hasDiagnosis: boolean;
+  diagnosticEngineLabel: string;
 };
 
 const MISSING = '—';
@@ -502,6 +508,10 @@ export function toImpDiagnosticViewModel(
     ),
     generatedAt: cleanText(result?.generatedAt, ''),
     hasDiagnosis,
+    diagnosticEngineLabel: cleanText(
+      result?.diagnosticEngineLabel,
+      labelForDiagnosticEngine(resolveDiagnosticEngine(result)),
+    ),
   };
 }
 

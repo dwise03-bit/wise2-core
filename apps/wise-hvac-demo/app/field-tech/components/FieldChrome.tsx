@@ -47,17 +47,20 @@ export function StatusStrip({
   toolsLabel,
   impAvailable,
   syncState,
+  engineLabel,
 }: {
   online: boolean;
   toolsLabel: string;
   impAvailable: boolean;
   syncState: SyncState;
+  engineLabel?: string;
 }) {
   return (
     <div className="imp-status-strip" aria-label="Technician status">
       <span className="imp-chip" data-ok={online} data-bad={!online}>{online ? 'ONLINE' : 'OFFLINE'}</span>
       <span className="imp-chip" data-ok={toolsLabel === 'LIVE TOOL'} data-warn={toolsLabel !== 'LIVE TOOL'}>{toolsLabel}</span>
       <span className="imp-chip" data-ok={impAvailable} data-bad={!impAvailable}>{impAvailable ? 'IMP READY' : 'IMP UNAVAILABLE'}</span>
+      {engineLabel ? <span className="imp-chip" data-ok>{engineLabel}</span> : null}
       <span className="imp-chip">{syncState}</span>
     </div>
   );

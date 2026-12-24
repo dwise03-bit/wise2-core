@@ -70,6 +70,7 @@ import {
 import { buildStructuredDiagnosis, type ImpDiagnosticResult } from '@/lib/imp-structured';
 import { generateServiceNotes, generateServiceReport } from '@/lib/service-notes';
 import type { GuidedTestRecord } from '@/lib/guided-tests';
+import { useFieldGamepad } from '@/lib/use-field-gamepad';
 import './imp-diagnostics.css';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/wise-hvac-demo';
@@ -139,6 +140,27 @@ export function FieldTechApp() {
   const [generatedNotes, setGeneratedNotes] = useState('');
   const [generatedReport, setGeneratedReport] = useState('');
   const autoDiagnoseRef = useRef(false);
+  const [handheldLandscape, setHandheldLandscape] = useState(false);
+  const [gamepadConnected, setGamepadConnected] = useState(false);
+
+  useEffect(() => {
+    const handheldQuery = window.matchMedia('(orientation: landscape) and (max-height: 820px)');
+    const updateHandheld = () => setHandheldLandscape(handheldQuery.matches);
+    updateHandheld();
+    handheldQuery.addEventListener('change', updateHandheld);
+    const onGamepad = () => {
+      const connected = Array.from(navigator.getGamepads?.() ?? []).some((pad) => pad?.connected);
+      setGamepadConnected(connected);
+    };
+    window.addEventListener('gamepadconnected', onGamepad);
+    window.addEventListener('gamepaddisconnected', onGamepad);
+    onGamepad();
+    return () => {
+      handheldQuery.removeEventListener('change', updateHandheld);
+      window.removeEventListener('gamepadconnected', onGamepad);
+      window.removeEventListener('gamepaddisconnected', onGamepad);
+    };
+  }, []);
   const selected = useMemo(
     () => jobs.find((job) => job.id === selectedId) || jobs[0],
     [jobs, selectedId],
@@ -366,6 +388,27 @@ export function FieldTechApp() {
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${resolved}`);
   }
 
+  useFieldGamepad({
+    activeTab: tab,
+    onTabChange: (next) => changeTab(next),
+    onBack: () => {
+      if (reportOpen) {
+        setReportOpen(false);
+        return;
+      }
+      if (tab === 'imp' && impView !== 'capture') {
+        setImpView('capture');
+        changeTab('imp', 'diagnostics');
+        return;
+      }
+      if (scanOpen) {
+        setScanOpen(false);
+        return;
+      }
+      if (tab !== 'dashboard') changeTab('dashboard');
+    },
+  });
+
   async function updateJob(updates: { status?: JobStatus; notes?: string }, success: string) {
     if (!selected) return;
     setSaving(true);
@@ -577,9 +620,25 @@ export function FieldTechApp() {
 
   return (
     <div className="imp-app-root">
-      <div className="imp-phone-shell" data-dense={tab === 'tools' || tab === 'imp'}>
+      <div
+        className="imp-phone-shell"
+        data-dense={tab === 'tools' || tab === 'imp'}
+        data-handheld={handheldLandscape || undefined}
+        data-gamepad={gamepadConnected || undefined}
+      >
         {!online ? <div className="imp-offline">OFFLINE — notes, measurements, and photos stay SAVED LOCALLY until sync is available.</div> : null}
-        <StatusStrip online={online} toolsLabel={toolsLabel} impAvailable={impAvailable} syncState={session.syncState} />
+        {gamepadConnected ? (
+          <p className="imp-gamepad-hint" aria-live="polite">
+            Controller: D-pad or stick to move focus, A select, B back, LB/RB switch tabs.
+          </p>
+        ) : null}
+        <StatusStrip
+          online={online}
+          toolsLabel={toolsLabel}
+          impAvailable={impAvailable}
+          syncState={session.syncState}
+          engineLabel={diagnosis?.diagnosticEngineLabel}
+        />
         {selected ? (
           <WorkflowRail
             activeId={workflowActive}

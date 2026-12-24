@@ -1200,3 +1200,80 @@ body:has(.imp-app-root) {
 }
 
 .imp-legend button[data-on='true'] { color: var(--imp-text); border-color: var(--imp-blue); }
+
+.imp-engine-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(102, 255, 120, 0.35);
+  background: rgba(102, 255, 120, 0.08);
+  color: var(--imp-green-bright);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.imp-app-root :focus-visible,
+.imp-app-root .imp-gamepad-focused {
+  outline: 2px solid var(--imp-green-bright);
+  outline-offset: 2px;
+}
+
+.imp-gamepad-hint {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--imp-text-muted);
+  background: rgba(73, 149, 255, 0.08);
+  border-bottom: 1px solid var(--imp-border);
+}
+
+.imp-phone-shell[data-handheld='true'] {
+  max-width: min(100vw, 1180px);
+  --imp-header-height: 3.6rem;
+  --imp-nav-height: 4.35rem;
+}
+
+.imp-phone-shell[data-handheld='true'] .imp-bottom-nav {
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.imp-phone-shell[data-handheld='true'] .imp-nav-item {
+  min-height: 48px;
+  min-width: 48px;
+  font-size: 10px;
+}
+
+.imp-phone-shell[data-handheld='true'] .imp-primary,
+.imp-phone-shell[data-handheld='true'] .imp-workflow-rail button {
+  min-height: 48px;
+}
+
+.imp-phone-shell[data-handheld='true'] .imp-scroll-inner {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+@media (orientation: landscape) and (max-height: 820px) {
+  .imp-phone-shell {
+    max-width: min(100vw, 1180px);
+  }
+
+  .imp-status-strip {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .imp-workflow-rail {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+}

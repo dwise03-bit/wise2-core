@@ -48,6 +48,7 @@ export function ImpDiagnosticResultsScreen({
             confidenceLabel={model.confidenceLabel}
             confidence={model.confidence}
             band={model.confidenceBand}
+            engineLabel={model.diagnosticEngineLabel}
           />
           <RecommendedActionsPanel
             actions={model.recommendations}
