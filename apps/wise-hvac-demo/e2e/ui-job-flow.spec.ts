@@ -89,22 +89,23 @@ test('fictional job from new lead through office, field tech, and customer scree
   page,
   browser,
 }) => {
-  const complaint = `DEMO no cooling ${stamp}`;
+  const complaint = 'No cooling, warm air from vents';
+  const customerLastName = `Mercer-${String(stamp).slice(-6)}`;
 
   await demoLogin(page, 'owner', '/office/leads');
   await expect(page.getByRole('heading', { name: 'Leads' })).toBeVisible();
   await expect(page.getByText('Suite request failed')).not.toBeVisible();
   await page.getByTestId('create-lead-open').click();
   await expect(page.getByTestId('create-lead-form')).toBeVisible({ timeout: 30_000 });
-  await page.getByLabel('Source').fill('Playwright office');
+  const leadSource = `Playwright office ${stamp}`;
+  await page.getByLabel('Source').fill(leadSource);
   await page.getByLabel('First name').fill('Jordan');
-  await page.getByLabel('Last name').fill('Mercer');
+  await page.getByLabel('Last name').fill(customerLastName);
   await page.getByLabel('Phone').fill(`555-${String(stamp).slice(-4)}`);
   await page.getByLabel('Summary').fill(complaint);
   await page.getByRole('button', { name: 'Create lead' }).click();
-  await expect(page.getByText(complaint)).toBeVisible({ timeout: 30_000 });
-
-  const leadCard = page.locator('li', { hasText: complaint });
+  const leadCard = page.locator('li', { hasText: leadSource });
+  await expect(leadCard).toBeVisible({ timeout: 30_000 });
   await leadCard.getByRole('button', { name: 'Convert to job' }).click();
   await leadCard.getByLabel('Phone (required if missing on lead)').fill(`555-${String(stamp).slice(-4)}`);
   await leadCard.getByLabel('Assigned technician').selectOption({ label: 'DEMO Technician' });
@@ -179,7 +180,9 @@ test('fictional job from new lead through office, field tech, and customer scree
   const techContext = await browser.newContext();
   const techPage = await techContext.newPage();
   await demoLogin(techPage, 'tech', '/field-tech');
-  const techJobBtn = techPage.locator('button.imp-job-btn', { hasText: complaint }).first();
+  const techJobBtn = techPage
+    .locator('button.imp-job-btn', { hasText: customerLastName })
+    .first();
   await expect(techJobBtn).toBeVisible({ timeout: 30_000 });
   await techJobBtn.click();
   await shot(techPage, 'fieldtech-job', { width: 390, height: 844 });
@@ -220,20 +223,25 @@ test('fictional job from new lead through office, field tech, and customer scree
 
   await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
   await techPage.getByRole('button', { name: 'QUOTE', exact: true }).click();
+  await expect(techPage.getByText('Loading quote…')).not.toBeVisible({ timeout: 60_000 });
+  await expect(techPage.getByText('E2E Customer Signer')).toBeVisible({ timeout: 60_000 });
   await shot(techPage, 'fieldtech-quote-signature', { width: 390, height: 844 });
 
   await techPage.getByRole('button', { name: 'TOOLS', exact: true }).click();
   await saveManualReading(techPage, 'Suction pressure', '118');
-  await saveManualReading(techPage, 'Liquid pressure', '392');
-  await saveManualReading(techPage, 'Suction line temp', '52');
-  await saveManualReading(techPage, 'Liquid line temp', '92');
+  await saveManualReading(techPage, 'Liquid pressure', '350');
+  await saveManualReading(techPage, 'Suction line temp', '50');
+  await saveManualReading(techPage, 'Liquid line temp', '96');
   await saveManualReading(techPage, 'Return dry bulb', '78');
   await saveManualReading(techPage, 'Supply dry bulb', '61');
   await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
   await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
   await techPage.getByRole('button', { name: /Capture after repair/i }).click();
   await techPage.getByRole('heading', { name: 'BEFORE / AFTER REPAIR' }).scrollIntoViewIfNeeded();
-  await expect(techPage.locator('.imp-compare td').first()).toBeVisible({ timeout: 15_000 });
+  await expect(techPage.locator('.imp-compare tbody tr').first()).toBeVisible({ timeout: 15_000 });
+  const compareTable = techPage.locator('.imp-compare');
+  await compareTable.scrollIntoViewIfNeeded();
+  await expect(compareTable.getByText('Superheat')).toBeVisible();
   await shot(techPage, 'fieldtech-before-after-table', { width: 390, height: 844 });
   await expect(techPage.getByText(/After-repair readings synced/i)).toBeVisible({
     timeout: 30_000,
@@ -345,6 +353,12 @@ test('fictional job from new lead through office, field tech, and customer scree
   expect(reportText).toMatch(/After repair|After-repair/i);
   expect(reportText).toMatch(/95\s*psig/i);
   expect(reportText).toMatch(/118\s*psig/i);
+  expect(reportText).toMatch(/350\s*psig/i);
+  expect(reportText).toMatch(/96\s*°F|96\s*F/i);
+  const afterRepairSection = reportText.split(/After repair/i)[1] ?? '';
+  expect(afterRepairSection).toMatch(/Subcooling/i);
+  expect(afterRepairSection).toMatch(/\bOK\b/);
+  expect(afterRepairSection).not.toMatch(/Subcooling[\s\S]{0,120}\bHigh\b/i);
   expect(reportText).not.toMatch(/calc coolprop/i);
 
   await techContext.close();

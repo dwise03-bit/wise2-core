@@ -25,12 +25,6 @@ function fmt(value: number | null, unit: string): string {
   return `${value.toFixed(digits)} ${unit}`.trim();
 }
 
-function classifyDeltaT(before: number | null, after: number | null): string {
-  if (before === null || after === null) return '—';
-  if (after >= before - 0.5 && after <= before + 0.5) return 'OK';
-  return after > before ? 'High' : 'Low';
-}
-
 function classifyVsTarget(value: number | null, target: number | null, tolerance: number): string {
   if (value === null) return '—';
   if (value < 0) return 'Recheck';
@@ -52,6 +46,8 @@ export function buildHvacFieldCompare(
     oemSubcoolF?: number | null;
     superheatToleranceF?: number;
     subcoolToleranceF?: number;
+    ratedAmperageA?: number | null;
+    amperageToleranceA?: number;
   },
 ): FieldCompareRow[] {
   const refrigerant = normalizeRefrigerant(equipmentRefrigerant ?? undefined);
@@ -59,6 +55,8 @@ export function buildHvacFieldCompare(
   const subTol = options?.subcoolToleranceF ?? 3;
   const oemSh = options?.oemSuperheatF ?? null;
   const oemSub = options?.oemSubcoolF ?? null;
+  const ratedAmp = options?.ratedAmperageA ?? null;
+  const ampTol = options?.amperageToleranceA ?? 0.5;
 
   const computeSh = (snap: Record<string, Measurement> | null | undefined) => {
     if (!refrigerant) return null;
@@ -172,17 +170,8 @@ export function buildHvacFieldCompare(
     testIn: fmt(ampIn, 'AAC'),
     testOut: fmt(ampOut, 'AAC'),
     change: ampIn !== null && ampOut !== null ? fmt(Number((ampOut - ampIn).toFixed(2)), 'AAC') : '—',
-    status: classifyDeltaT(ampIn, ampOut),
+    status: ratedAmp === null ? '—' : classifyVsTarget(ampOut, ratedAmp, ampTol),
   });
-
-  // Fallback display for any catalog keys still stored only as measurements
-  for (const snap of [testIn, testOut]) {
-    if (!snap) continue;
-    for (const [key, m] of Object.entries(snap)) {
-      if (rows.some((r) => r.key === key)) continue;
-      if (m.value === null) continue;
-    }
-  }
 
   return rows;
 }
