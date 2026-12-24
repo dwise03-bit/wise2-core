@@ -37,6 +37,8 @@ type SuiteJobRow = {
     voltage?: string;
     phase?: string;
     equipmentType?: string;
+    oemTargetSuperheatF?: number | null;
+    oemTargetSubcoolF?: number | null;
   } | null;
 };
 
@@ -92,6 +94,8 @@ function mapSuiteEquipment(
     voltage: equipment.voltage,
     phase: equipment.phase,
     equipmentType: equipment.equipmentType,
+    oemTargetSuperheatF: equipment.oemTargetSuperheatF ?? null,
+    oemTargetSubcoolF: equipment.oemTargetSubcoolF ?? null,
     location: undefined,
   };
 }

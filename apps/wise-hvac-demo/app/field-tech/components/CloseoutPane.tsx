@@ -44,6 +44,8 @@ export function CloseoutPane({
   simulatedKitPhase,
   onSimulatedKitPhase,
   equipmentRefrigerant,
+  oemTargetSuperheatF,
+  oemTargetSubcoolF,
   companyTimeZone,
   onRepair,
   onVerification,
@@ -78,6 +80,8 @@ export function CloseoutPane({
   simulatedKitPhase: SimulatedKitPhase;
   onSimulatedKitPhase: (phase: SimulatedKitPhase) => void;
   equipmentRefrigerant?: string | null;
+  oemTargetSuperheatF?: number | null;
+  oemTargetSubcoolF?: number | null;
   companyTimeZone: string;
   onRepair: (kind: RepairKind, summary: string, repairNotes: string) => void;
   onVerification: (value: RepairVerification) => void;
@@ -87,7 +91,10 @@ export function CloseoutPane({
   onGenerateReport: () => void;
 }) {
   const stats = getServiceHistoryStats(serviceHistory);
-  const rows = buildHvacFieldCompare(session.testIn, session.testOut, equipmentRefrigerant ?? null);
+  const rows = buildHvacFieldCompare(session.testIn, session.testOut, equipmentRefrigerant ?? null, {
+    oemSuperheatF: oemTargetSuperheatF ?? null,
+    oemSubcoolF: oemTargetSubcoolF ?? null,
+  });
 
   return (
     <>

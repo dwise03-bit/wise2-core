@@ -132,6 +132,7 @@ async function main() {
         meteringDevice: HvacMeteringDevice.txv,
         nominalTons: 3,
         oemTargetSubcoolF: 10,
+        oemTargetSuperheatF: 10,
       },
     });
     const day = new Date();
@@ -211,6 +212,7 @@ async function main() {
       voltage: '240',
       phase: '1',
       oemTargetSubcoolF: 10,
+      oemTargetSuperheatF: 10,
       notes: 'DEMO equipment record.',
     },
   });

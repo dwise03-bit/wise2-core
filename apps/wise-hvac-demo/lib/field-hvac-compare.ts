@@ -99,7 +99,7 @@ export function buildHvacFieldCompare(
       testIn: fmt(b, unit),
       testOut: fmt(a, unit),
       change: b !== null && a !== null ? fmt(Number((a - b).toFixed(1)), unit) : '—',
-      status: classifyDeltaT(b, a),
+      status: '—',
     });
   }
 

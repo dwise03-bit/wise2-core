@@ -760,6 +760,8 @@ export function FieldTechApp() {
               applySimulatedKitToScreen(phase);
             }}
             equipmentRefrigerant={selected?.equipment?.refrigerant}
+            oemTargetSuperheatF={selected?.equipment?.oemTargetSuperheatF}
+            oemTargetSubcoolF={selected?.equipment?.oemTargetSubcoolF}
             companyTimeZone={companyTimeZone}
             onRepair={(kind: RepairKind, summary, repairNotes) => persist({
               ...session,

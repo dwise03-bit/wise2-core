@@ -60,6 +60,8 @@ export type FieldJob = {
     location?: string;
     assetId?: string;
     nominalCapacity?: string;
+    oemTargetSuperheatF?: number | null;
+    oemTargetSubcoolF?: number | null;
   };
   serviceHistory: ServiceEvent[];
   updatedAt: string;
