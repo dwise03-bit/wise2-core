@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatMoney } from '@/lib/office-format';
 
 type Props = {
@@ -16,12 +16,21 @@ type Props = {
   }) => Promise<void>;
 };
 
-const METHODS = ['CARD', 'CASH', 'CHECK', 'ACH', 'OTHER'] as const;
+const METHODS = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'CHECK', label: 'Check' },
+  { value: 'CARD_EXTERNAL', label: 'Card (external)' },
+  { value: 'OTHER', label: 'Other' },
+] as const;
 
 export function PaymentForm({ invoiceId, totalCents = 0, paidCents = 0, disabled, onSubmit }: Props) {
   const balance = Math.max(0, totalCents - paidCents);
   const [amountDollars, setAmountDollars] = useState(() => (balance / 100).toFixed(2));
-  const [method, setMethod] = useState<(typeof METHODS)[number]>('CARD');
+
+  useEffect(() => {
+    setAmountDollars((balance / 100).toFixed(2));
+  }, [balance]);
+  const [method, setMethod] = useState<(typeof METHODS)[number]['value']>('CASH');
   const [reference, setReference] = useState('');
   const [receivedAt, setReceivedAt] = useState(() => new Date().toISOString().slice(0, 16));
   const [busy, setBusy] = useState(false);
@@ -63,12 +72,12 @@ export function PaymentForm({ invoiceId, totalCents = 0, paidCents = 0, disabled
         <select
           className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
           value={method}
-          onChange={(e) => setMethod(e.target.value as (typeof METHODS)[number])}
+          onChange={(e) => setMethod(e.target.value as (typeof METHODS)[number]['value'])}
           disabled={disabled || busy}
         >
           {METHODS.map((m) => (
-            <option key={m} value={m}>
-              {m}
+            <option key={m.value} value={m.value}>
+              {m.label}
             </option>
           ))}
         </select>

@@ -1,8 +1,10 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { suiteJson } from '@/lib/suite-api';
+
+type TeamMember = { userId: string; displayName: string };
 
 type Props = {
   leadId: string;
@@ -24,8 +26,20 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
     d.setHours(9, 0, 0, 0);
     return d.toISOString().slice(0, 16);
   });
+  const [assignedUserId, setAssignedUserId] = useState('');
+  const [team, setTeam] = useState<TeamMember[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    suiteJson<TeamMember[]>('team/members')
+      .then((members) => {
+        setTeam(members);
+        const tech = members.find((m) => m.displayName.toLowerCase().includes('technician'));
+        if (tech) setAssignedUserId(tech.userId);
+      })
+      .catch(() => setTeam([]));
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -40,6 +54,7 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
           lastName: lastName || undefined,
           complaint: complaint || undefined,
           scheduledStart: scheduledStart ? new Date(scheduledStart).toISOString() : undefined,
+          assignedUserId: assignedUserId || undefined,
         },
       });
       setOpen(false);
@@ -96,6 +111,21 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
+      </label>
+      <label className="block text-xs text-slate-400">
+        Assigned technician
+        <select
+          className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+          value={assignedUserId}
+          onChange={(e) => setAssignedUserId(e.target.value)}
+        >
+          <option value="">Select technician</option>
+          {team.map((member) => (
+            <option key={member.userId} value={member.userId}>
+              {member.displayName}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="block text-xs text-slate-400">
         Scheduled start

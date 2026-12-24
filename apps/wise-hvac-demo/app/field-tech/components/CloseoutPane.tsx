@@ -145,7 +145,7 @@ export function CloseoutPane({
                     checked={reportChecks[key]}
                     onChange={(event) => setReportChecks((current) => ({ ...current, [key]: event.target.checked }))}
                   />
-                  <span className="closeout-checkmark"><Check className="h-4 w-4" /></span>
+                  <span className="closeout-checkmark pointer-events-none"><Check className="h-4 w-4" /></span>
                   <span><strong>{title}</strong></span>
                 </label>
               ))}

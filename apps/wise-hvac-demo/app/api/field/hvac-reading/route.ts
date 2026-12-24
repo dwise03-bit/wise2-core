@@ -5,10 +5,6 @@ import { postSuiteReadingSet, type SuiteReadingKind } from '@/lib/suite-readings
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  if (process.env.WISE_HVAC_DEMO_MODE === 'true') {
-    return NextResponse.json({ saved: false, reason: 'demo_mode_local_only' });
-  }
-
   const payload = (await request.json().catch(() => null)) as {
     jobId?: string;
     kind?: SuiteReadingKind;

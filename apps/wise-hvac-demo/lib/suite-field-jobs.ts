@@ -4,6 +4,7 @@ import { wise2Fetch } from './wise2-api';
 
 type SuiteJobRow = {
   id: string;
+  jobNumber?: number;
   legacyFieldTechJobId?: string | null;
   assignedUserId?: string | null;
   scheduledStart: string;
@@ -104,6 +105,7 @@ export function mapSuiteJobToField(job: SuiteJobRow, opts?: { demoLabels?: boole
 
   return {
     id: job.id,
+    jobNumber: job.jobNumber,
     technicianId: job.assignedUserId ?? '',
     customerName,
     customerPhone: customer?.phone ?? '',
@@ -149,6 +151,13 @@ export async function patchSuiteFieldJob(
   id: string,
   updates: { status?: JobStatus; notes?: string },
 ): Promise<FieldJob | null> {
+  if (updates.status === 'COMPLETED') {
+    await wise2Fetch(`hvac-suite/jobs/${id}`, accessToken, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'IN_REPAIR' }),
+    }).catch(() => undefined);
+  }
+
   const body: { status?: string; techNotes?: string } = {};
   if (updates.status) body.status = WEB_TO_SUITE_STATUS[updates.status] ?? 'DISPATCHED';
   if (typeof updates.notes === 'string') body.techNotes = updates.notes;

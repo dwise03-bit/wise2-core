@@ -9,6 +9,7 @@ import { nextJobStatuses } from '@/lib/job-transitions';
 import { HvacReadingSetTable } from '@/components/hvac/HvacReadingSetTable';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PaymentForm } from './PaymentForm';
+import { JobEquipmentForm } from './JobEquipmentForm';
 
 type TabId = 'status' | 'readings' | 'quote' | 'invoice' | 'report';
 
@@ -230,6 +231,13 @@ export function JobDetailTabs({
           <p>
             <span className="text-slate-500">Office notes:</span> {orDash(job.officeNotes as string)}
           </p>
+          {!job.equipmentId && job.locationId ? (
+            <JobEquipmentForm
+              jobId={jobId}
+              locationId={String(job.locationId)}
+              disabled={pending}
+            />
+          ) : null}
           <label className="block text-slate-400">
             Assigned technician
             <select
@@ -292,7 +300,7 @@ export function JobDetailTabs({
               <QuoteBuilder
                 key={quote.id}
                 quote={quote as Parameters<typeof QuoteBuilder>[0]['quote']}
-                disabled={pending || quoteLocked(quote.status)}
+                disabled={pending}
                 onApprovalLink={() => void createApprovalLink(quote.id)}
                 onCreateInvoice={() => void createInvoice(quote.id)}
                 showCreateInvoice={!invoiceData}

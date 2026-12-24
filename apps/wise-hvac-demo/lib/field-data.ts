@@ -33,6 +33,7 @@ export type ServiceEvent = {
 
 export type FieldJob = {
   id: string;
+  jobNumber?: number;
   technicianId: string;
   customerName: string;
   customerPhone: string;

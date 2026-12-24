@@ -5,7 +5,7 @@ import { withTenant } from '../../common/prisma/tenant-isolation';
 import { HvacAccessService } from './hvac-access.service';
 import { HvacAuditService } from './hvac-audit.service';
 import { HvacNumberingService } from './numbering.service';
-import { ConvertLeadDto } from '../dto/leads.dto';
+import { ConvertLeadDto, CreateLeadDto } from '../dto/leads.dto';
 
 @Injectable()
 export class HvacLeadsService {
@@ -15,6 +15,63 @@ export class HvacLeadsService {
     private readonly audit: HvacAuditService,
     private readonly numbering: HvacNumberingService,
   ) {}
+
+  async create(tenantId: string, role: TenantRole, userId: string, dto: CreateLeadDto) {
+    this.access.assertOffice(role);
+
+    return this.prisma.$transaction(async (tx) => {
+      let customerId: string | undefined;
+      if (dto.phone?.trim() || dto.firstName || dto.lastName) {
+        const customer = await tx.revenueCustomer.create({
+          data: {
+            tenantId,
+            firstName: dto.firstName?.trim() || 'Lead',
+            lastName: dto.lastName?.trim() || 'Contact',
+            phone: dto.phone?.trim() || undefined,
+            email: dto.email?.trim() || undefined,
+          },
+        });
+        customerId = customer.id;
+      }
+
+      const lead = await tx.lead.create({
+        data: {
+          tenantId,
+          customerId,
+          source: dto.source.trim(),
+          summary: dto.summary?.trim() || undefined,
+          status: LeadStatus.NEW,
+        },
+        include: {
+          customer: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              phone: true,
+              email: true,
+              city: true,
+              state: true,
+            },
+          },
+        },
+      });
+
+      await this.audit.log(
+        tenantId,
+        {
+          actorUserId: userId,
+          entity: 'Lead',
+          entityId: lead.id,
+          action: 'create',
+          detail: { source: dto.source },
+        },
+        tx,
+      );
+
+      return lead;
+    });
+  }
 
   async list(tenantId: string, role: TenantRole, search?: string) {
     this.access.assertOffice(role);

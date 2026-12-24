@@ -1,6 +1,7 @@
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
 import { personName } from '@/lib/office-format';
 import { ConvertLeadForm } from '../components/ConvertLeadForm';
+import { CreateLeadForm } from '../components/CreateLeadForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +34,7 @@ export default async function OfficeLeadsPage() {
     <div>
       <h2 className="text-2xl font-semibold text-white">Leads</h2>
       <p className="mt-1 text-sm text-slate-400">Revenue leads ready to convert into HVAC customers and jobs.</p>
+      <CreateLeadForm />
 
       {loadError ? (
         <p className="wise-panel mt-6 p-6 text-sm text-rose-300">{loadError}</p>

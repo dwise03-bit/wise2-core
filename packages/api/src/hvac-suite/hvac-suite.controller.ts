@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -47,7 +48,7 @@ import { HvacDashboardService } from './services/hvac-dashboard.service';
 import { HvacLeadsService } from './services/hvac-leads.service';
 import { HvacAccessService } from './services/hvac-access.service';
 import { HvacTeamService } from './services/hvac-team.service';
-import { ConvertLeadDto } from './dto/leads.dto';
+import { ConvertLeadDto, CreateLeadDto } from './dto/leads.dto';
 
 @ApiTags('HVAC Suite')
 @ApiBearerAuth()
@@ -94,6 +95,17 @@ export class HvacSuiteController {
     @Query('search') search?: string,
   ) {
     return this.leads.list(tenantId, role, search);
+  }
+
+  @Post('leads')
+  @HttpCode(201)
+  createLead(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Body() body: CreateLeadDto,
+  ) {
+    return this.leads.create(tenantId, role, userId, body);
   }
 
   @Post('leads/:id/convert')

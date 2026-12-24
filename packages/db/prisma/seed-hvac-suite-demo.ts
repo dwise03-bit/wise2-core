@@ -15,6 +15,32 @@ import {
 
 const prisma = new PrismaClient();
 
+const DEMO_PASSWORD_PLACEHOLDER =
+  '$2b$10$7EqJtq98hPqEX7fNZFkyVeGpBNz7Z.L0JQYqJXqJXqJXqJXqJXqJXu';
+
+async function ensureDemoUsers() {
+  await prisma.user.upsert({
+    where: { id: HVAC_DEMO_OWNER_USER_ID },
+    create: {
+      id: HVAC_DEMO_OWNER_USER_ID,
+      email: 'demo-owner@example.invalid',
+      name: 'DEMO Owner',
+      passwordHash: DEMO_PASSWORD_PLACEHOLDER,
+    },
+    update: { name: 'DEMO Owner' },
+  });
+  await prisma.user.upsert({
+    where: { id: HVAC_DEMO_TECH_USER_ID },
+    create: {
+      id: HVAC_DEMO_TECH_USER_ID,
+      email: 'demo-tech@example.invalid',
+      name: 'DEMO Technician',
+      passwordHash: DEMO_PASSWORD_PLACEHOLDER,
+    },
+    update: { name: 'DEMO Technician' },
+  });
+}
+
 async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('HVAC suite DEMO seed is refused in production.');
@@ -42,6 +68,8 @@ async function main() {
     },
   });
 
+  await ensureDemoUsers();
+
   await prisma.hvacCompanySettings.upsert({
     where: { tenantId: tenant.id },
     create: {
@@ -58,6 +86,33 @@ async function main() {
       timeZone: 'America/New_York',
     },
   });
+
+  if (process.env.HVAC_SUITE_UI_E2E === 'true') {
+    await prisma.tenantMembership.upsert({
+      where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID } },
+      create: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID, role: 'OWNER' },
+      update: { role: 'OWNER' },
+    });
+    await prisma.tenantMembership.upsert({
+      where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_TECH_USER_ID } },
+      create: { tenantId: tenant.id, userId: HVAC_DEMO_TECH_USER_ID, role: 'TECHNICIAN' },
+      update: { role: 'TECHNICIAN' },
+    });
+    console.log(
+      JSON.stringify(
+        {
+          label: 'DEMO_UI_E2E',
+          tenantId: tenant.id,
+          tenantSlug: slug,
+          demoOwnerUserId: HVAC_DEMO_OWNER_USER_ID,
+          demoTechUserId: HVAC_DEMO_TECH_USER_ID,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
 
   const customer = await prisma.hvacCustomer.create({
     data: {

@@ -1,0 +1,249 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mkdir } from 'fs/promises';
+import path from 'path';
+
+const DEMO_BASE = '/wise-hvac-demo';
+const ARTIFACTS = process.env.HVAC_UI_ARTIFACTS || '/opt/cursor/artifacts/hvac-ui-proof';
+const stamp = Date.now();
+
+async function demoLogin(page: Page, persona: 'owner' | 'tech', redirect: string) {
+  await page.goto(
+    `${DEMO_BASE}/api/dev/demo-auth?persona=${persona}&redirect=${encodeURIComponent(redirect)}`,
+  );
+  await page.waitForURL((url) => url.pathname.includes(redirect.split('?')[0] ?? redirect), {
+    timeout: 30_000,
+  });
+}
+
+async function shot(page: Page, name: string, viewport?: { width: number; height: number }) {
+  if (viewport) await page.setViewportSize(viewport);
+  await mkdir(ARTIFACTS, { recursive: true });
+  await page.screenshot({ path: path.join(ARTIFACTS, `${name}.png`), fullPage: true });
+}
+
+async function fillQuoteOption(
+  page: Page,
+  position: 1 | 2 | 3,
+  lines: { desc: string; dollars: string }[],
+) {
+  const section = page.locator('section', { has: page.getByLabel(`Option ${position} name`) });
+  for (let i = 0; i < lines.length; i += 1) {
+    const row = section.locator('tbody tr').nth(i);
+    await row.locator('td').nth(0).locator('input').last().fill(lines[i].desc);
+    await row.locator('td').nth(2).locator('input[type="number"]').fill(lines[i].dollars);
+    if (i < lines.length - 1) {
+      await section.getByRole('button', { name: 'Add line item' }).click();
+    }
+  }
+  await section.getByRole('button', { name: /Save option|Update option/ }).click();
+  await expect(section.getByRole('button', { name: 'Update option' })).toBeVisible({
+    timeout: 30_000,
+  });
+}
+
+test('fictional job from new lead through office, field tech, and customer screens', async ({
+  page,
+  browser,
+}) => {
+  const complaint = `DEMO no cooling ${stamp}`;
+
+  await demoLogin(page, 'owner', '/office/leads');
+  await expect(page.getByRole('heading', { name: 'Leads' })).toBeVisible();
+  await expect(page.getByText('Suite request failed')).not.toBeVisible();
+  const newLeadBtn = page.getByRole('button', { name: 'New lead' });
+  await expect(newLeadBtn).toBeVisible();
+  await newLeadBtn.click();
+  await expect(page.getByText('New fictional lead')).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Source').fill('Playwright office');
+  await page.getByLabel('First name').fill('E2E');
+  await page.getByLabel('Last name').fill(`Pat ${stamp}`);
+  await page.getByLabel('Phone').fill(`555-${String(stamp).slice(-4)}`);
+  await page.getByLabel('Summary').fill(complaint);
+  await page.getByRole('button', { name: 'Create lead' }).click();
+  await expect(page.getByText(complaint)).toBeVisible({ timeout: 30_000 });
+
+  const leadCard = page.locator('li', { hasText: complaint });
+  await leadCard.getByRole('button', { name: 'Convert to job' }).click();
+  await leadCard.getByLabel('Phone (required if missing on lead)').fill(`555-${String(stamp).slice(-4)}`);
+  await leadCard.getByLabel('Assigned technician').selectOption({ label: 'DEMO Technician' });
+  await leadCard.getByLabel('Complaint').fill(complaint);
+  await leadCard.getByRole('button', { name: 'Create customer & job' }).click();
+  await page.waitForURL(/\/office\/jobs\//, { timeout: 30_000 });
+  const jobUrl = page.url();
+  const jobId = jobUrl.split('/').pop()!;
+
+  await page.getByRole('button', { name: 'Status', exact: true }).click();
+  await page.getByRole('button', { name: 'Add equipment & attach to job' }).click();
+  await expect(page.getByText('Assigned technician')).toBeVisible();
+  await page.getByLabel('Assigned technician').selectOption({ label: 'DEMO Technician' });
+  await page.getByRole('button', { name: 'Save assignment' }).click();
+  const dispatched = page.getByRole('button', { name: '→ DISPATCHED' });
+  if (await dispatched.isVisible()) await dispatched.click();
+
+  await page.goto(`${DEMO_BASE}/office`);
+  await shot(page, 'office-dashboard', { width: 1280, height: 720 });
+  const dashboardText = await page.locator('body').innerText();
+  expect(dashboardText).toMatch(/New leads/i);
+  expect(dashboardText).toMatch(/Open estimates, up to/i);
+
+  await page.goto(`${DEMO_BASE}/office/calendar`);
+  await shot(page, 'office-calendar', { width: 1280, height: 720 });
+
+  await page.goto(jobUrl);
+  await shot(page, 'office-job', { width: 1280, height: 720 });
+
+  await page.getByRole('button', { name: 'Quote', exact: true }).click();
+  await page.getByRole('button', { name: 'New quote' }).click();
+  await expect(page.getByText('Quote #')).toBeVisible({ timeout: 30_000 });
+
+  await page.getByLabel('Option 1 name').fill('Good');
+  await fillQuoteOption(page, 1, [
+    { desc: 'DEMO capacitor', dollars: '150' },
+    { desc: 'DEMO labor', dollars: '89' },
+  ]);
+  await page.getByLabel('Option 2 name').fill('Better');
+  await fillQuoteOption(page, 2, [
+    { desc: 'DEMO upgrade board', dollars: '220' },
+    { desc: 'DEMO labor', dollars: '120' },
+  ]);
+  await page.getByLabel('Option 3 name').fill('Best');
+  await fillQuoteOption(page, 3, [
+    { desc: 'DEMO full compressor', dollars: '450' },
+    { desc: 'DEMO labor', dollars: '200' },
+    { desc: 'DEMO refrigerant', dollars: '75' },
+  ]);
+  await page.getByRole('button', { name: 'Mark presented to customer' }).click();
+  await shot(page, 'office-quote-form', { width: 1280, height: 720 });
+
+  await page.getByRole('button', { name: 'Customer approval link' }).click();
+  const approvalCopy = await page
+    .getByText(/Copied approval URL:/)
+    .textContent({ timeout: 15_000 });
+  const approvalUrl = approvalCopy?.match(/https?:\/\/[^\s]+/)?.[0];
+  expect(approvalUrl).toBeTruthy();
+
+  const ownerPage = page;
+  const techContext = await browser.newContext();
+  const techPage = await techContext.newPage();
+  await demoLogin(techPage, 'tech', '/field-tech');
+  const techJobBtn = techPage.locator('button.imp-job-btn', { hasText: complaint }).first();
+  await expect(techJobBtn).toBeVisible({ timeout: 30_000 });
+  await techJobBtn.click();
+  await shot(techPage, 'fieldtech-job', { width: 390, height: 844 });
+
+  await techPage.getByRole('button', { name: 'TOOLS', exact: true }).click();
+  await techPage.getByRole('button', { name: /CONNECT TEST KIT/i }).click();
+  await techPage.waitForTimeout(4000);
+  await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
+  await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
+  await shot(techPage, 'fieldtech-readings', { width: 390, height: 844 });
+  await techPage.getByRole('button', { name: 'CAPTURE BEFORE REPAIR' }).click();
+  await expect(techPage.getByText(/Before-repair readings synced/i)).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const customerContext = await browser.newContext();
+  const customerPage = await customerContext.newPage();
+  await customerPage.goto(approvalUrl!);
+  await expect(customerPage.getByText('Quote #')).toBeVisible();
+  await shot(customerPage, 'customer-approval-390', { width: 390, height: 844 });
+  await shot(customerPage, 'customer-approval-1280', { width: 1280, height: 720 });
+  await customerPage.getByRole('radio').first().check();
+  await customerPage.getByLabel('Printed name').fill('E2E Customer Signer');
+  const canvas = customerPage.locator('canvas');
+  const box = await canvas.boundingBox();
+  if (box) {
+    await customerPage.mouse.move(box.x + 20, box.y + 40);
+    await customerPage.mouse.down();
+    await customerPage.mouse.move(box.x + 120, box.y + 80);
+    await customerPage.mouse.up();
+  }
+  await customerPage.getByRole('button', { name: 'Approve selected option' }).click();
+  await expect(customerPage.getByText('Thank you')).toBeVisible({ timeout: 30_000 });
+
+  await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
+  await techPage.getByRole('button', { name: 'QUOTE', exact: true }).click();
+  await shot(techPage, 'fieldtech-quote-signature', { width: 390, height: 844 });
+
+  await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
+  await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
+  await techPage.getByRole('button', { name: 'CAPTURE AFTER REPAIR' }).click();
+  await expect(techPage.getByText(/After-repair readings synced/i)).toBeVisible({
+    timeout: 30_000,
+  });
+  await techPage.getByRole('button', { name: 'SAVE REPAIR' }).click();
+  await techPage.locator('.imp-subnav').getByRole('button', { name: 'REPORT', exact: true }).click();
+  await techPage.getByRole('button', { name: 'GENERATE SERVICE REPORT' }).click();
+  await expect(techPage.locator('#closeout pre')).not.toContainText(
+    'Generate a report from finalized information.',
+    { timeout: 30_000 },
+  );
+  await expect(techPage.getByRole('button', { name: 'REVIEW REPORT' })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await techPage.getByRole('button', { name: 'REVIEW REPORT' }).click();
+  await expect(techPage.getByText('Reviewed by technician.')).toBeVisible();
+  const closeoutChecks = techPage.locator('#closeout input[type=checkbox]');
+  await expect(closeoutChecks).toHaveCount(4);
+  for (let i = 0; i < 4; i += 1) {
+    await closeoutChecks.nth(i).check({ force: true });
+  }
+  await expect(techPage.getByRole('button', { name: 'COMPLETE JOB' })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await techPage.getByRole('button', { name: 'COMPLETE JOB' }).click();
+  await expect(techPage.getByText('Report finalized and job completed.')).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await demoLogin(ownerPage, 'owner', `/office/jobs/${jobId}`);
+  await ownerPage.getByRole('button', { name: 'Quote', exact: true }).click();
+  await expect(ownerPage.getByText('finalized')).toBeVisible();
+  await expect(ownerPage.getByLabel('Option 1 name')).toBeDisabled();
+  await ownerPage.getByRole('button', { name: 'Create invoice' }).click();
+  await expect(ownerPage.getByText('Invoice not created yet')).not.toBeVisible({ timeout: 30_000 });
+  await expect(ownerPage.getByText(/Total:/)).toBeVisible({ timeout: 30_000 });
+  await shot(ownerPage, 'office-invoice', { width: 1280, height: 720 });
+
+  const invoiceBody = await ownerPage.locator('body').innerText();
+  expect(invoiceBody).toMatch(/Total:\s*\$[\d,]+\.\d{2}/);
+
+  await ownerPage.getByLabel('Amount (USD)').fill('50.00');
+  await ownerPage.getByRole('button', { name: 'Record payment' }).click();
+  await expect(ownerPage.locator('body')).toContainText('Paid: $50.00', { timeout: 30_000 });
+  let invoiceBodyAfterPartial = await ownerPage.locator('body').innerText();
+  expect(invoiceBodyAfterPartial).toMatch(/Paid: \$50\.00/);
+  expect(invoiceBodyAfterPartial).toMatch(/Balance due on invoice/i);
+
+  const balanceAfterPartial = invoiceBodyAfterPartial.match(
+    /Balance due on invoice[^\n]*—\s*(\$[\d,]+\.\d{2})/,
+  )?.[1];
+  expect(balanceAfterPartial).toBeTruthy();
+  await ownerPage.getByRole('button', { name: 'Record payment' }).click();
+  await expect(ownerPage.locator('body')).not.toContainText(balanceAfterPartial!, {
+    timeout: 30_000,
+  });
+  invoiceBodyAfterPartial = await ownerPage.locator('body').innerText();
+  expect(invoiceBodyAfterPartial).toMatch(/Paid: \$255\.73/);
+
+  await ownerPage.getByRole('button', { name: 'Report', exact: true }).click();
+  await ownerPage.locator('#report-summary').fill('DEMO — system cooling restored after fictional repair.');
+  await ownerPage.getByRole('button', { name: 'Finalize' }).click();
+  await ownerPage.getByRole('button', { name: 'Share link' }).click();
+  const reportCopy = await ownerPage.getByText(/Copied:/).textContent({ timeout: 15_000 });
+  const reportUrl = reportCopy?.match(/https?:\/\/[^\s]+/)?.[0];
+  expect(reportUrl).toBeTruthy();
+
+  const reportPage = await customerContext.newPage();
+  await reportPage.goto(reportUrl!);
+  await shot(reportPage, 'customer-report-390', { width: 390, height: 844 });
+  await shot(reportPage, 'customer-report-1280', { width: 1280, height: 720 });
+  const reportText = await reportPage.locator('body').innerText();
+  expect(reportText).toMatch(/Before repair|Before-repair/i);
+  expect(reportText).toMatch(/After repair|After-repair/i);
+
+  await techContext.close();
+  await customerContext.close();
+
+  expect(jobId.length).toBeGreaterThan(4);
+});

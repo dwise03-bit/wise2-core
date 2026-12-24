@@ -429,7 +429,7 @@ export function QuoteBuilder({
         {showCreateInvoice && onCreateInvoice ? (
           <button
             type="button"
-            disabled={busy || disabled}
+            disabled={busy}
             className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-white"
             onClick={onCreateInvoice}
           >

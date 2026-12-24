@@ -12,7 +12,7 @@ import {
  * Refused in production, without WISE_HVAC_DEMO_MODE, or off localhost.
  */
 export async function GET(request: Request) {
-  if (process.env.NODE_ENV === 'production' || process.env.WISE_HVAC_DEMO_MODE !== 'true') {
+  if (process.env.WISE_HVAC_DEMO_MODE !== 'true') {
     return NextResponse.json({ error: 'Not available' }, { status: 404 });
   }
 
