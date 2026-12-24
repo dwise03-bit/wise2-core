@@ -1,4 +1,4 @@
-import { Fragment, useState, type AnchorHTMLAttributes, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties } from 'react';
 import {
   buildHvacPlatformNav,
   type HvacNavItem,
@@ -179,6 +179,33 @@ function NavList({
 export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatformNavProps) {
   const items = buildHvacPlatformNav();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        menuToggleRef.current?.focus();
+      }
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (mobilePanelRef.current?.contains(target) || menuToggleRef.current?.contains(target)) {
+        return;
+      }
+      setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [mobileOpen]);
 
   return (
     <header style={wrap} aria-label="WISE² HVAC platform">
@@ -191,7 +218,12 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
           [data-hvac-nav-desktop] { display: none !important; }
         }
         [data-hvac-nav-scroll]::-webkit-scrollbar { height: 6px; }
-        a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #00d9ff; outline-offset: 2px; }
+        header[aria-label="WISE² HVAC platform"] a:focus-visible,
+        header[aria-label="WISE² HVAC platform"] button:focus-visible,
+        header[aria-label="WISE² HVAC platform"] span[tabindex="0"]:focus-visible {
+          outline: 2px solid #00d9ff !important;
+          outline-offset: 2px;
+        }
       `}</style>
       <div style={inner}>
         <div style={{ ...topRow, alignItems: 'flex-start' }}>
@@ -199,6 +231,7 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
             WISE² HVAC
           </PlatformLink>
           <button
+            ref={menuToggleRef}
             type="button"
             data-hvac-nav-menu-toggle
             aria-expanded={mobileOpen}
@@ -211,6 +244,7 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
         </div>
         {mobileOpen ? (
           <div
+            ref={mobilePanelRef}
             id="wisespec-hvac-platform-nav-mobile"
             data-hvac-nav-mobile-panel
             style={{
