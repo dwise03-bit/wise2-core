@@ -4,6 +4,7 @@ import { wise2Fetch } from './wise2-api';
 
 type SuiteJobRow = {
   id: string;
+  legacyFieldTechJobId?: string | null;
   assignedUserId?: string | null;
   scheduledStart: string;
   complaint: string;
@@ -66,13 +67,14 @@ const WEB_TO_SUITE_STATUS: Record<JobStatus, string> = {
   COMPLETED: 'COMPLETED',
 };
 
-function formatAddress(location: SuiteJobRow['location']): string {
-  if (!location) return 'DEMO — address pending';
+function formatAddress(location: SuiteJobRow['location'], demoFallback: boolean): string {
+  if (!location) return demoFallback ? 'Address pending' : '—';
   const parts = [
     location.address1,
     [location.city, location.state, location.postalCode].filter(Boolean).join(', '),
   ].filter(Boolean);
-  return parts.join(', ') || 'DEMO — address pending';
+  const joined = parts.join(', ');
+  return joined || (demoFallback ? 'Address pending' : '—');
 }
 
 function mapSuiteEquipment(
@@ -93,11 +95,12 @@ function mapSuiteEquipment(
   };
 }
 
-export function mapSuiteJobToField(job: SuiteJobRow): FieldJob {
+export function mapSuiteJobToField(job: SuiteJobRow, opts?: { demoLabels?: boolean }): FieldJob {
+  const demoLabels = opts?.demoLabels ?? process.env.WISE_HVAC_DEMO_MODE === 'true';
   const customer = job.customer;
   const customerName = customer
-    ? `${customer.firstName ?? ''} ${customer.lastName ?? ''}`.trim() || 'DEMO customer'
-    : 'DEMO customer';
+  ? `${customer.firstName ?? ''} ${customer.lastName ?? ''}`.trim() || (demoLabels ? 'Demo customer' : 'Customer')
+    : demoLabels ? 'Demo customer' : 'Customer';
 
   return {
     id: job.id,
@@ -105,7 +108,7 @@ export function mapSuiteJobToField(job: SuiteJobRow): FieldJob {
     customerName,
     customerPhone: customer?.phone ?? '',
     customerEmail: customer?.email ?? '',
-    address: formatAddress(job.location),
+    address: formatAddress(job.location, demoLabels),
     appointmentAt: job.scheduledStart,
     complaint: job.complaint ?? '',
     status: suiteStatusToWeb(job.status),
@@ -119,14 +122,16 @@ export function mapSuiteJobToField(job: SuiteJobRow): FieldJob {
   };
 }
 
-export async function listSuiteFieldJobs(accessToken: string): Promise<FieldJob[]> {
+export async function listSuiteFieldJobs(
+  accessToken: string,
+): Promise<{ jobs: FieldJob[]; rows: SuiteJobRow[] }> {
   const response = await wise2Fetch('hvac-suite/jobs', accessToken);
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
     throw new Error(detail || `Could not load HVAC suite jobs (${response.status})`);
   }
   const rows = (await response.json()) as SuiteJobRow[];
-  return rows.map(mapSuiteJobToField);
+  return { jobs: rows.map((row) => mapSuiteJobToField(row)), rows };
 }
 
 export async function getSuiteFieldJob(accessToken: string, id: string): Promise<FieldJob | null> {

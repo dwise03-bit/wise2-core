@@ -1,7 +1,13 @@
 import { getWise2AccessToken } from './session';
 import type { FieldJob, JobStatus } from './field-data';
 import { listFieldJobs, updateFieldJob } from './field-data';
-import { mapApiStatusToWeb } from './fieldtech-mapper';
+import { mapApiStatusToWeb, mapWebStatusToApi } from './fieldtech-mapper';
+import {
+  getLegacyFieldTechJob,
+  listLegacyFieldTechJobs,
+  mergeFieldJobLists,
+  patchLegacyFieldTechJob,
+} from './legacy-fieldtech-jobs';
 import {
   getSuiteFieldJob,
   listSuiteFieldJobs,
@@ -30,7 +36,7 @@ export async function getJobForSession(id: string): Promise<{ job: FieldJob | nu
   }
 
   try {
-    const job = await getSuiteFieldJob(accessToken, id);
+    const job = (await getSuiteFieldJob(accessToken, id)) ?? (await getLegacyFieldTechJob(accessToken, id));
     return job
       ? { job, status: 200 }
       : { job: null, status: 404, error: 'Job not found' };
@@ -51,7 +57,9 @@ export async function listJobsForSession(): Promise<{ jobs: FieldJob[]; status: 
   }
 
   try {
-    const jobs = await listSuiteFieldJobs(accessToken);
+    const { jobs: suiteJobs, rows } = await listSuiteFieldJobs(accessToken);
+    const legacyJobs = await listLegacyFieldTechJobs(accessToken);
+    const jobs = mergeFieldJobLists(suiteJobs, legacyJobs, rows);
     return { jobs, status: 200 };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not load assigned jobs from WISE².';
@@ -76,7 +84,15 @@ export async function patchJobForSession(
   }
 
   try {
-    const job = await patchSuiteFieldJob(accessToken, id, updates);
+    let job = await patchSuiteFieldJob(accessToken, id, updates);
+    if (!job && updates.status) {
+      job = await patchLegacyFieldTechJob(accessToken, id, {
+        status: mapWebStatusToApi(updates.status),
+        notes: updates.notes,
+      });
+    } else if (!job) {
+      job = await patchLegacyFieldTechJob(accessToken, id, { notes: updates.notes });
+    }
     return job
       ? { job, status: 200 }
       : { job: null, status: 404, error: 'Job not found' };

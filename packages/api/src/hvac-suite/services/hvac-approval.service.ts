@@ -10,6 +10,7 @@ import {
   PublicApprovalDto,
   StaffApprovalDto,
 } from '../dto/approval.dto';
+import { publicCustomerLabel, publicLocationSummary } from '../public-payload.util';
 import { validateSignaturePng } from '../signature.util';
 
 @Injectable()
@@ -97,10 +98,14 @@ export class HvacApprovalService {
         name: o.name,
         summary: o.summary,
         totalCents: o.totalCents,
-        lines: o.lines,
+        lines: o.lines.map((line) => ({
+          description: line.description,
+          quantity: line.quantity,
+          lineTotalCents: line.lineTotalCents,
+        })),
       })),
-      customer: quote.job.customer,
-      location: quote.job.location,
+      customerName: publicCustomerLabel(quote.job.customer),
+      serviceAddressSummary: publicLocationSummary(quote.job.location),
       expiresAt: link.expiresAt,
     };
   }

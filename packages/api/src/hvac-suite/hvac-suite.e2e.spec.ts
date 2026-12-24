@@ -13,8 +13,13 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let accessToken: string;
+  let techToken: string;
+  let otherToken: string;
   let tenantId: string;
+  let otherTenantId: string;
   let userId: string;
+  let techUserId: string;
+  let otherUserId: string;
   const stamp = Date.now();
 
   const tinyPng =
@@ -33,6 +38,8 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
 
     prisma = app.get(PrismaService);
     userId = `hvac-e2e-user-${stamp}`;
+    techUserId = `hvac-e2e-tech-${stamp}`;
+    otherUserId = `hvac-e2e-other-${stamp}`;
 
     const tenant = await prisma.tenant.create({
       data: {
@@ -44,50 +51,138 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
     });
     tenantId = tenant.id;
 
-    await prisma.tenantMembership.create({
-      data: { tenantId, userId, role: 'OWNER' },
+    const otherTenant = await prisma.tenant.create({
+      data: {
+        slug: `hvac-suite-e2e-b-${stamp}`,
+        name: 'HVAC E2E Tenant B',
+        demoMode: true,
+        state: 'ACTIVE',
+      },
+    });
+    otherTenantId = otherTenant.id;
+
+    await prisma.tenantMembership.createMany({
+      data: [
+        { tenantId, userId, role: 'OWNER' },
+        { tenantId, userId: techUserId, role: 'TECHNICIAN' },
+        { tenantId: otherTenantId, userId: otherUserId, role: 'OWNER' },
+      ],
     });
 
     const secret = process.env.JWT_SECRET!;
     accessToken = jwt.sign({ sub: userId, email: `hvac-e2e-${stamp}@example.com` }, secret);
+    techToken = jwt.sign({ sub: techUserId, email: `hvac-e2e-tech-${stamp}@example.com` }, secret);
+    otherToken = jwt.sign(
+      { sub: otherUserId, email: `hvac-e2e-b-${stamp}@example.com` },
+      secret,
+    );
   });
 
   afterAll(async () => {
+    if (otherTenantId) {
+      await prisma.tenant.delete({ where: { id: otherTenantId } }).catch(() => undefined);
+    }
     if (tenantId) {
       await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => undefined);
     }
     await app?.close();
   });
 
-  it('runs customer → job → reading → quote → approve → invoice → pay', async () => {
+  it('rejects cross-tenant job access', async () => {
     const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const customerRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/customers')
+      .set(auth)
+      .send({ firstName: 'Cross', lastName: 'Tenant', phone: '555-0199' })
+      .expect(201);
+
+    const locRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/customers/${customerRes.body.id}/locations`)
+      .set(auth)
+      .send({ address1: '1 Test Ln', city: 'Tampa', state: 'FL', postalCode: '33601' })
+      .expect(201);
+
+    const jobRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/jobs')
+      .set(auth)
+      .send({
+        customerId: customerRes.body.id,
+        locationId: locRes.body.id,
+        assignedUserId: techUserId,
+        scheduledStart: new Date().toISOString(),
+        complaint: 'Isolation test',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .get(`/api/hvac-suite/jobs/${jobRes.body.id}`)
+      .set({ Authorization: `Bearer ${otherToken}`, 'x-tenant-id': otherTenantId })
+      .expect(404);
+  });
+
+  it('technician cannot read unassigned jobs', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const techAuth = { Authorization: `Bearer ${techToken}`, 'x-tenant-id': tenantId };
 
     const customerRes = await request(app.getHttpServer())
       .post('/api/hvac-suite/customers')
       .set(auth)
-      .send({
-        firstName: 'Pat',
-        lastName: 'Homeowner',
-        phone: '555-0100',
-        email: `pat-${stamp}@example.com`,
-      })
+      .send({ firstName: 'Tech', lastName: 'Gate', phone: '555-0188' })
       .expect(201);
 
-    const customerId = customerRes.body.id;
+    const locRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/customers/${customerRes.body.id}/locations`)
+      .set(auth)
+      .send({ address1: '2 Gate St', city: 'Tampa', state: 'FL', postalCode: '33602' })
+      .expect(201);
 
-    const locationRes = await request(app.getHttpServer())
-      .post(`/api/hvac-suite/customers/${customerId}/locations`)
+    const jobRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/jobs')
       .set(auth)
       .send({
-        address1: '100 Cool St',
-        city: 'Tampa',
-        state: 'FL',
-        postalCode: '33601',
+        customerId: customerRes.body.id,
+        locationId: locRes.body.id,
+        assignedUserId: userId,
+        scheduledStart: new Date().toISOString(),
+        complaint: 'Assigned to owner not tech',
       })
       .expect(201);
 
+    await request(app.getHttpServer())
+      .get(`/api/hvac-suite/jobs/${jobRes.body.id}`)
+      .set(techAuth)
+      .expect(404);
+  });
+
+  it('runs lead convert, refrigerant calcs, quote options, link approval, invoice payments, report', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+
+    const lead = await prisma.lead.create({
+      data: {
+        tenantId,
+        source: 'e2e',
+        status: 'NEW',
+        summary: 'No cooling — E2E lead',
+      },
+    });
+
+    const convertRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/leads/${lead.id}/convert`)
+      .set(auth)
+      .send({
+        phone: '555-0101',
+        firstName: 'Pat',
+        lastName: 'Homeowner',
+        complaint: 'No cooling',
+        assignedUserId: techUserId,
+      })
+      .expect(201);
+
+    expect(convertRes.body.job.id).toBeDefined();
+    const jobId = convertRes.body.job.id;
+
     const equipmentRes = await request(app.getHttpServer())
-      .post(`/api/hvac-suite/locations/${locationRes.body.id}/equipment`)
+      .post(`/api/hvac-suite/locations/${convertRes.body.location.id}/equipment`)
       .set(auth)
       .send({
         equipmentType: 'ac_condenser',
@@ -101,22 +196,13 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
       })
       .expect(201);
 
-    const jobRes = await request(app.getHttpServer())
-      .post('/api/hvac-suite/jobs')
+    await request(app.getHttpServer())
+      .patch(`/api/hvac-suite/jobs/${jobId}`)
       .set(auth)
-      .send({
-        customerId,
-        locationId: locationRes.body.id,
-        equipmentId: equipmentRes.body.id,
-        assignedUserId: userId,
-        scheduledStart: new Date().toISOString(),
-        complaint: 'No cooling',
-      })
-      .expect(201);
+      .send({ equipmentId: equipmentRes.body.id })
+      .expect(200);
 
-    const jobId = jobRes.body.id;
-
-    const readingRes = await request(app.getHttpServer())
+    const r410Res = await request(app.getHttpServer())
       .post('/api/hvac-suite/readings')
       .set(auth)
       .send({
@@ -126,16 +212,70 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
         source: 'MANUAL',
         capturedAt: new Date().toISOString(),
         suctionPsig: 118,
-        liquidPsig: 300,
+        liquidPsig: 350,
         suctionLineTempF: 52,
-        liquidLineTempF: 90,
+        liquidLineTempF: 95,
         returnDbF: 75,
         supplyDbF: 58,
       })
       .expect(201);
 
-    expect(readingRes.body.superheatF).toBeDefined();
-    expect(readingRes.body.checks?.length).toBeGreaterThan(0);
+    expect(r410Res.body.subcoolingF).toBeCloseTo(11.7, 1);
+    expect(r410Res.body.superheatF).toBeDefined();
+    expect(r410Res.body.checks?.length).toBeGreaterThan(0);
+
+    const r32Equip = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/locations/${convertRes.body.location.id}/equipment`)
+      .set(auth)
+      .send({
+        equipmentType: 'ac_condenser',
+        manufacturer: 'Daikin',
+        model: 'R32-test',
+        serial: `SN32-${stamp}`,
+        refrigerant: 'R_32',
+        meteringDevice: 'txv',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .patch(`/api/hvac-suite/jobs/${jobId}`)
+      .set(auth)
+      .send({ equipmentId: r32Equip.body.id })
+      .expect(200);
+
+    const r32Res = await request(app.getHttpServer())
+      .post('/api/hvac-suite/readings')
+      .set(auth)
+      .send({
+        jobId,
+        kind: 'TEST_OUT',
+        mode: 'COOLING',
+        source: 'MANUAL',
+        capturedAt: new Date().toISOString(),
+        liquidPsig: 330,
+        liquidLineTempF: 92,
+        suctionPsig: 120,
+        suctionLineTempF: 50,
+      })
+      .expect(201);
+
+    expect(r32Res.body.subcoolingF).toBeCloseTo(8.9, 1);
+
+    const outOfRange = await request(app.getHttpServer())
+      .post('/api/hvac-suite/readings')
+      .set(auth)
+      .send({
+        jobId,
+        kind: 'TEST_IN',
+        mode: 'COOLING',
+        source: 'MANUAL',
+        capturedAt: new Date().toISOString(),
+        liquidPsig: 9999,
+        liquidLineTempF: 95,
+      })
+      .expect(201);
+
+    expect(outOfRange.body.subcoolingF).toBeNull();
 
     const quoteRes = await request(app.getHttpServer())
       .post('/api/hvac-suite/quotes')
@@ -145,33 +285,61 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
 
     const quoteId = quoteRes.body.id;
 
-    const optionRes = await request(app.getHttpServer())
+    const line = {
+      description: 'Capacitor replacement',
+      quantity: 1,
+      unitPriceCents: 15000,
+      taxable: true,
+    };
+
+    const opt1 = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/quotes/${quoteId}/options`)
+      .set(auth)
+      .send({ position: 1, name: 'Good', lines: [line] })
+      .expect(201);
+
+    const opt2 = await request(app.getHttpServer())
       .post(`/api/hvac-suite/quotes/${quoteId}/options`)
       .set(auth)
       .send({
-        position: 1,
-        name: 'Repair',
-        lines: [
-          {
-            description: 'Capacitor replacement',
-            quantity: 1,
-            unitPriceCents: 15000,
-            taxable: true,
-          },
-        ],
+        position: 2,
+        name: 'Better',
+        lines: [{ ...line, description: 'Capacitor + hard start', unitPriceCents: 22000 }],
       })
       .expect(201);
 
-    const optionId = optionRes.body.id;
-
-    await request(app.getHttpServer())
-      .post(`/api/hvac-suite/quotes/${quoteId}/approve`)
+    const opt3 = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/quotes/${quoteId}/options`)
       .set(auth)
       .send({
-        optionId,
+        position: 3,
+        name: 'Best',
+        lines: [{ ...line, description: 'Full compressor service', unitPriceCents: 45000 }],
+      })
+      .expect(201);
+
+    const linkRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/quotes/${quoteId}/approval-links`)
+      .set(auth)
+      .send({ expiresAt: new Date(Date.now() + 86400000).toISOString() })
+      .expect(201);
+
+    const publicGet = await request(app.getHttpServer())
+      .get(`/api/hvac-suite/public/approval/${linkRes.body.token}`)
+      .expect(200);
+
+    expect(publicGet.body.customerName).toBeDefined();
+    expect(publicGet.body.customer).toBeUndefined();
+    expect(publicGet.body.location).toBeUndefined();
+    expect(publicGet.body.options.length).toBeGreaterThanOrEqual(3);
+
+    await request(app.getHttpServer())
+      .post(`/api/hvac-suite/public/approval/${linkRes.body.token}`)
+      .send({
+        optionId: opt2.body.id,
         decision: 'APPROVED',
         signerName: 'Pat Homeowner',
-        signaturePng: tinyPng,
+        signaturePng: `data:image/png;base64,${tinyPng}`,
       })
       .expect(201);
 
@@ -182,17 +350,58 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
       .expect(201);
 
     const invoiceId = invoiceRes.body.id;
-    expect(invoiceRes.body.totalCents).toBeGreaterThan(15000);
+    const total = invoiceRes.body.totalCents as number;
+
+    const partial = Math.floor(total / 2);
+    await request(app.getHttpServer())
+      .post(`/api/hvac-suite/invoices/${invoiceId}/payments`)
+      .set(auth)
+      .send({
+        amountCents: partial,
+        method: 'CHECK',
+        receivedAt: new Date().toISOString(),
+      })
+      .expect(201);
+
+    const midJob = await request(app.getHttpServer())
+      .get(`/api/hvac-suite/jobs/${jobId}`)
+      .set(auth)
+      .expect(200);
+    expect(midJob.body.status).not.toBe('PAID');
 
     await request(app.getHttpServer())
       .post(`/api/hvac-suite/invoices/${invoiceId}/payments`)
       .set(auth)
       .send({
-        amountCents: invoiceRes.body.totalCents,
+        amountCents: total - partial,
         method: 'CARD_EXTERNAL',
         receivedAt: new Date().toISOString(),
       })
       .expect(201);
+
+    const finalized = await request(app.getHttpServer())
+      .put(`/api/hvac-suite/jobs/${jobId}/report`)
+      .set(auth)
+      .send({
+        customerSummary: 'E2E completed cooling repair.',
+        recommendations: 'Annual maintenance.',
+        finalize: true,
+      })
+      .expect(200);
+
+    const share = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/jobs/${jobId}/report/share-link`)
+      .set(auth)
+      .send({ expiresAt: new Date(Date.now() + 86400000).toISOString() })
+      .expect(201);
+
+    const publicReport = await request(app.getHttpServer())
+      .get(`/api/hvac-suite/public/report/${share.body.token}`)
+      .expect(200);
+
+    expect(publicReport.body.job?.customerName).toBeDefined();
+    expect(publicReport.body.job?.customer).toBeUndefined();
+    expect(finalized.body.status).toBe('FINAL');
 
     const jobAfter = await request(app.getHttpServer())
       .get(`/api/hvac-suite/jobs/${jobId}`)
@@ -200,5 +409,17 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
       .expect(200);
 
     expect(jobAfter.body.status).toBe('PAID');
+
+    void opt1;
+    void opt3;
+    void r32Equip;
+  });
+
+  it('exposes dashboard stats from tenant data', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const dash = await request(app.getHttpServer()).get('/api/hvac-suite/dashboard').set(auth).expect(200);
+    expect(dash.body).toHaveProperty('leadsNew');
+    expect(dash.body).toHaveProperty('jobsInProgress');
+    expect(dash.body).toHaveProperty('computedAt');
   });
 });

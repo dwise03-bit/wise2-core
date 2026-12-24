@@ -14,8 +14,8 @@ type ApprovalPayload = {
     totalCents: number;
     lines?: { description: string; quantity: number; lineTotalCents: number }[];
   }[];
-  customer?: { firstName?: string; lastName?: string };
-  location?: { address1?: string; city?: string; state?: string };
+  customerName?: string;
+  serviceAddressSummary?: string | null;
   expiresAt: string;
 };
 
@@ -141,9 +141,7 @@ export default function CustomerApprovalPage({ params }: { params: { token: stri
     );
   }
 
-  const customerLabel = data.customer
-    ? `${data.customer.firstName ?? ''} ${data.customer.lastName ?? ''}`.trim()
-    : 'Customer';
+  const customerLabel = data.customerName ?? 'Customer';
 
   return (
     <main className="mx-auto max-w-2xl p-4 pb-16 text-slate-100">
@@ -151,10 +149,8 @@ export default function CustomerApprovalPage({ params }: { params: { token: stri
         <p className="text-xs uppercase tracking-wide text-cyan-400">WISE² HVAC — customer approval</p>
         <h1 className="mt-1 text-2xl font-bold">Quote #{data.quoteNumber}</h1>
         <p className="text-sm text-slate-400">{customerLabel}</p>
-        {data.location ? (
-          <p className="text-sm text-slate-500">
-            {[data.location.address1, data.location.city, data.location.state].filter(Boolean).join(', ')}
-          </p>
+        {data.serviceAddressSummary ? (
+          <p className="text-sm text-slate-500">{data.serviceAddressSummary}</p>
         ) : null}
       </header>
 

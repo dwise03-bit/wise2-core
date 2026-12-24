@@ -15,6 +15,7 @@ import { MEASUREMENT_CATALOG } from '@/lib/measurements';
 import { buildTestComparison } from '@/lib/service-notes';
 import type { CustomerChatMessage, ServiceVisitRecord } from '@/lib/field-tech-local';
 import { getServiceHistoryStats } from '@/lib/field-tech-local';
+import { QuoteApprovalPane } from './QuoteApprovalPane';
 
 const COMPARE_KEYS = ['suction_pressure', 'liquid_pressure', 'superheat', 'subcooling', 'delta_t', 'tesp', 'amperage'];
 
@@ -86,13 +87,20 @@ export function CloseoutPane({
       <FieldHeader title="MORE" subtitle="REPAIR / REPORT" badgeLabel="RECORD" badgeValue={selected ? 'OPEN' : '—'} />
       <div className="imp-scroll">
         <div className="imp-scroll-inner">
-          <div className="imp-subnav" data-cols="4">
+          <div className="imp-subnav" data-cols="5">
             <button type="button" data-active={view === 'job-closeout'} onClick={() => onView('job-closeout')}>CRM</button>
+            <button type="button" data-active={view === 'quote'} onClick={() => onView('quote')}>QUOTE</button>
             <button type="button" data-active={view === 'repair'} onClick={() => onView('repair')}>REPAIR</button>
             <button type="button" data-active={view === 'notes'} onClick={() => onView('notes')}>NOTES</button>
             <button type="button" data-active={view === 'report'} onClick={() => onView('report')}>REPORT</button>
           </div>
           {(error || message) ? <div className="imp-alert" data-tone={error ? undefined : 'ok'}>{error || message}</div> : null}
+
+          {view === 'quote' ? (
+            <section className="imp-panel">
+              <QuoteApprovalPane jobId={selected?.id ?? ''} />
+            </section>
+          ) : null}
 
           {view === 'repair' ? (
             <RepairPanel

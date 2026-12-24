@@ -4,6 +4,7 @@ import { TenantRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTenant } from '../../common/prisma/tenant-isolation';
 import { HvacAccessService } from './hvac-access.service';
+import { publicReportJobSlice } from '../public-payload.util';
 import { SaveHvacReportDto, ShareReportDto } from '../dto/reports.dto';
 
 @Injectable()
@@ -109,11 +110,22 @@ export class HvacReportsService {
       },
     });
     if (!report) throw new BadRequestException('Invalid or expired report link');
+    const snap = report.snapshotJson as Record<string, unknown> | null;
     return {
       customerSummary: report.customerSummary,
       recommendations: report.recommendations,
-      snapshotJson: report.snapshotJson,
-      job: report.job,
+      snapshot: snap,
+      job: publicReportJobSlice(report.job),
+      company: snap && typeof snap === 'object' && 'company' in snap ? snap.company : undefined,
+      readings: snap && Array.isArray((snap as { readings?: unknown }).readings)
+        ? (snap as { readings: unknown[] }).readings
+        : undefined,
+      checks: snap && Array.isArray((snap as { checks?: unknown }).checks)
+        ? (snap as { checks: unknown[] }).checks
+        : undefined,
+      invoice: snap && typeof snap === 'object' && 'invoice' in snap ? (snap as { invoice: unknown }).invoice : undefined,
+      guidanceNote:
+        'Guidance only. Follow the equipment data plate and manufacturer instructions. The technician makes the final call.',
       finalizedAt: report.finalizedAt,
     };
   }

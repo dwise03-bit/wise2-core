@@ -43,6 +43,10 @@ import { HvacQuotesService } from './services/hvac-quotes.service';
 import { HvacReadingsService } from './services/hvac-readings.service';
 import { HvacReportsService } from './services/hvac-reports.service';
 import { HvacSettingsService } from './services/hvac-settings.service';
+import { HvacDashboardService } from './services/hvac-dashboard.service';
+import { HvacLeadsService } from './services/hvac-leads.service';
+import { HvacAccessService } from './services/hvac-access.service';
+import { ConvertLeadDto } from './dto/leads.dto';
 
 @ApiTags('HVAC Suite')
 @ApiBearerAuth()
@@ -61,7 +65,39 @@ export class HvacSuiteController {
     private readonly payments: HvacPaymentsService,
     private readonly reports: HvacReportsService,
     private readonly priceItems: HvacPriceItemsService,
+    private readonly dashboard: HvacDashboardService,
+    private readonly leads: HvacLeadsService,
+    private readonly access: HvacAccessService,
   ) {}
+
+  @Get('dashboard')
+  getDashboard(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+  ) {
+    this.access.assertOffice(role);
+    return this.dashboard.getStats(tenantId);
+  }
+
+  @Get('leads')
+  listLeads(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @Query('search') search?: string,
+  ) {
+    return this.leads.list(tenantId, role, search);
+  }
+
+  @Post('leads/:id/convert')
+  convertLead(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('id') id: string,
+    @Body() body: ConvertLeadDto,
+  ) {
+    return this.leads.convert(tenantId, role, userId, id, body);
+  }
 
   @Get('settings')
   getSettings(@HvacTenantId() tenantId: string) {
