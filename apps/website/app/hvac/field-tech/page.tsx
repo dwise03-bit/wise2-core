@@ -32,7 +32,7 @@ export default function HvacFieldTechGatewayPage() {
               </p>
             </>
           )}
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 md:flex-row md:flex-wrap">
             <Link
               href="/hvac/overview"
               className="inline-flex min-h-12 items-center justify-center border border-[#8EDBFF]/60 bg-[#8EDBFF]/10 px-5 py-3 text-sm font-bold uppercase tracking-[0.12em]"
