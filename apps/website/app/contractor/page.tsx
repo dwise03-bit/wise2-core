@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import {
   Magnet,
   Bot,
@@ -141,8 +142,12 @@ const ACTIVITY = [
   'AI Follow-Up sent to Martinez Residence · 7h ago',
 ];
 
-const TRADE_PACKS = [
-  { icon: Wind, label: 'HVAC Pack' },
+const TRADE_PACKS: {
+  icon: typeof Wind;
+  label: string;
+  href?: string;
+}[] = [
+  { icon: Wind, label: 'HVAC Pack', href: '/hvac/' },
   { icon: Building2, label: 'Roofing Pack' },
   { icon: Droplets, label: 'Pressure Washing Pack' },
   { icon: Car, label: 'Detailing Pack' },
@@ -199,6 +204,25 @@ export default function ContractorOsPage() {
 
   return (
     <div className="bg-[#050505] text-white">
+      <div className="mx-auto max-w-[1600px] px-4 pt-6 sm:px-6 lg:px-8">
+        <p className="text-xs leading-relaxed text-[#8D98A5]">
+          <Link
+            href="/hvac/overview"
+            className="inline-flex min-h-11 items-center gap-2 font-semibold uppercase tracking-[0.14em] text-[#8EDBFF] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EDBFF]"
+          >
+            ← WISE² HVAC platform
+          </Link>
+          <span className="mx-2 text-white/25" aria-hidden="true">
+            |
+          </span>
+          <Link
+            href="/hvac/"
+            className="font-semibold uppercase tracking-[0.14em] text-[#C9CED6] underline-offset-4 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EDBFF]"
+          >
+            Open WiseSpec 3D
+          </Link>
+        </p>
+      </div>
       {/* ================= HERO: SIDEBAR + MAIN ================= */}
       <section className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
@@ -600,17 +624,28 @@ export default function ContractorOsPage() {
             Trade Packs — Purpose Built For Your Trade
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {TRADE_PACKS.map(({ icon: Icon, label }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-center transition-colors duration-200 hover:border-[#F2B632]/40 motion-reduce:transition-none"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2B632]/10 text-[#F2B632]">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="text-xs font-semibold text-white">{label}</span>
-              </div>
-            ))}
+            {TRADE_PACKS.map(({ icon: Icon, label, href }) => {
+              const card = (
+                <>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F2B632]/10 text-[#F2B632]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs font-semibold text-white">{label}</span>
+                </>
+              );
+              const className =
+                'flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-center transition-colors duration-200 hover:border-[#F2B632]/40 motion-reduce:transition-none';
+
+              return href ? (
+                <Link key={label} href={href} className={className}>
+                  {card}
+                </Link>
+              ) : (
+                <div key={label} className={className}>
+                  {card}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
