@@ -55,6 +55,7 @@ import { OTAUpdatesModule } from './mobile/ota-updates.module';
 import { VoiceModule } from './voice/voice.module';
 import { ClipperModule } from './v1/clipper/clipper.module';
 import { ResearchModule } from './v1/research/research.module';
+import { MobileCommandModule } from './v1/mobile-command/mobile-command.module';
 
 @Module({
   imports: [
@@ -172,6 +173,7 @@ import { ResearchModule } from './v1/research/research.module';
     VoiceModule,
     ClipperModule,
     ResearchModule,
+    MobileCommandModule,
     // AuditsModule, // DEFERRED
     // ReaperModule, // DISABLED: Prisma model name mismatches (lowercase vs CamelCase)
   ],

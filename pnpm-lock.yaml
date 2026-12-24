@@ -1415,6 +1415,9 @@ importers:
       '@wise2/hvac-refrigerant':
         specifier: workspace:*
         version: link:../hvac-refrigerant
+      '@wise2/ops-protocol':
+        specifier: workspace:*
+        version: link:../ops-protocol
       agora-access-token:
         specifier: ^2.0.0
         version: 2.0.4

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import type { MobileCommandService } from '../mobile-command/mobile-command.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { HermesService } from '../../hermes/hermes.service';
 import { ProspectsService } from '../prospects/prospects.service';
@@ -39,6 +40,7 @@ export class BusinessOsService {
     @Optional() private readonly hermes?: HermesService,
     @Optional() private readonly leadClaimStore?: BusinessOsLeadClaimStore,
     @Optional() private readonly controlBridge?: BusinessOsControlBridgeClient,
+    @Optional() private readonly mobileCommands?: MobileCommandService,
   ) {}
 
   // ─── Dashboard ──────────────────────────────────────────────────────────────
@@ -61,7 +63,10 @@ export class BusinessOsService {
 
   // ─── Commands ───────────────────────────────────────────────────────────────
 
-  submitCommand(text: string): BusinessOperationDto<CommandResultDto> {
+  async submitCommand(
+    text: string,
+    user?: { id: string; email?: string; role?: string },
+  ): Promise<BusinessOperationDto<CommandResultDto>> {
     const normalized = text.trim().toLowerCase();
     if (!normalized) {
       throw new BadRequestException('Command text is required');
@@ -70,6 +75,14 @@ export class BusinessOsService {
     for (const blocked of BLOCKED_COMMAND_CAPABILITIES) {
       if (normalized.includes(blocked)) {
         throw new BadRequestException(`Blocked capability: ${blocked}`);
+      }
+    }
+
+    if (this.mobileCommands && user) {
+      try {
+        return await this.mobileCommands.submitBusinessOsText(user, text);
+      } catch {
+        // fall through to legacy intent routing
       }
     }
 

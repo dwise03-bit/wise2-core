@@ -10,10 +10,12 @@ import { BusinessOsController } from './business-os.controller';
 import { BusinessOsLeadClaimStore } from './business-os-lead-claim.store';
 import { BusinessOsMobileService } from './business-os.mobile.service';
 import { BusinessOsService } from './business-os.service';
+import { MobileCommandModule } from '../mobile-command/mobile-command.module';
 
 @Module({
   imports: [
     AuthModule,
+    MobileCommandModule,
     PrismaModule,
     ProspectsModule,
     CustomersModule,
