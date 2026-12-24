@@ -1,4 +1,9 @@
-import { saturationTempF, subcoolingF, superheatF } from './refrigerant-pt.ts';
+import {
+  bubbleSaturationTempF,
+  saturationTempF,
+  subcoolingF,
+  superheatF,
+} from './refrigerant-pt.ts';
 
 export type MeasurementSource = 'live_tool' | 'manual' | 'calculated' | 'imported';
 export type MeasurementStatus = 'valid' | 'stale' | 'unavailable' | 'unstable' | 'disconnected';
@@ -170,7 +175,7 @@ export function deriveMeasurements(
     || null;
 
   next.suction_sat = calculated('suction_sat', saturationTempF(refrigerant, suctionP), stamp);
-  next.liquid_sat = calculated('liquid_sat', saturationTempF(refrigerant, liquidP), stamp);
+  next.liquid_sat = calculated('liquid_sat', bubbleSaturationTempF(refrigerant, liquidP), stamp);
   next.superheat = calculated('superheat', superheatF(refrigerant, suctionP, suctionT), stamp);
   next.subcooling = calculated('subcooling', subcoolingF(refrigerant, liquidP, liquidT), stamp);
   next.delta_t = calculated(

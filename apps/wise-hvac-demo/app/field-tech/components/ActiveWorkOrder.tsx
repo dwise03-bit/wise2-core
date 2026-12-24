@@ -5,6 +5,7 @@ import { Camera, Mic, Navigation, Phone, QrCode, ScanLine } from 'lucide-react';
 import { FieldHeader, Unknown } from './FieldChrome';
 import { JOB_STATUS_LABELS, JOB_STATUSES, type FieldJob, type JobStatus } from '@/lib/field-data';
 import type { AttachmentRecord } from '@/lib/field-session';
+import { REFRIGERANT_CHOICES } from '@/lib/refrigerant-pt';
 
 function unknown(value?: string | number | null) {
   if (value === 0) return '0';
@@ -158,12 +159,18 @@ export function ActiveWorkOrder({
                     <span>{label}</span>
                     <input
                       className="wise-input"
+                      list={key === 'refrigerant' ? 'wise2-refrigerant-choices' : undefined}
                       value={merged[key]}
                       placeholder="Unknown"
                       onChange={(event) => onEquipmentField(key, event.target.value)}
                     />
                   </label>
                 ))}
+                <datalist id="wise2-refrigerant-choices">
+                  {REFRIGERANT_CHOICES.map((choice) => (
+                    <option key={choice} value={choice} />
+                  ))}
+                </datalist>
                 <div className="imp-kv"><span>Install date</span><Unknown value={merged.installedAt ? new Date(merged.installedAt).toLocaleDateString() : ''} /></div>
                 <div className="imp-kv"><span>Warranty</span><Unknown value={equipment?.warranty} /></div>
               </section>

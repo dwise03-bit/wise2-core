@@ -1153,6 +1153,9 @@ importers:
       '@wise2/hvac-platform':
         specifier: workspace:*
         version: link:../../packages/hvac-platform
+      '@wise2/hvac-refrigerant':
+        specifier: workspace:*
+        version: link:../../packages/hvac-refrigerant
       lucide-react:
         specifier: ^0.408.0
         version: 0.408.0(react@18.2.0)
@@ -1656,6 +1659,15 @@ importers:
       '@types/react':
         specifier: 18.3.31
         version: 18.3.31
+      typescript:
+        specifier: ^5.3.0
+        version: 5.9.3
+      vitest:
+        specifier: ^0.34.0
+        version: 0.34.6
+
+  packages/hvac-refrigerant:
+    devDependencies:
       typescript:
         specifier: ^5.3.0
         version: 5.9.3
