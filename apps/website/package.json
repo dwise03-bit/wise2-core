@@ -5,6 +5,7 @@
   "private": true,
   "packageManager": "pnpm@8.15.9",
   "scripts": {
+    "predev": "pnpm --filter @wise2/hvac-platform build",
     "dev": "next dev -p 3001",
     "build": "SKIP_ENV_VALIDATION=true next build",
     "start": "next start -p 3001",

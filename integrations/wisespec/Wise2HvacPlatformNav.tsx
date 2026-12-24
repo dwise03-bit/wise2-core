@@ -211,6 +211,7 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
     <header
       style={wrap}
       aria-label="WISE² HVAC platform"
+      data-hvac-platform-nav
       onKeyDown={(event) => {
         if (event.key === 'Escape' && mobileOpen) {
           event.preventDefault();
@@ -228,9 +229,9 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
           [data-hvac-nav-desktop] { display: none !important; }
         }
         [data-hvac-nav-scroll]::-webkit-scrollbar { height: 6px; }
-        header[aria-label="WISE² HVAC platform"] a:focus-visible,
-        header[aria-label="WISE² HVAC platform"] button:focus-visible,
-        header[aria-label="WISE² HVAC platform"] span[tabindex="0"]:focus-visible {
+        [data-hvac-platform-nav] a:focus-visible,
+        [data-hvac-platform-nav] button:focus-visible,
+        [data-hvac-platform-nav] span[tabindex]:focus-visible {
           outline: 2px solid #00d9ff !important;
           outline-offset: 2px;
         }
@@ -247,6 +248,12 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
             aria-expanded={mobileOpen}
             aria-controls="wisespec-hvac-platform-nav-mobile"
             onClick={() => setMobileOpen((open) => !open)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && mobileOpen) {
+                event.preventDefault();
+                setMobileOpen(false);
+              }
+            }}
             style={{ ...menuToggle, marginLeft: 'auto' }}
           >
             Menu
