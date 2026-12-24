@@ -90,7 +90,7 @@ test('fictional job from new lead through office, field tech, and customer scree
   browser,
 }) => {
   const complaint = 'No cooling, warm air from vents';
-  const customerLastName = `Mercer-${String(stamp).slice(-6)}`;
+  const streetAddress = `${1420 + (stamp % 80)} Palm Harbor Way`;
 
   await demoLogin(page, 'owner', '/office/leads');
   await expect(page.getByRole('heading', { name: 'Leads' })).toBeVisible();
@@ -100,7 +100,7 @@ test('fictional job from new lead through office, field tech, and customer scree
   const leadSource = `Playwright office ${stamp}`;
   await page.getByLabel('Source').fill(leadSource);
   await page.getByLabel('First name').fill('Jordan');
-  await page.getByLabel('Last name').fill(customerLastName);
+  await page.getByLabel('Last name').fill('Mercer');
   await page.getByLabel('Phone').fill(`555-${String(stamp).slice(-4)}`);
   await page.getByLabel('Summary').fill(complaint);
   await page.getByRole('button', { name: 'Create lead' }).click();
@@ -110,7 +110,7 @@ test('fictional job from new lead through office, field tech, and customer scree
   await leadCard.getByLabel('Phone (required if missing on lead)').fill(`555-${String(stamp).slice(-4)}`);
   await leadCard.getByLabel('Assigned technician').selectOption({ label: 'DEMO Technician' });
   await leadCard.getByLabel('Complaint').fill(complaint);
-  await leadCard.getByLabel('Street').fill('1420 Palm Harbor Way');
+  await leadCard.getByLabel('Street').fill(streetAddress);
   await leadCard.getByLabel('City').fill('Sarasota');
   await leadCard.getByLabel('State').fill('FL');
   await leadCard.getByLabel('ZIP').fill('34236');
@@ -180,9 +180,9 @@ test('fictional job from new lead through office, field tech, and customer scree
   const techContext = await browser.newContext();
   const techPage = await techContext.newPage();
   await demoLogin(techPage, 'tech', '/field-tech');
-  const techJobBtn = techPage
-    .locator('button.imp-job-btn', { hasText: customerLastName })
-    .first();
+  const techJobBtn = techPage.locator('button.imp-job-btn', { hasText: 'Jordan Mercer' }).filter({
+    hasText: complaint,
+  });
   await expect(techJobBtn).toBeVisible({ timeout: 30_000 });
   await techJobBtn.click();
   await shot(techPage, 'fieldtech-job', { width: 390, height: 844 });
