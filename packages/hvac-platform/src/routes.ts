@@ -83,7 +83,7 @@ export function buildHvacPlatformNav(
         ? {}
         : {
             unavailableReason:
-              'Web preview is not hosted on this URL yet. Open Platform overview for status, or install the Android app from Downloads.',
+              'The web app is not online yet. Open Platform overview for details, or install the Android app from Downloads.',
           }),
     },
     {
