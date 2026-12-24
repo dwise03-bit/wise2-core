@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { suiteJson } from '@/lib/suite-api';
+import { canvasHasInk, typedSignatureDataUrl } from '@/lib/signature-capture';
 import { FieldHeader } from './FieldChrome';
 
 type QuoteOption = {
@@ -45,28 +46,34 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
   const [message, setMessage] = useState('');
   const [optionId, setOptionId] = useState('');
   const [signerName, setSignerName] = useState('');
+  const [signatureMode, setSignatureMode] = useState<'draw' | 'typed'>('draw');
+  const [lastApproval, setLastApproval] = useState<{
+    signerName: string;
+    signedAt: string;
+    optionName: string;
+  } | null>(null);
 
   const load = useCallback(async () => {
     if (!jobId) return;
     setLoading(true);
     setError('');
     try {
-      const job = await suiteJson<JobDetail>(`hvac-suite/jobs/${encodeURIComponent(jobId)}`);
+      const job = await suiteJson<JobDetail>(`jobs/${encodeURIComponent(jobId)}`);
       let active = job.quotes?.[0] ?? null;
       if (!active) {
-        active = await suiteJson<HvacQuote>('hvac-suite/quotes', {
+        active = await suiteJson<HvacQuote>('quotes', {
           method: 'POST',
           body: { jobId },
         });
-        await suiteJson(`hvac-suite/quotes/${active.id}/options`, {
+        await suiteJson(`quotes/${active.id}/options`, {
           method: 'POST',
           body: { position: 1, name: 'Recommended repair', lines: [tinyDefaultLine] },
         });
-        const refreshed = await suiteJson<JobDetail>(`hvac-suite/jobs/${encodeURIComponent(jobId)}`);
+        const refreshed = await suiteJson<JobDetail>(`jobs/${encodeURIComponent(jobId)}`);
         active = refreshed.quotes?.[0] ?? active;
       }
       setQuote(active);
-      setOptionId(active.options?.[0]?.id ?? '');
+      setOptionId('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load quote.');
     } finally {
@@ -83,7 +90,7 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
     setBusy(true);
     setError('');
     try {
-      await suiteJson(`hvac-suite/quotes/${quote.id}/present`, { method: 'POST', body: {} });
+      await suiteJson(`quotes/${quote.id}/present`, { method: 'POST', body: {} });
       setMessage('Quote presented to customer.');
       await load();
     } catch (e) {
@@ -127,19 +134,34 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
     }
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dataUrl = canvas.toDataURL('image/png');
-    const signaturePng = dataUrl.replace(/^data:image\/png;base64,/, '');
+    const signaturePng =
+      signatureMode === 'typed'
+        ? typedSignatureDataUrl(signerName.trim())
+        : canvas.toDataURL('image/png');
+    if (signatureMode === 'draw' && !canvasHasInk(canvas)) {
+      setError('Customer must sign on the canvas.');
+      return;
+    }
+    const chosen = quote.options.find((o) => o.id === optionId);
     setBusy(true);
     setError('');
     try {
-      await suiteJson(`hvac-suite/quotes/${quote.id}/approve`, {
-        method: 'POST',
-        body: {
-          optionId,
-          decision: 'APPROVED',
-          signerName: signerName.trim(),
-          signaturePng,
+      const result = await suiteJson<{ signerName: string; signedAt: string }>(
+        `quotes/${quote.id}/approve`,
+        {
+          method: 'POST',
+          body: {
+            optionId,
+            decision: 'APPROVED',
+            signerName: signerName.trim(),
+            signaturePng,
+          },
         },
+      );
+      setLastApproval({
+        signerName: result.signerName,
+        signedAt: result.signedAt,
+        optionName: chosen?.name ?? 'Selected option',
       });
       setMessage('Customer approval recorded.');
       await load();
@@ -209,26 +231,54 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
                 onChange={(e) => setSignerName(e.target.value)}
               />
             </label>
-            <canvas
-              ref={canvasRef}
-              width={320}
-              height={120}
-              className="w-full touch-none rounded border border-slate-600 bg-white"
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                const p = canvasPoint(e);
-                startDraw(p.x, p.y);
-              }}
-              onPointerMove={(e) => {
-                const p = canvasPoint(e);
-                moveDraw(p.x, p.y);
-              }}
-              onPointerUp={() => {
-                drawing.current = false;
-              }}
-            />
-            <p className="text-xs text-slate-500">Sign above to approve the selected option.</p>
+            <div className="flex gap-3 text-xs">
+              <button
+                type="button"
+                className={signatureMode === 'draw' ? 'text-cyan-300' : 'text-slate-500'}
+                onClick={() => setSignatureMode('draw')}
+              >
+                Draw signature
+              </button>
+              <button
+                type="button"
+                className={signatureMode === 'typed' ? 'text-cyan-300' : 'text-slate-500'}
+                onClick={() => setSignatureMode('typed')}
+              >
+                Type name
+              </button>
+            </div>
+            {signatureMode === 'draw' ? (
+              <>
+                <canvas
+                  ref={canvasRef}
+                  width={320}
+                  height={120}
+                  className="w-full touch-none rounded border border-slate-600 bg-white"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    const p = canvasPoint(e);
+                    startDraw(p.x, p.y);
+                  }}
+                  onPointerMove={(e) => {
+                    const p = canvasPoint(e);
+                    moveDraw(p.x, p.y);
+                  }}
+                  onPointerUp={() => {
+                    drawing.current = false;
+                  }}
+                />
+                <p className="text-xs text-slate-500">Sign above to approve the selected option.</p>
+              </>
+            ) : (
+              <p className="text-xs text-slate-500">The printed name will be stored as the signature.</p>
+            )}
           </div>
+          {lastApproval ? (
+            <p className="text-xs text-emerald-300">
+              Signed by {lastApproval.signerName} on{' '}
+              {new Date(lastApproval.signedAt).toLocaleString()} for {lastApproval.optionName}.
+            </p>
+          ) : null}
           <button
             type="button"
             className="imp-primary-btn w-full"

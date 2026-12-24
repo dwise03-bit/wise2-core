@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import { TenantRole } from '@prisma/client';
+import { HvacQuoteStatus, TenantRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTenant } from '../../common/prisma/tenant-isolation';
 import { HvacAccessService } from './hvac-access.service';
@@ -30,7 +30,7 @@ export class HvacReportsService {
     });
 
     const quote = await this.prisma.hvacQuote.findFirst({
-      where: withTenant(tenantId, { jobId, status: 'APPROVED' }),
+      where: withTenant(tenantId, { jobId, status: HvacQuoteStatus.APPROVED }),
       include: {
         options: { where: { selected: true } },
         approval: true,
@@ -54,7 +54,7 @@ export class HvacReportsService {
       approvedWork: selected
         ? { optionName: selected.name, totalCents: selected.totalCents }
         : quote?.approval
-          ? { optionName: 'Approved option', totalCents: selected?.totalCents }
+          ? { optionName: 'Approved option', totalCents: undefined }
           : null,
       invoice: invoice
         ? {

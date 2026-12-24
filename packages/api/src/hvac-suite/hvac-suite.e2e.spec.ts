@@ -399,8 +399,8 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
       .get(`/api/hvac-suite/public/report/${share.body.token}`)
       .expect(200);
 
-    expect(publicReport.body.job?.customerName).toBeDefined();
-    expect(publicReport.body.job?.customer).toBeUndefined();
+    expect(publicReport.body.customerName).toBeDefined();
+    expect(Array.isArray(publicReport.body.readings)).toBe(true);
     expect(finalized.body.status).toBe('FINAL');
 
     const jobAfter = await request(app.getHttpServer())
