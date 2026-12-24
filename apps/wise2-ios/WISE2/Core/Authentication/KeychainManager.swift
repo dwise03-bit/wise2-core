@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 class KeychainManager {
-  private let service = "com.wise2.app"
+  private let service = "com.wise2.commandcenter.ios"
   private let accessAccount = "authToken"
   private let refreshAccount = "refreshToken"
 

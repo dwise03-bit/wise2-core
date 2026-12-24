@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var viewModel = WatchViewModel()
+    @EnvironmentObject private var viewModel: WatchViewModel
     @State private var currentTime = Date()
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 

@@ -69,6 +69,27 @@ struct SystemsScreen: View {
         } else {
           ScrollView {
             VStack(spacing: 16) {
+              NavigationLink {
+                MobileControlScreen()
+              } label: {
+                HStack {
+                  VStack(alignment: .leading, spacing: 4) {
+                    Text("WISE² Mobile Gateway")
+                      .font(.headline)
+                      .foregroundColor(.wise2TextPrimary)
+                    Text("Status, voice, Discord, approvals")
+                      .font(.caption)
+                      .foregroundColor(.wise2TextSecondary)
+                  }
+                  Spacer()
+                  Image(systemName: "chevron.right")
+                    .foregroundColor(.wise2Primary)
+                }
+                .padding(12)
+                .background(Color.wise2Surface)
+                .cornerRadius(8)
+              }
+
               // System Metrics Grid
               if let metrics = viewModel.metrics {
                 VStack(spacing: 12) {

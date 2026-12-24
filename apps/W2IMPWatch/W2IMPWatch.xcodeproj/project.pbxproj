@@ -11,6 +11,12 @@
 		D2A1B2C22C9E1F3A00B8C9D1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A1B2B92C9E1F3A00B8C9D1 /* ContentView.swift */; };
 		D2A1B2C32C9E1F3A00B8C9D1 /* WatchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A1B2BA2C9E1F3A00B8C9D1 /* WatchState.swift */; };
 		D2A1B2C42C9E1F3A00B8C9D1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D2A1B2BB2C9E1F3A00B8C9D1 /* Assets.xcassets */; };
+		28C296E5971F40C890C5830D /* WatchGatewayClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB01B88F33C44758F8C6122 /* WatchGatewayClient.swift */; };
+		30A6187A94E248A999F62B2B /* WatchMobileModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7330B132946A4E83840420DE /* WatchMobileModels.swift */; };
+		F5645737A1544BC5BF95199A /* WatchCommandStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB590F7190D54F3DA3F2277A /* WatchCommandStore.swift */; };
+		637B4CA369C84F9D9E7EF842 /* WatchConnectivitySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CAA15B2DF244F209C3E98C0 /* WatchConnectivitySync.swift */; };
+		AA5B1F8051ED4DE6BBED4A20 /* WatchControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB8B1FD20E0D467798CE0505 /* WatchControlView.swift */; };
+		89BB421A30C940019C76B054 /* WatchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC4391149454DD7B44EABE1 /* WatchRootView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,6 +25,12 @@
 		D2A1B2B92C9E1F3A00B8C9D1 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D2A1B2BA2C9E1F3A00B8C9D1 /* WatchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchState.swift; sourceTree = "<group>"; };
 		D2A1B2BB2C9E1F3A00B8C9D1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2BB01B88F33C44758F8C6122 /* WatchGatewayClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchGatewayClient.swift; sourceTree = "<group>"; };
+		7330B132946A4E83840420DE /* WatchMobileModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMobileModels.swift; sourceTree = "<group>"; };
+		CB590F7190D54F3DA3F2277A /* WatchCommandStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCommandStore.swift; sourceTree = "<group>"; };
+		2CAA15B2DF244F209C3E98C0 /* WatchConnectivitySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivitySync.swift; sourceTree = "<group>"; };
+		FB8B1FD20E0D467798CE0505 /* WatchControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchControlView.swift; sourceTree = "<group>"; };
+		7EC4391149454DD7B44EABE1 /* WatchRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRootView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,7 +56,13 @@
 			isa = PBXGroup;
 			children = (
 				D2A1B2A42C9E1F3900B8C9D1 /* W2IMPWatch.app */,
-			);
+			
+				2BB01B88F33C44758F8C6122 /* WatchGatewayClient.swift */,
+				7330B132946A4E83840420DE /* WatchMobileModels.swift */,
+				CB590F7190D54F3DA3F2277A /* WatchCommandStore.swift */,
+				2CAA15B2DF244F209C3E98C0 /* WatchConnectivitySync.swift */,
+				FB8B1FD20E0D467798CE0505 /* WatchControlView.swift */,
+				7EC4391149454DD7B44EABE1 /* WatchRootView.swift */,);
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -122,6 +140,12 @@
 			files = (
 				D2A1B2C12C9E1F3A00B8C9D1 /* W2IMPWatchApp.swift in Sources */,
 				D2A1B2C22C9E1F3A00B8C9D1 /* ContentView.swift in Sources */,
+				28C296E5971F40C890C5830D /* WatchGatewayClient.swift in Sources */,
+				30A6187A94E248A999F62B2B /* WatchMobileModels.swift in Sources */,
+				F5645737A1544BC5BF95199A /* WatchCommandStore.swift in Sources */,
+				637B4CA369C84F9D9E7EF842 /* WatchConnectivitySync.swift in Sources */,
+				AA5B1F8051ED4DE6BBED4A20 /* WatchControlView.swift in Sources */,
+				89BB421A30C940019C76B054 /* WatchRootView.swift in Sources */,
 				D2A1B2C32C9E1F3A00B8C9D1 /* WatchState.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

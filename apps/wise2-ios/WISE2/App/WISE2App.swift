@@ -14,6 +14,7 @@ struct WISE2App: App {
 
   init() {
     print("🚀 WISE² Command Center launching...")
+    _ = PhoneWatchConnectivityBridge.shared
   }
 
   var body: some Scene {
@@ -28,6 +29,7 @@ struct WISE2App: App {
             .environmentObject(appState)
             .onAppear {
               print("✅ User authenticated, showing main interface")
+              PhoneWatchConnectivityBridge.shared.publishAuthToWatch()
             }
         } else {
           AuthGate()
