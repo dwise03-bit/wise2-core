@@ -98,7 +98,7 @@ export function CloseoutPane({
 
           {view === 'quote' ? (
             <section className="imp-panel">
-              <QuoteApprovalPane jobId={selected?.id ?? ''} />
+              <QuoteApprovalPane jobId={selected?.id ?? ''} jobNumber={selected?.jobNumber} />
             </section>
           ) : null}
 
@@ -260,12 +260,14 @@ function RepairPanel({
         </select>
         <input className="wise-input" value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Repair performed" />
         <textarea className="wise-input" value={repairNotes} onChange={(event) => setRepairNotes(event.target.value)} placeholder="Technician notes" />
-        <button type="button" className="imp-ghost-btn" onClick={onCaptureTestIn}>
-          CAPTURE BEFORE REPAIR
-        </button>
-        <button type="button" className="imp-ghost-btn" onClick={onCaptureTestOut}>
-          CAPTURE AFTER REPAIR
-        </button>
+        <div className="imp-capture-stack">
+          <button type="button" className="imp-ghost-btn" onClick={onCaptureTestIn}>
+            Capture before repair (simulated kit)
+          </button>
+          <button type="button" className="imp-ghost-btn" onClick={onCaptureTestOut}>
+            Capture after repair (simulated kit)
+          </button>
+        </div>
         <button type="button" className="imp-primary" onClick={() => onRepair(kind, summary, repairNotes)}>SAVE REPAIR</button>
       </section>
       <section className="imp-panel">

@@ -6,6 +6,8 @@ import { suiteJson } from '@/lib/suite-api';
 import { webBasePath } from '@/lib/hvac-public';
 import { formatMoney, orDash, personName } from '@/lib/office-format';
 import { nextJobStatuses } from '@/lib/job-transitions';
+import { officeInvoiceStatusLabel, officeJobStatusLabel } from '@/lib/office-job-status-labels';
+import { afterRepairReadingsNeedOfficeConfirm } from '@/lib/readings-finalize';
 import { HvacReadingSetTable } from '@/components/hvac/HvacReadingSetTable';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PaymentForm } from './PaymentForm';
@@ -83,6 +85,7 @@ export function JobDetailTabs({
   const [assignedUserId, setAssignedUserId] = useState(
     (job.assignedUserId as string | null | undefined) ?? '',
   );
+  const [companyTimeZone, setCompanyTimeZone] = useState('America/New_York');
 
   const status = String(job.status ?? '');
   const transitions = useMemo(() => nextJobStatuses(status), [status]);
@@ -99,6 +102,9 @@ export function JobDetailTabs({
     suiteJson<TeamMember[]>('team/members')
       .then(setTeam)
       .catch(() => setTeam([]));
+    suiteJson<{ companyTimeZone?: string }>('dashboard')
+      .then((row) => setCompanyTimeZone(row.companyTimeZone ?? 'America/New_York'))
+      .catch(() => setCompanyTimeZone('America/New_York'));
   }, []);
 
   async function patchJob(body: Record<string, unknown>) {
@@ -168,6 +174,12 @@ export function JobDetailTabs({
   }
 
   async function saveReport(finalize: boolean) {
+    if (finalize && afterRepairReadingsNeedOfficeConfirm(readings)) {
+      const ok = window.confirm(
+        'After-repair readings still show out-of-range checks. Finalize anyway? The customer report will note that readings need rechecking.',
+      );
+      if (!ok) return;
+    }
     const summary =
       (document.getElementById('report-summary') as HTMLTextAreaElement | null)?.value ?? '';
     const recs =
@@ -223,7 +235,8 @@ export function JobDetailTabs({
             <span className="text-slate-500">Customer:</span> {personName(customer ?? {})}
           </p>
           <p>
-            <span className="text-slate-500">Status:</span> {orDash(status)}
+            <span className="text-slate-500">Status:</span>{' '}
+            {status ? officeJobStatusLabel(status) : orDash(status)}
           </p>
           <p>
             <span className="text-slate-500">Complaint:</span> {orDash(job.complaint as string)}
@@ -270,7 +283,7 @@ export function JobDetailTabs({
                 onClick={() => void patchJob({ status: next })}
                 className="rounded-full bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-100 ring-1 ring-cyan-400/30 disabled:opacity-60"
               >
-                → {next}
+                → {officeJobStatusLabel(next)}
               </button>
             ))}
           </div>
@@ -323,19 +336,48 @@ export function JobDetailTabs({
                 <span className="text-slate-500">Number:</span> {invoiceData.invoiceNumber ?? '—'}
               </p>
               <p>
-                <span className="text-slate-500">Status:</span> {invoiceData.status ?? '—'}
+                <span className="text-slate-500">Status:</span>{' '}
+                {invoiceData.status ? officeInvoiceStatusLabel(invoiceData.status) : '—'}
               </p>
+              {invoiceData.status === 'DRAFT' ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={async () => {
+                    setPending(true);
+                    setError(null);
+                    try {
+                      await suiteJson(`invoices/${invoiceData.id}/send`, { method: 'POST', body: {} });
+                      router.refresh();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Could not mark invoice sent');
+                    } finally {
+                      setPending(false);
+                    }
+                  }}
+                  className="rounded-full bg-cyan-500/20 px-4 py-2 text-xs font-semibold text-cyan-100 ring-1 ring-cyan-400/40 disabled:opacity-60"
+                >
+                  Mark as sent
+                </button>
+              ) : null}
               <p>
                 <span className="text-slate-500">Total:</span> {formatMoney(invoiceData.totalCents)}
               </p>
               <p>
                 <span className="text-slate-500">Paid:</span> {formatMoney(invoiceData.paidCents)}
               </p>
+              {invoiceData.status === 'DRAFT' ? (
+                <p className="text-xs text-amber-200/90">
+                  Mark the invoice as sent before recording payment.
+                </p>
+              ) : null}
               <PaymentForm
                 invoiceId={invoiceData.id}
+                invoiceNumber={invoiceData.invoiceNumber}
+                companyTimeZone={companyTimeZone}
                 totalCents={invoiceData.totalCents}
                 paidCents={invoiceData.paidCents}
-                disabled={pending}
+                disabled={pending || invoiceData.status === 'DRAFT'}
                 onSubmit={async (body) => {
                   setPending(true);
                   setError(null);

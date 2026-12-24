@@ -5,6 +5,7 @@ export type ReadingSetRow = {
   kind?: string;
   mode?: string;
   source?: string;
+  refrigerant?: string | null;
   capturedAt?: string | Date;
   suctionPsig?: number | null;
   liquidPsig?: number | null;
@@ -37,6 +38,11 @@ export function formatReadingSetForPublic(set: ReadingSetRow, timeZone: string) 
   const push = (label: string, value: string | null) => {
     if (value) measurements.push({ label, value });
   };
+
+  if (set.refrigerant) {
+    const label = String(set.refrigerant).replace(/_/g, '-');
+    push('Refrigerant', label);
+  }
 
   push('Suction pressure', fmtNum(set.suctionPsig, 'psig'));
   push('Liquid pressure', fmtNum(set.liquidPsig, 'psig'));

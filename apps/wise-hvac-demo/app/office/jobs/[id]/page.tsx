@@ -56,7 +56,7 @@ export default async function OfficeJobDetailPage({ params }: { params: { id: st
       <h2 className="mt-4 text-2xl font-semibold text-white">
         Job #{jobNumber != null ? jobNumber : '—'}
       </h2>
-      <p className="text-sm text-slate-400">Work order detail — status, quotes, billing, and report.</p>
+      <p className="mb-6 text-sm text-slate-400">Work order detail — status, quotes, billing, and report.</p>
       <JobDetailTabs
         jobId={params.id}
         job={job}

@@ -17,6 +17,7 @@ import {
   tickSimulatedReadings,
   CustomerChatMessage,
 } from '@/lib/field-tech-local';
+import { buildSimulatedKitSnapshot } from '@/lib/simulated-kit-readings';
 import { FieldJob, JobStatus } from '@/lib/field-data';
 import {
   FieldTechBottomNav,
@@ -258,8 +259,24 @@ export function FieldTechApp() {
   const demoRef = useRef(createBaselineReadings());
 
   useEffect(() => {
+    if (!selected?.equipment?.refrigerant) return;
+    demoRef.current = buildSimulatedKitSnapshot(selected.equipment.refrigerant, 'fault');
+  }, [selected?.id, selected?.equipment?.refrigerant]);
+
+  function captureSimulatedKit(phase: 'fault' | 'repaired') {
+    const kit = buildSimulatedKitSnapshot(selected?.equipment?.refrigerant, phase);
+    demoRef.current = kit;
+    const raw = snapshotToRaw(kit);
+    setSession((current) => ({
+      ...current,
+      measurements: { ...current.measurements, ...raw },
+    }));
+    return raw;
+  }
+
+  useEffect(() => {
     if (!streaming) return undefined;
-    demoRef.current = createBaselineReadings();
+    demoRef.current = buildSimulatedKitSnapshot(selected?.equipment?.refrigerant, 'fault');
     const timer = window.setInterval(() => {
       demoRef.current = tickSimulatedReadings(demoRef.current);
       const snapshot = demoRef.current;
@@ -691,12 +708,12 @@ export function FieldTechApp() {
             generatedNotes={generatedNotes}
             generatedReport={generatedReport}
             onCaptureTestIn={() => {
-              const snap = captureSnapshot(measurements);
+              const snap = captureSimulatedKit('fault');
               persist({ ...session, testIn: snap });
               void pushReadingToSuite('TEST_IN', snap);
             }}
             onCaptureTestOut={() => {
-              const snap = captureSnapshot(measurements);
+              const snap = captureSimulatedKit('repaired');
               persist({ ...session, testOut: snap });
               void pushReadingToSuite('TEST_OUT', snap);
             }}

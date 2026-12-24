@@ -113,6 +113,16 @@ export class HvacReadingsService {
         })
       : null;
 
+    if (
+      dto.refrigerant &&
+      equipment?.refrigerant &&
+      dto.refrigerant !== equipment.refrigerant
+    ) {
+      throw new BadRequestException(
+        'Reading refrigerant does not match equipment on this job. Recheck probe assignment and refrigerant type.',
+      );
+    }
+
     const calcs = this.enrichCalcs(dto.refrigerant ?? equipment?.refrigerant, dto);
     const settings = await this.numbering.ensureSettings(tenantId);
 

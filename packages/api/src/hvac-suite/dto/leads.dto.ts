@@ -1,4 +1,4 @@
-import { IsISO8601, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsISO8601, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class CreateLeadDto {
   @IsString()
@@ -71,4 +71,9 @@ export class ConvertLeadDto {
   @IsOptional()
   @IsString()
   postalCode?: string;
+
+  /** When true, allows scheduling overlapping another job on the same technician. */
+  @IsOptional()
+  @IsBoolean()
+  acknowledgeScheduleConflict?: boolean;
 }

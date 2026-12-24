@@ -217,6 +217,8 @@ export function snapshotToRaw(
     current: number;
     superheat: number;
     subcooling: number;
+    returnDbF?: number;
+    supplyDbF?: number;
     simulated: boolean;
     updatedAt: string;
   },
@@ -238,6 +240,8 @@ export function snapshotToRaw(
     liquid_line_temp: make('liquid_line_temp', snapshot.tempCond),
     line_voltage: make('line_voltage', snapshot.voltage),
     amperage: make('amperage', snapshot.current),
+    ...(snapshot.returnDbF != null ? { return_db: make('return_db', snapshot.returnDbF) } : {}),
+    ...(snapshot.supplyDbF != null ? { supply_db: make('supply_db', snapshot.supplyDbF) } : {}),
   };
 }
 

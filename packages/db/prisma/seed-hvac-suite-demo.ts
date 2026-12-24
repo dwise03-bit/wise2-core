@@ -45,7 +45,8 @@ async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('HVAC suite DEMO seed is refused in production.');
   }
-  if (process.env.HVAC_SUITE_DEMO_SEED !== 'true') {
+  const uiE2e = process.env.HVAC_SUITE_UI_E2E === 'true';
+  if (!uiE2e && process.env.HVAC_SUITE_DEMO_SEED !== 'true') {
     throw new Error(
       'Set HVAC_SUITE_DEMO_SEED=true to run this seed (off by default). This creates a DEMO-labeled tenant and sample no-cool job.',
     );
@@ -88,6 +89,14 @@ async function main() {
   });
 
   if (process.env.HVAC_SUITE_UI_E2E === 'true') {
+    await prisma.hvacJob.updateMany({
+      where: {
+        tenantId: tenant.id,
+        assignedUserId: HVAC_DEMO_TECH_USER_ID,
+        status: { notIn: ['CANCELLED', 'PAID'] },
+      },
+      data: { status: 'CANCELLED' },
+    });
     await prisma.tenantMembership.upsert({
       where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID } },
       create: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID, role: 'OWNER' },

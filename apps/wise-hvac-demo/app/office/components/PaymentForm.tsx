@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { formatMoney } from '@/lib/office-format';
+import { formatDatetimeLocalInTimeZone } from '@/lib/office-datetime';
 
 type Props = {
   invoiceId: string;
+  invoiceNumber?: number;
+  companyTimeZone?: string;
   totalCents?: number;
   paidCents?: number;
   disabled?: boolean;
@@ -23,7 +26,15 @@ const METHODS = [
   { value: 'OTHER', label: 'Other' },
 ] as const;
 
-export function PaymentForm({ invoiceId, totalCents = 0, paidCents = 0, disabled, onSubmit }: Props) {
+export function PaymentForm({
+  invoiceId,
+  invoiceNumber,
+  companyTimeZone = 'America/New_York',
+  totalCents = 0,
+  paidCents = 0,
+  disabled,
+  onSubmit,
+}: Props) {
   const balance = Math.max(0, totalCents - paidCents);
   const [amountDollars, setAmountDollars] = useState(() => (balance / 100).toFixed(2));
 
@@ -32,7 +43,9 @@ export function PaymentForm({ invoiceId, totalCents = 0, paidCents = 0, disabled
   }, [balance]);
   const [method, setMethod] = useState<(typeof METHODS)[number]['value']>('CASH');
   const [reference, setReference] = useState('');
-  const [receivedAt, setReceivedAt] = useState(() => new Date().toISOString().slice(0, 16));
+  const [receivedAt, setReceivedAt] = useState(() =>
+    formatDatetimeLocalInTimeZone(new Date(), companyTimeZone),
+  );
   const [busy, setBusy] = useState(false);
 
   return (
@@ -52,7 +65,7 @@ export function PaymentForm({ invoiceId, totalCents = 0, paidCents = 0, disabled
       }}
     >
       <p className="text-xs text-slate-500">
-        Balance due on invoice {invoiceId.slice(0, 8)}… —{' '}
+        Balance due on invoice #{invoiceNumber ?? '—'} —{' '}
         <strong className="text-slate-300">{formatMoney(balance)}</strong>
       </p>
       <label className="block text-xs text-slate-400">

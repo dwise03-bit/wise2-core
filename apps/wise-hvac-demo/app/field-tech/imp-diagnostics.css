@@ -882,6 +882,17 @@ body:has(.imp-app-root) {
   line-height: 1.5;
 }
 
+.imp-capture-stack {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.imp-panel h2 {
+  margin-bottom: 10px;
+  line-height: 1.3;
+}
+
 .imp-ghost-btn,
 .imp-text-btn {
   min-height: 44px;
@@ -1056,6 +1067,19 @@ body:has(.imp-app-root) {
 
 .imp-workflow-rail [data-done='true'] { color: var(--imp-green); }
 .imp-workflow-rail [data-active='true'] { color: var(--imp-blue); }
+
+@media (max-width: 420px) {
+  .imp-workflow-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 4px;
+  }
+
+  .imp-workflow-rail button {
+    font-size: 8px;
+    min-height: 40px;
+    padding: 0 2px;
+  }
+}
 
 .imp-subnav {
   display: grid;

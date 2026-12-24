@@ -30,6 +30,9 @@ export class HvacPaymentsService {
     if (invoice.status === 'VOID') {
       throw new BadRequestException('Cannot pay void invoice');
     }
+    if (invoice.status === 'DRAFT') {
+      throw new BadRequestException('Mark the invoice as sent before recording payment');
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.hvacPayment.create({

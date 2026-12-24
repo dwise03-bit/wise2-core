@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { suiteFetch } from '@/lib/suite-api';
 import { formatMoney } from '@/lib/office-format';
 import { checkResultPlain } from '@/lib/reading-labels';
+import { officeInvoiceStatusLabel } from '@/lib/office-job-status-labels';
 
 type ReadingSection = {
   sectionTitle: string;
@@ -159,7 +160,8 @@ export default function CustomerReportPage({ params }: { params: { token: string
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Invoice</h2>
           <p className="text-sm">
-            Invoice #{report.invoice.invoiceNumber} — {report.invoice.status}
+            Invoice #{report.invoice.invoiceNumber} —{' '}
+            {officeInvoiceStatusLabel(String(report.invoice.status ?? ''))}
           </p>
           {report.invoice.balanceDueCents != null ? (
             <p className="text-sm font-semibold">

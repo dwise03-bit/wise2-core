@@ -27,9 +27,14 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
     return d.toISOString().slice(0, 16);
   });
   const [assignedUserId, setAssignedUserId] = useState('');
+  const [address1, setAddress1] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('FL');
+  const [postalCode, setPostalCode] = useState('');
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scheduleNote, setScheduleNote] = useState<string | null>(null);
 
   useEffect(() => {
     suiteJson<TeamMember[]>('team/members')
@@ -41,22 +46,30 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
       .catch(() => setTeam([]));
   }, []);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function runConvert(acknowledgeScheduleConflict: boolean) {
     setError(null);
     setPending(true);
     try {
-      const result = await suiteJson<{ job?: { id: string } }>(`leads/${leadId}/convert`, {
-        method: 'POST',
-        body: {
-          phone: phone || undefined,
-          firstName: firstName || undefined,
-          lastName: lastName || undefined,
-          complaint: complaint || undefined,
-          scheduledStart: scheduledStart ? new Date(scheduledStart).toISOString() : undefined,
-          assignedUserId: assignedUserId || undefined,
-        },
-      });
+      const body: Record<string, unknown> = {
+        phone: phone || undefined,
+        firstName: firstName || undefined,
+        lastName: lastName || undefined,
+        complaint: complaint || undefined,
+        scheduledStart: scheduledStart ? new Date(scheduledStart).toISOString() : undefined,
+        assignedUserId: assignedUserId || undefined,
+        address1: address1.trim(),
+        city: city.trim(),
+        state: state.trim(),
+        postalCode: postalCode.trim(),
+      };
+      if (acknowledgeScheduleConflict) {
+        body.acknowledgeScheduleConflict = true;
+      }
+      const result = await suiteJson<{ job?: { id: string }; scheduleWarning?: string | null }>(
+        `leads/${leadId}/convert`,
+        { method: 'POST', body },
+      );
+      if (result.scheduleWarning) setScheduleNote(result.scheduleWarning);
       setOpen(false);
       if (result.job?.id) {
         router.push(`/office/jobs/${result.job.id}`);
@@ -65,10 +78,26 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Convert failed');
+      const message = err instanceof Error ? err.message : 'Convert failed';
+      if (message.includes('acknowledgeScheduleConflict')) {
+        const ok = window.confirm(
+          'This technician already has another job near this time. Schedule anyway?',
+        );
+        if (ok) {
+          setScheduleNote('User acknowledged overlapping schedule.');
+          setPending(false);
+          return runConvert(true);
+        }
+      }
+      setError(message);
     } finally {
       setPending(false);
     }
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    await runConvert(false);
   }
 
   if (!open) {
@@ -101,6 +130,45 @@ export function ConvertLeadForm({ leadId, defaultPhone, defaultFirst, defaultLas
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
+          />
+        </label>
+      </div>
+      <p className="text-xs font-medium text-slate-300">Service address</p>
+      <label className="block text-xs text-slate-400">
+        Street
+        <input
+          required
+          className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+          value={address1}
+          onChange={(e) => setAddress1(e.target.value)}
+        />
+      </label>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <label className="text-xs text-slate-400">
+          City
+          <input
+            required
+            className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-slate-400">
+          State
+          <input
+            required
+            className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-slate-400">
+          ZIP
+          <input
+            required
+            className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+            value={postalCode}
+            onChange={(e) => setPostalCode(e.target.value)}
           />
         </label>
       </div>

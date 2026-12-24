@@ -1,5 +1,13 @@
 import { createHmac } from 'crypto';
-import { HVAC_DEMO_PERSONAS, type HvacDemoPersona } from './hvac-demo-constants';
+import { HVAC_DEMO_PERSONAS, type HvacDemoPersona } from './hvac-demo-constants.ts';
+
+/** Gate for GET /api/dev/demo-auth (never enabled in production). */
+export function isDemoAuthRouteEnabled(): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return false;
+  }
+  return process.env.WISE_HVAC_DEMO_MODE === 'true';
+}
 
 const ALLOWED_REDIRECT = /^\/(office|field-tech)(\/[a-zA-Z0-9/_-]*)?$/;
 

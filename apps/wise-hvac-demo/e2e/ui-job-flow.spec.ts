@@ -1,10 +1,48 @@
 import { expect, test, type Page } from '@playwright/test';
+import { execSync } from 'node:child_process';
 import { mkdir } from 'fs/promises';
 import path from 'path';
 
 const DEMO_BASE = '/wise-hvac-demo';
 const ARTIFACTS = process.env.HVAC_UI_ARTIFACTS || '/opt/cursor/artifacts/hvac-ui-proof';
 const stamp = Date.now();
+
+function databaseUrlForSeed(): string {
+  const current = process.env.DATABASE_URL?.trim();
+  if (current && !current.includes('hvac-migrate-proof')) {
+    return current;
+  }
+  try {
+    const pid = execSync('lsof -t -i :3010 -sTCP:LISTEN 2>/dev/null | head -1', {
+      encoding: 'utf8',
+    }).trim();
+    if (!pid) throw new Error('no API on :3010');
+    const line = execSync(`tr '\\0' '\\n' < /proc/${pid}/environ | rg '^DATABASE_URL='`, {
+      encoding: 'utf8',
+    }).trim();
+    const url = line.slice('DATABASE_URL='.length);
+    if (!url) throw new Error('API process missing DATABASE_URL');
+    return url;
+  } catch {
+    throw new Error(
+      'Set DATABASE_URL for HVAC UI E2E, or start the API on port 3010 with DATABASE_URL in its environment.',
+    );
+  }
+}
+
+test.beforeAll(() => {
+  const repoRoot = path.resolve(__dirname, '../../..');
+  execSync('pnpm dlx tsx prisma/seed-hvac-suite-demo.ts', {
+    cwd: path.join(repoRoot, 'packages/db'),
+    env: {
+      ...process.env,
+      DATABASE_URL: databaseUrlForSeed(),
+      HVAC_SUITE_DEMO_SEED: 'true',
+      HVAC_SUITE_UI_E2E: 'true',
+    },
+    stdio: 'inherit',
+  });
+});
 
 async function demoLogin(page: Page, persona: 'owner' | 'tech', redirect: string) {
   await page.goto(
@@ -50,13 +88,11 @@ test('fictional job from new lead through office, field tech, and customer scree
   await demoLogin(page, 'owner', '/office/leads');
   await expect(page.getByRole('heading', { name: 'Leads' })).toBeVisible();
   await expect(page.getByText('Suite request failed')).not.toBeVisible();
-  const newLeadBtn = page.getByRole('button', { name: 'New lead' });
-  await expect(newLeadBtn).toBeVisible();
-  await newLeadBtn.click();
-  await expect(page.getByText('New fictional lead')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('create-lead-open').click();
+  await expect(page.getByTestId('create-lead-form')).toBeVisible({ timeout: 30_000 });
   await page.getByLabel('Source').fill('Playwright office');
-  await page.getByLabel('First name').fill('E2E');
-  await page.getByLabel('Last name').fill(`Pat ${stamp}`);
+  await page.getByLabel('First name').fill('Jordan');
+  await page.getByLabel('Last name').fill('Mercer');
   await page.getByLabel('Phone').fill(`555-${String(stamp).slice(-4)}`);
   await page.getByLabel('Summary').fill(complaint);
   await page.getByRole('button', { name: 'Create lead' }).click();
@@ -67,6 +103,17 @@ test('fictional job from new lead through office, field tech, and customer scree
   await leadCard.getByLabel('Phone (required if missing on lead)').fill(`555-${String(stamp).slice(-4)}`);
   await leadCard.getByLabel('Assigned technician').selectOption({ label: 'DEMO Technician' });
   await leadCard.getByLabel('Complaint').fill(complaint);
+  await leadCard.getByLabel('Street').fill('1420 Palm Harbor Way');
+  await leadCard.getByLabel('City').fill('Sarasota');
+  await leadCard.getByLabel('State').fill('FL');
+  await leadCard.getByLabel('ZIP').fill('34236');
+  const scheduled = new Date();
+  scheduled.setDate(scheduled.getDate() + 1);
+  scheduled.setHours(14, 30, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const scheduledLocal = `${scheduled.getFullYear()}-${pad(scheduled.getMonth() + 1)}-${pad(scheduled.getDate())}T${pad(scheduled.getHours())}:${pad(scheduled.getMinutes())}`;
+  await leadCard.getByLabel('Scheduled start').fill(scheduledLocal);
+  page.once('dialog', (dialog) => dialog.accept());
   await leadCard.getByRole('button', { name: 'Create customer & job' }).click();
   await page.waitForURL(/\/office\/jobs\//, { timeout: 30_000 });
   const jobUrl = page.url();
@@ -77,7 +124,7 @@ test('fictional job from new lead through office, field tech, and customer scree
   await expect(page.getByText('Assigned technician')).toBeVisible();
   await page.getByLabel('Assigned technician').selectOption({ label: 'DEMO Technician' });
   await page.getByRole('button', { name: 'Save assignment' }).click();
-  const dispatched = page.getByRole('button', { name: '→ DISPATCHED' });
+  const dispatched = page.getByRole('button', { name: '→ Dispatched' });
   if (await dispatched.isVisible()) await dispatched.click();
 
   await page.goto(`${DEMO_BASE}/office`);
@@ -137,7 +184,7 @@ test('fictional job from new lead through office, field tech, and customer scree
   await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
   await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
   await shot(techPage, 'fieldtech-readings', { width: 390, height: 844 });
-  await techPage.getByRole('button', { name: 'CAPTURE BEFORE REPAIR' }).click();
+  await techPage.getByRole('button', { name: /Capture before repair/i }).click();
   await expect(techPage.getByText(/Before-repair readings synced/i)).toBeVisible({
     timeout: 30_000,
   });
@@ -167,7 +214,10 @@ test('fictional job from new lead through office, field tech, and customer scree
 
   await techPage.getByRole('button', { name: 'MORE', exact: true }).click();
   await techPage.getByRole('button', { name: 'REPAIR', exact: true }).click();
-  await techPage.getByRole('button', { name: 'CAPTURE AFTER REPAIR' }).click();
+  await techPage.getByRole('button', { name: /Capture after repair/i }).click();
+  await techPage.getByRole('heading', { name: 'BEFORE / AFTER REPAIR' }).scrollIntoViewIfNeeded();
+  await expect(techPage.locator('.imp-compare td').first()).toBeVisible({ timeout: 15_000 });
+  await shot(techPage, 'fieldtech-before-after-table', { width: 390, height: 844 });
   await expect(techPage.getByText(/After-repair readings synced/i)).toBeVisible({
     timeout: 30_000,
   });
@@ -208,12 +258,23 @@ test('fictional job from new lead through office, field tech, and customer scree
   const invoiceBody = await ownerPage.locator('body').innerText();
   expect(invoiceBody).toMatch(/Total:\s*\$[\d,]+\.\d{2}/);
 
+  await ownerPage.getByRole('button', { name: 'Mark as sent' }).click();
+  await expect(ownerPage.getByText('Mark the invoice as sent before recording payment.')).not.toBeVisible({
+    timeout: 30_000,
+  });
+
+  await ownerPage.getByRole('button', { name: 'Readings', exact: true }).click();
+  await expect(ownerPage.getByText(/Refrigerant R-410A/i).first()).toBeVisible({ timeout: 30_000 });
+  await shot(ownerPage, 'office-job-readings', { width: 1280, height: 720 });
+
+  await ownerPage.getByRole('button', { name: 'Invoice', exact: true }).click();
+
   await ownerPage.getByLabel('Amount (USD)').fill('50.00');
   await ownerPage.getByRole('button', { name: 'Record payment' }).click();
   await expect(ownerPage.locator('body')).toContainText('Paid: $50.00', { timeout: 30_000 });
   let invoiceBodyAfterPartial = await ownerPage.locator('body').innerText();
   expect(invoiceBodyAfterPartial).toMatch(/Paid: \$50\.00/);
-  expect(invoiceBodyAfterPartial).toMatch(/Balance due on invoice/i);
+  expect(invoiceBodyAfterPartial).toMatch(/Balance due on invoice #/i);
 
   const balanceAfterPartial = invoiceBodyAfterPartial.match(
     /Balance due on invoice[^\n]*—\s*(\$[\d,]+\.\d{2})/,
@@ -225,6 +286,7 @@ test('fictional job from new lead through office, field tech, and customer scree
   });
   invoiceBodyAfterPartial = await ownerPage.locator('body').innerText();
   expect(invoiceBodyAfterPartial).toMatch(/Paid: \$255\.73/);
+  await shot(ownerPage, 'office-invoice-paid', { width: 1280, height: 720 });
 
   await ownerPage.getByRole('button', { name: 'Report', exact: true }).click();
   await ownerPage.locator('#report-summary').fill('DEMO — system cooling restored after fictional repair.');

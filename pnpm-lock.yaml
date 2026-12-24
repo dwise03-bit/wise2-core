@@ -1147,6 +1147,9 @@ importers:
       '@capacitor-community/bluetooth-le':
         specifier: ^8.3.0
         version: 8.3.0(@capacitor/core@8.5.0)
+      '@wise2/hvac-refrigerant':
+        specifier: workspace:*
+        version: link:../../packages/hvac-refrigerant
       lucide-react:
         specifier: ^0.408.0
         version: 0.408.0(react@18.2.0)

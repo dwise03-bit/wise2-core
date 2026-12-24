@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { LeadStatus, TenantRole } from '@prisma/client';
+import { HvacJobStatus, LeadStatus, TenantRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTenant } from '../../common/prisma/tenant-isolation';
 import { HvacAccessService } from './hvac-access.service';
@@ -149,16 +149,52 @@ export class HvacLeadsService {
         },
       });
 
-      const address1 =
-        dto.address1 ?? revenue?.addressLine1 ?? 'Address TBD — update before dispatch';
+      const address1 = (dto.address1 ?? revenue?.addressLine1 ?? '').trim();
+      const city = (dto.city ?? revenue?.city ?? '').trim();
+      const state = (dto.state ?? revenue?.state ?? '').trim();
+      const postalCode = (dto.postalCode ?? revenue?.postalCode ?? '').trim();
+      if (!address1 || !city || !state || !postalCode) {
+        throw new BadRequestException(
+          'Service address (street, city, state, ZIP) is required when converting a lead',
+        );
+      }
+
+      const scheduledStart = dto.scheduledStart
+        ? new Date(dto.scheduledStart)
+        : new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+      let scheduleWarning: string | null = null;
+      if (dto.assignedUserId) {
+        const windowStart = new Date(scheduledStart.getTime() - 60 * 60 * 1000);
+        const windowEnd = new Date(scheduledStart.getTime() + 60 * 60 * 1000);
+        const overlap = await tx.hvacJob.findFirst({
+          where: withTenant(tenantId, {
+            assignedUserId: dto.assignedUserId,
+            status: {
+              notIn: [HvacJobStatus.CANCELLED, HvacJobStatus.PAID, HvacJobStatus.COMPLETED],
+            },
+            scheduledStart: { gte: windowStart, lte: windowEnd },
+          }),
+          select: { jobNumber: true, scheduledStart: true },
+        });
+        if (overlap && !dto.acknowledgeScheduleConflict) {
+          throw new BadRequestException(
+            `Technician already has job #${overlap.jobNumber} near this time. Set acknowledgeScheduleConflict to continue.`,
+          );
+        }
+        if (overlap && dto.acknowledgeScheduleConflict) {
+          scheduleWarning = `Scheduled near existing job #${overlap.jobNumber}.`;
+        }
+      }
+
       const location = await tx.hvacLocation.create({
         data: {
           tenantId,
           customerId: hvacCustomer.id,
           address1,
-          city: dto.city ?? revenue?.city ?? 'TBD',
-          state: dto.state ?? revenue?.state ?? 'FL',
-          postalCode: dto.postalCode ?? revenue?.postalCode ?? '00000',
+          city,
+          state,
+          postalCode,
         },
       });
 
@@ -170,9 +206,7 @@ export class HvacLeadsService {
           customerId: hvacCustomer.id,
           locationId: location.id,
           assignedUserId: dto.assignedUserId,
-          scheduledStart: dto.scheduledStart
-            ? new Date(dto.scheduledStart)
-            : new Date(Date.now() + 24 * 60 * 60 * 1000),
+          scheduledStart,
           complaint: dto.complaint ?? lead.summary ?? 'Converted from lead',
           jobType: 'service',
           priority: 'NORMAL',
@@ -197,7 +231,13 @@ export class HvacLeadsService {
         tx,
       );
 
-      return { leadId, hvacCustomer, location, job };
+      return {
+        leadId,
+        hvacCustomer,
+        location,
+        job,
+        scheduleWarning,
+      };
     });
   }
 }

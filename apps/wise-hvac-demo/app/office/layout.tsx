@@ -18,7 +18,7 @@ export default function OfficeLayout({ children }: { children: React.ReactNode }
               </div>
               <h1 className="mt-1 text-xl font-semibold text-white">Office</h1>
               <p className="mt-1 text-sm text-slate-400">
-                Dispatch, customers, and billing — backed by the HVAC suite API.
+                Dispatch, customers, quotes, and billing for your shop.
               </p>
             </div>
             <div className="flex flex-col items-start gap-3 lg:items-end">

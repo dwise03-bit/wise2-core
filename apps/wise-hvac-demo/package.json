@@ -10,10 +10,12 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "test": "node --test lib/*.test.ts",
+    "test:office-datetime": "node --test lib/office-datetime.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui-job": "playwright test e2e/ui-job-flow.spec.ts"
   },
   "dependencies": {
+    "@wise2/hvac-refrigerant": "workspace:*",
     "@capacitor-community/bluetooth-le": "^8.3.0",
     "lucide-react": "^0.408.0",
     "next": "14.2.35",

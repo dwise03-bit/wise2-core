@@ -58,7 +58,9 @@ export class HvacJobsService {
           location: true,
           equipment: true,
           readingSets: { orderBy: { capturedAt: 'desc' }, take: 20 },
-          quotes: { include: { options: { include: { lines: true } } } },
+          quotes: {
+            include: { options: { include: { lines: true } }, approval: true },
+          },
           invoice: true,
           report: true,
         },

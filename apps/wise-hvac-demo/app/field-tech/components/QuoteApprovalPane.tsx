@@ -18,6 +18,11 @@ type HvacQuote = {
   id: string;
   status: string;
   options: QuoteOption[];
+  approval?: {
+    optionId: string;
+    signerName: string;
+    signedAt: string;
+  } | null;
 };
 
 type JobDetail = {
@@ -36,7 +41,7 @@ function formatMoney(cents: number) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 }
 
-export function QuoteApprovalPane({ jobId }: { jobId: string }) {
+export function QuoteApprovalPane({ jobId, jobNumber }: { jobId: string; jobNumber?: number | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [quote, setQuote] = useState<HvacQuote | null>(null);
@@ -73,7 +78,18 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
         active = refreshed.quotes?.[0] ?? active;
       }
       setQuote(active);
-      setOptionId('');
+      if (active?.approval) {
+        const chosen = active.options.find((o) => o.id === active.approval?.optionId);
+        setLastApproval({
+          signerName: active.approval.signerName,
+          signedAt: active.approval.signedAt,
+          optionName: chosen?.name ?? 'Approved option',
+        });
+        setOptionId(active.approval.optionId);
+      } else {
+        setLastApproval(null);
+        setOptionId('');
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load quote.');
     } finally {
@@ -182,7 +198,7 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
         title="QUOTE"
         subtitle="CUSTOMER APPROVAL"
         badgeLabel="JOB"
-        badgeValue={jobId ? jobId.slice(0, 8) : '—'}
+        badgeValue={jobNumber != null ? `#${jobNumber}` : '—'}
       />
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-slate-400">
@@ -193,18 +209,29 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
       {message ? <p className="text-sm text-cyan-300">{message}</p> : null}
       {quote ? (
         <>
-          <p className="text-xs uppercase tracking-wide text-slate-500">Status: {quote.status}</p>
+          <p className="text-xs uppercase tracking-wide text-slate-500">
+            Status: {quote.status === 'APPROVED' ? 'Approved' : quote.status}
+          </p>
+          {quote.status === 'APPROVED' && lastApproval ? (
+            <p className="rounded-lg border border-emerald-500/30 bg-emerald-950/40 p-3 text-sm text-emerald-100">
+              Customer approved <strong>{lastApproval.optionName}</strong> — signed by{' '}
+              {lastApproval.signerName} on {new Date(lastApproval.signedAt).toLocaleString()}.
+            </p>
+          ) : null}
           <div className="space-y-2">
             {quote.options.map((opt) => (
               <label
                 key={opt.id}
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-700/80 bg-slate-900/60 p-3"
+                className={`flex items-start gap-3 rounded-lg border border-slate-700/80 bg-slate-900/60 p-3 ${
+                  quote.status === 'APPROVED' ? 'cursor-default opacity-90' : 'cursor-pointer'
+                }`}
               >
                 <input
                   type="radio"
                   name="quote-option"
-                  checked={optionId === opt.id}
+                  checked={optionId === opt.id || quote.approval?.optionId === opt.id}
                   onChange={() => setOptionId(opt.id)}
+                  disabled={quote.status === 'APPROVED'}
                   className="mt-1"
                 />
                 <span>
@@ -214,79 +241,77 @@ export function QuoteApprovalPane({ jobId }: { jobId: string }) {
               </label>
             ))}
           </div>
-          <button
-            type="button"
-            className="imp-primary-btn w-full"
-            disabled={busy || quote.status === 'APPROVED'}
-            onClick={() => void present()}
-          >
-            Present options
-          </button>
-          <div className="space-y-2">
-            <label className="block text-xs text-slate-400">
-              Customer printed name
-              <input
-                className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
-                value={signerName}
-                onChange={(e) => setSignerName(e.target.value)}
-              />
-            </label>
-            <div className="flex gap-3 text-xs">
+          {quote.status !== 'APPROVED' ? (
+            <button
+              type="button"
+              className="imp-primary-btn w-full"
+              disabled={busy}
+              onClick={() => void present()}
+            >
+              Present options
+            </button>
+          ) : null}
+          {quote.status !== 'APPROVED' ? (
+            <div className="space-y-2">
+              <label className="block text-xs text-slate-400">
+                Customer printed name
+                <input
+                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  value={signerName}
+                  onChange={(e) => setSignerName(e.target.value)}
+                />
+              </label>
+              <div className="flex gap-3 text-xs">
+                <button
+                  type="button"
+                  className={signatureMode === 'draw' ? 'text-cyan-300' : 'text-slate-500'}
+                  onClick={() => setSignatureMode('draw')}
+                >
+                  Draw signature
+                </button>
+                <button
+                  type="button"
+                  className={signatureMode === 'typed' ? 'text-cyan-300' : 'text-slate-500'}
+                  onClick={() => setSignatureMode('typed')}
+                >
+                  Type name
+                </button>
+              </div>
+              {signatureMode === 'draw' ? (
+                <>
+                  <canvas
+                    ref={canvasRef}
+                    width={320}
+                    height={120}
+                    className="w-full touch-none rounded border border-slate-600 bg-white"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      const p = canvasPoint(e);
+                      startDraw(p.x, p.y);
+                    }}
+                    onPointerMove={(e) => {
+                      const p = canvasPoint(e);
+                      moveDraw(p.x, p.y);
+                    }}
+                    onPointerUp={() => {
+                      drawing.current = false;
+                    }}
+                  />
+                  <p className="text-xs text-slate-500">Sign above to approve the selected option.</p>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">The printed name will be stored as the signature.</p>
+              )}
               <button
                 type="button"
-                className={signatureMode === 'draw' ? 'text-cyan-300' : 'text-slate-500'}
-                onClick={() => setSignatureMode('draw')}
+                className="imp-primary-btn w-full"
+                disabled={busy}
+                onClick={() => void approve()}
               >
-                Draw signature
-              </button>
-              <button
-                type="button"
-                className={signatureMode === 'typed' ? 'text-cyan-300' : 'text-slate-500'}
-                onClick={() => setSignatureMode('typed')}
-              >
-                Type name
+                Capture approval
               </button>
             </div>
-            {signatureMode === 'draw' ? (
-              <>
-                <canvas
-                  ref={canvasRef}
-                  width={320}
-                  height={120}
-                  className="w-full touch-none rounded border border-slate-600 bg-white"
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    const p = canvasPoint(e);
-                    startDraw(p.x, p.y);
-                  }}
-                  onPointerMove={(e) => {
-                    const p = canvasPoint(e);
-                    moveDraw(p.x, p.y);
-                  }}
-                  onPointerUp={() => {
-                    drawing.current = false;
-                  }}
-                />
-                <p className="text-xs text-slate-500">Sign above to approve the selected option.</p>
-              </>
-            ) : (
-              <p className="text-xs text-slate-500">The printed name will be stored as the signature.</p>
-            )}
-          </div>
-          {lastApproval ? (
-            <p className="text-xs text-emerald-300">
-              Signed by {lastApproval.signerName} on{' '}
-              {new Date(lastApproval.signedAt).toLocaleString()} for {lastApproval.optionName}.
-            </p>
           ) : null}
-          <button
-            type="button"
-            className="imp-primary-btn w-full"
-            disabled={busy || quote.status === 'APPROVED'}
-            onClick={() => void approve()}
-          >
-            Capture approval
-          </button>
         </>
       ) : null}
     </div>

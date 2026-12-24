@@ -110,13 +110,15 @@ export class HvacDiagnosticsService {
             : 'OEM superheat target required for TXV/piston charging validation',
         result: shResult,
         explanation:
-          shResult === 'OK'
-            ? 'Superheat is within tolerance of the OEM charging target.'
-            : shResult === 'NEEDS_OEM_TARGET'
-              ? 'Enter OEM superheat target on equipment before charging validation.'
-              : shResult === 'NOT_CHECKED'
-                ? 'Record suction pressure and suction line temperature to compute superheat.'
-                : `Superheat is ${shResult.toLowerCase()} relative to OEM target (calc ${calcVersion}).`,
+          superheat !== null && superheat < 0
+            ? 'Negative superheat — recheck refrigerant type, probe placement, and that the suction line used is fully saturated before trusting charge readings.'
+            : shResult === 'OK'
+              ? 'Superheat is within tolerance of the OEM charging target.'
+              : shResult === 'NEEDS_OEM_TARGET'
+                ? 'Enter OEM superheat target on equipment before charging validation.'
+                : shResult === 'NOT_CHECKED'
+                  ? 'Record suction pressure and suction line temperature to compute superheat.'
+                  : `Superheat is ${shResult.toLowerCase()} relative to OEM target (calc ${calcVersion}).`,
       });
 
       const oemSub = equipment?.oemTargetSubcoolF ?? null;
@@ -131,13 +133,15 @@ export class HvacDiagnosticsService {
             : 'OEM subcooling target required for subcooling validation',
         result: subResult,
         explanation:
-          subResult === 'OK'
-            ? 'Subcooling is within tolerance of the OEM target.'
-            : subResult === 'NEEDS_OEM_TARGET'
-              ? 'Enter OEM subcooling target on equipment.'
-              : subResult === 'NOT_CHECKED'
-                ? 'Record liquid pressure and liquid line temperature to compute subcooling.'
-                : `Subcooling is ${subResult.toLowerCase()} relative to OEM target.`,
+          subcool !== null && subcool < 0
+            ? 'Negative subcooling — recheck refrigerant type, liquid line probe placement, and saturated liquid pressure before charging.'
+            : subResult === 'OK'
+              ? 'Subcooling is within tolerance of the OEM target.'
+              : subResult === 'NEEDS_OEM_TARGET'
+                ? 'Enter OEM subcooling target on equipment.'
+                : subResult === 'NOT_CHECKED'
+                  ? 'Record liquid pressure and liquid line temperature to compute subcooling.'
+                  : `Subcooling is ${subResult.toLowerCase()} relative to OEM target.`,
       });
     }
 

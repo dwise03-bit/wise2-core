@@ -41,14 +41,33 @@ pnpm prisma migrate diff \
 
 The only reported drift is an unrelated legacy `blakkhail_carts.expiresAt` default expression (pre-existing on this shared DB, not introduced by HVAC migrations).
 
-### 2) Disposable “main + sample rows + apply PR migrations only”
+### 2) Disposable replay (agent VM 2026-12-24 evening)
 
-Not fully automated on this VM:
+Disposable cluster (user-owned data directory, custom socket — avoids `/var/run/postgresql` permission errors):
 
-- The DB role in `DATABASE_URL` cannot `CREATE DATABASE`, so Prisma cannot spin up a shadow DB for a clean from-empty replay without ops help.
-- Docker is not available here to start a throwaway Postgres.
+```bash
+PROOF_DIR=/tmp/hvac-migrate-proof3
+/usr/lib/postgresql/16/bin/initdb -D "$PROOF_DIR/data" -U proof --auth=trust
+/usr/lib/postgresql/16/bin/pg_ctl -D "$PROOF_DIR/data" -o "-p 54328 -k $PROOF_DIR" -l "$PROOF_DIR/log" start
+/usr/lib/postgresql/16/bin/createdb -h 127.0.0.1 -p 54328 -U proof hvac_proof
 
-**Recommended operator sequence** (when you have a disposable instance):
+export DATABASE_URL=postgresql://proof@127.0.0.1:54328/hvac_proof
+cd packages/db
+pnpm prisma migrate deploy
+```
+
+**Result:** `migrate deploy` fails at legacy migration `1721838000_add_audit_findings_proposals` with `relation "Prospect" does not exist` (same historical blocker as documented above). Full log tail: `/opt/cursor/artifacts/migrate-disposable-tail.log`.
+
+**HVAC-only SQL in this PR:** grep shows **no** `DROP TABLE` in:
+
+- `packages/db/prisma/migrations/20261223120000_hvac_suite_phase1/migration.sql`
+- `packages/db/prisma/migrations/20261224120000_hvac_company_timezone/migration.sql`
+
+On databases that already have main-shaped schema (e.g. `wise2_hvac_e2e`), only these additive folders need to apply; they do not rewrite existing tables.
+
+### 3) Recommended operator sequence (greenfield disposable)
+
+When you have a disposable instance that is **not** migrating from empty main chain:
 
 ```bash
 export DATABASE_URL=postgresql://user:pass@localhost:5432/hvac_migrate_proof

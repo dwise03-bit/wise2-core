@@ -1,4 +1,4 @@
-import { checkResultPlain, readingKindLabel } from '@/lib/reading-labels';
+import { checkResultPlain, formatRefrigerantLabel, readingKindLabel } from '@/lib/reading-labels';
 
 type DiagnosticCheck = {
   label: string;
@@ -113,7 +113,7 @@ export function HvacReadingSetTable({ sets }: { sets: unknown[] }) {
               </p>
               <p className="text-xs text-slate-500">
                 {set.capturedAt ? new Date(set.capturedAt).toLocaleString() : '—'}
-                {set.refrigerant ? ` · ${set.refrigerant}` : ''}
+                {set.refrigerant ? ` · Refrigerant ${formatRefrigerantLabel(set.refrigerant)}` : ''}
               </p>
             </header>
 

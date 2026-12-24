@@ -47,6 +47,7 @@ export function CreateLeadForm() {
     return (
       <button
         type="button"
+        data-testid="create-lead-open"
         onClick={() => setOpen(true)}
         className="rounded-full bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
       >
@@ -56,7 +57,7 @@ export function CreateLeadForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="wise-panel mt-4 space-y-3 p-5">
+    <form onSubmit={onSubmit} data-testid="create-lead-form" className="wise-panel mt-4 space-y-3 p-5">
       <h3 className="text-sm font-semibold text-white">New fictional lead</h3>
       {error ? <p className="text-xs text-rose-300">{error}</p> : null}
       <label className="block text-xs text-slate-400">

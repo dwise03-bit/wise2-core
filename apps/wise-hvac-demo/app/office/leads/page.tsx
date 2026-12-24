@@ -1,5 +1,6 @@
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
 import { personName } from '@/lib/office-format';
+import { officeLeadStatusLabel } from '@/lib/office-job-status-labels';
 import { ConvertLeadForm } from '../components/ConvertLeadForm';
 import { CreateLeadForm } from '../components/CreateLeadForm';
 
@@ -52,7 +53,7 @@ export default async function OfficeLeadsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-white">{name}</p>
                         <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-300">
-                          {lead.status}
+                          {officeLeadStatusLabel(String(lead.status ?? ''))}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-slate-400">

@@ -175,6 +175,10 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
         lastName: 'Homeowner',
         complaint: 'No cooling',
         assignedUserId: techUserId,
+        address1: '1420 Palm Cove Lane',
+        city: 'Lakeland',
+        state: 'FL',
+        postalCode: '33803',
       })
       .expect(201);
 
@@ -351,6 +355,12 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
 
     const invoiceId = invoiceRes.body.id;
     const total = invoiceRes.body.totalCents as number;
+
+    await request(app.getHttpServer())
+      .post(`/api/hvac-suite/invoices/${invoiceId}/send`)
+      .set(auth)
+      .send({})
+      .expect(201);
 
     const partial = Math.floor(total / 2);
     await request(app.getHttpServer())

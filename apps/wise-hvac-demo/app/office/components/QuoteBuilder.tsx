@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { suiteJson } from '@/lib/suite-api';
 import { formatMoney } from '@/lib/office-format';
+import { officeQuoteStatusLabel } from '@/lib/office-job-status-labels';
 
 type PriceItem = {
   id: string;
@@ -161,7 +162,9 @@ export function QuoteBuilder({
     <div className="wise-panel space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium text-white">Quote #{quote.quoteNumber ?? '—'}</p>
-        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{quote.status}</span>
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">
+          {officeQuoteStatusLabel(String(quote.status ?? ''))}
+        </span>
       </div>
       {locked ? (
         <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-100">

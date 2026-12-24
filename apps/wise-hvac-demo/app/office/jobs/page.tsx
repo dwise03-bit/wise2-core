@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
 import { formatWhen, personName } from '@/lib/office-format';
+import { officeJobStatusLabel } from '@/lib/office-job-status-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +72,7 @@ export default async function OfficeJobsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-200">
-                        {job.status}
+                        {officeJobStatusLabel(String(job.status ?? ''))}
                       </span>
                     </td>
                   </tr>
