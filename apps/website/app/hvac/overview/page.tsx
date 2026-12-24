@@ -204,7 +204,10 @@ export default function HvacPage() {
       {/* Metrics */}
       <section className="border-b border-white/10 bg-[#0A0E12] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+          <div
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4"
+            data-layout-check="hvac-overview-metrics"
+          >
             {[
               { label: 'Diagnostic Guidance', value: 'Human-reviewed', icon: Gauge },
               { label: 'Field Inputs', value: 'Connected', icon: Zap },
@@ -213,7 +216,11 @@ export default function HvacPage() {
             ].map((metric) => {
               const Icon = metric.icon;
               return (
-                <div key={metric.label} className="min-w-0 border border-white/10 bg-[#090C10] p-4 sm:p-6">
+                <div
+                  key={metric.label}
+                  data-layout-tile
+                  className="min-w-0 border border-white/10 bg-[#090C10] p-4 sm:p-6"
+                >
                   <Icon className="h-6 w-6 text-[#8EDBFF]" aria-hidden="true" />
                   <p className="mt-4 text-xs uppercase tracking-[0.14em] text-[#8FA0AE] sm:text-sm sm:tracking-[0.18em]">
                     {metric.label}

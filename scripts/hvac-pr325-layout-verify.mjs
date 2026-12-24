@@ -1,6 +1,7 @@
 /**
- * PR #325 layout verification: scrollWidth === clientWidth and WiseSpec interaction smoke.
+ * PR #325 layout verification: scrollWidth, tile text bounds, WiseSpec interaction.
  * Usage: WEBSITE_URL=http://127.0.0.1:3001 WISESPEC_URL=http://127.0.0.1:8765/hvac/ node scripts/hvac-pr325-layout-verify.mjs
+ * (Playwright must be installed in the environment; e.g. run from /tmp after copying this file.)
  */
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'fs';
@@ -10,16 +11,24 @@ mkdirSync(ART, { recursive: true });
 
 const WEBSITE = process.env.WEBSITE_URL || 'http://127.0.0.1:3001';
 const WISESPEC = process.env.WISESPEC_URL || 'http://127.0.0.1:8765/hvac/';
-const WIDTHS = [320, 375, 390, 430, 1024, 1280, 1440];
+const SCROLL_WIDTHS = [320, 375, 390, 430, 1024, 1280, 1440];
+const TILE_WIDTHS = [320, 390, 768, 1024, 1280, 1440];
+const CONTRACTOR_SHOT_WIDTHS = [390, 768, 1024, 1280];
 
 const report = {
   ok: true,
   scrollChecks: [],
+  tileChecks: [],
   wisespecInteraction: null,
   menuFocusRgb: null,
   screenshots: [],
   errors: [],
 };
+
+function fail(msg) {
+  report.errors.push(msg);
+  report.ok = false;
+}
 
 function recordScroll(path, width, sw, cw) {
   const pass = sw === cw;
@@ -47,15 +56,112 @@ async function assertWiseSpecScroll(page, width) {
   recordScroll('wisespec/', width, sw, cw);
 }
 
+/** @param {import('playwright').Page} page */
+async function assertTileLayouts(page, pagePath, width) {
+  await page.setViewportSize({ width, height: 1200 });
+  await page.goto(`${WEBSITE}${pagePath}`, { waitUntil: 'networkidle' });
+
+  const grids = [
+    { selector: '[data-layout-check="contractor-replaces-grid"]', page: '/contractor' },
+    { selector: '[data-layout-check="contractor-integrations-grid"]', page: '/contractor' },
+    { selector: '[data-layout-check="hvac-overview-metrics"]', page: '/hvac/overview' },
+  ].filter((g) => g.page === pagePath);
+
+  for (const { selector } of grids) {
+    const result = await page.evaluate((gridSel) => {
+      const pad = 2;
+      const issues = [];
+      const grid = document.querySelector(gridSel);
+      if (!grid) {
+        return { pass: false, issues: [{ type: 'missing-grid', gridSel }] };
+      }
+
+      const tiles = [...grid.querySelectorAll('[data-layout-tile]')];
+      if (!tiles.length) {
+        return { pass: false, issues: [{ type: 'no-tiles', gridSel }] };
+      }
+
+      const entries = tiles.map((tile) => {
+        const texts = [...tile.querySelectorAll('p, span')].filter(
+          (el) => el.textContent && el.textContent.trim().length > 0,
+        );
+        const labels = texts.length ? texts : [tile];
+        const rects = labels.map((el) => {
+          const tr = el.getBoundingClientRect();
+          const gr = tile.getBoundingClientRect();
+          if (el.scrollWidth > el.clientWidth + 1) {
+            issues.push({
+              type: 'text-scroll-overflow',
+              text: el.textContent?.trim().slice(0, 40),
+            });
+          }
+          if (
+            tr.left < gr.left - pad ||
+            tr.right > gr.right + pad ||
+            tr.top < gr.top - pad ||
+            tr.bottom > gr.bottom + pad
+          ) {
+            issues.push({
+              type: 'outside-tile',
+              text: el.textContent?.trim().slice(0, 40),
+            });
+          }
+          return tr;
+        });
+        return { rects, tileRect: tile.getBoundingClientRect() };
+      });
+
+      for (let i = 0; i < entries.length - 1; i++) {
+        const aRects = entries[i].rects;
+        const bRects = entries[i + 1].rects;
+        for (const a of aRects) {
+          for (const b of bRects) {
+            if (Math.abs(a.top - b.top) > 20) continue;
+            const overlap = a.right > b.left + pad && a.left < b.right - pad;
+            const verticalOverlap = a.bottom > b.top + pad && a.top < b.bottom - pad;
+            if (overlap && verticalOverlap) {
+              issues.push({ type: 'neighbor-label-overlap', index: i });
+            }
+          }
+        }
+      }
+
+      return { pass: issues.length === 0, issues };
+    }, selector);
+
+    report.tileChecks.push({
+      page: pagePath,
+      width,
+      grid: selector,
+      pass: result.pass,
+      issues: result.issues,
+    });
+    if (!result.pass) report.ok = false;
+  }
+}
+
 const browser = await chromium.launch();
 
 try {
   const page = await browser.newPage();
 
-  for (const width of WIDTHS) {
+  for (const width of SCROLL_WIDTHS) {
     await assertNoHorizontalOverflow(page, '/hvac/overview', width);
     await assertNoHorizontalOverflow(page, '/contractor', width);
     await assertWiseSpecScroll(page, width);
+  }
+
+  for (const width of TILE_WIDTHS) {
+    await assertTileLayouts(page, '/contractor', width);
+    await assertTileLayouts(page, '/hvac/overview', width);
+  }
+
+  for (const width of CONTRACTOR_SHOT_WIDTHS) {
+    await page.setViewportSize({ width, height: 1200 });
+    await page.goto(`${WEBSITE}/contractor`, { waitUntil: 'networkidle' });
+    const shot = `${ART}/contractor-full-${width}-final.png`;
+    await page.screenshot({ path: shot, fullPage: true });
+    report.screenshots.push(shot);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -63,11 +169,6 @@ try {
   const overviewShot = `${ART}/hvac-overview-full-390-final.png`;
   await page.screenshot({ path: overviewShot, fullPage: true });
   report.screenshots.push(overviewShot);
-
-  await page.goto(`${WEBSITE}/contractor`, { waitUntil: 'networkidle' });
-  const contractorShot = `${ART}/contractor-full-390-final.png`;
-  await page.screenshot({ path: contractorShot, fullPage: true });
-  report.screenshots.push(contractorShot);
 
   await page.goto(`${WEBSITE}/hvac/overview`, { waitUntil: 'networkidle' });
   await page.locator('[data-hvac-nav-menu-toggle]').focus();
@@ -89,8 +190,7 @@ try {
       enterClicked = true;
       await wsPage.waitForTimeout(1000);
     } catch (e) {
-      report.errors.push(`enter workspace click: ${e.message}`);
-      report.ok = false;
+      fail(`enter workspace click: ${e.message}`);
     }
   } else {
     enterClicked = true;
@@ -115,8 +215,7 @@ try {
       viewControlClicked = true;
     }
   } catch (e) {
-    report.errors.push(`3d control click: ${e.message}`);
-    report.ok = false;
+    fail(`3d control click: ${e.message}`);
   }
 
   const wsShot = `${ART}/wisespec-workspace-390-after-menu-final.png`;
@@ -136,10 +235,7 @@ try {
     const isCyan = b > 180 && g > 150 && r < 80;
     return isCyan && !isLime;
   })();
-  if (!focusOk) {
-    report.ok = false;
-    report.errors.push(`menu focus not platform cyan: ${report.menuFocusRgb}`);
-  }
+  if (!focusOk) fail(`menu focus not platform cyan: ${report.menuFocusRgb}`);
 
   await wsPage.close();
   await page.close();

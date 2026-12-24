@@ -275,13 +275,22 @@ export default function ContractorOsPage() {
               <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8D98A5]">
                 Replaces 7+ Apps
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+              <div
+                className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-4"
+                data-layout-check="contractor-replaces-grid"
+              >
                 {REPLACES.map(({ icon: Icon, label }) => (
-                  <div key={label} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                  <div
+                    key={label}
+                    className="flex min-w-0 flex-col items-center gap-1.5 text-center"
+                    data-layout-tile
+                  >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-[#C9CED6]">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <span className="text-[9px] font-medium leading-tight text-[#8D98A5] sm:text-[10px]">{label}</span>
+                    <span className="w-full px-0.5 text-[9px] font-medium leading-tight text-[#8D98A5] sm:text-[10px]">
+                      {label}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -706,13 +715,17 @@ export default function ContractorOsPage() {
             <div className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-[#F2B632]">
               Powerful Integrations
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div
+              className="grid grid-cols-2 gap-3 md:grid-cols-4"
+              data-layout-check="contractor-integrations-grid"
+            >
               {INTEGRATIONS.map((name) => (
                 <div
                   key={name}
-                  className="flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.02] px-3 py-3 text-center text-xs font-semibold text-[#C9CED6]"
+                  data-layout-tile
+                  className="flex min-w-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.02] px-2 py-3 text-center text-[10px] font-semibold leading-snug text-[#C9CED6] sm:px-3 sm:text-xs"
                 >
-                  {name}
+                  <span className="break-words">{name}</span>
                 </div>
               ))}
             </div>
