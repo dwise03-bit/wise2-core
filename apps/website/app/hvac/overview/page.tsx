@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Gauge, Zap, CheckCircle2, BarChart3, Users } from 'lucide-react';
+import { HVAC_FIELD_TECH_CANONICAL, isFieldTechWebLive } from '@wise2/hvac-platform';
 
 export const metadata = {
   title: 'WISE² HVAC Solutions — Powered by Revenue OS',
@@ -8,6 +9,8 @@ export const metadata = {
 };
 
 export default function HvacPage() {
+  const fieldTechLive = isFieldTechWebLive();
+
   return (
     <main className="min-h-screen bg-[#050607] text-white">
       {/* Hero */}
@@ -102,9 +105,23 @@ export default function HvacPage() {
               WiseSpec 3D
             </a>{' '}
             for spatial equipment exploration (simulated readings unless verified telemetry) and{' '}
-            <Link href="/hvac/field-tech" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
-              Field Tech
-            </Link>{' '}
+            {fieldTechLive ? (
+              <Link
+                href={HVAC_FIELD_TECH_CANONICAL}
+                className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline"
+              >
+                Field Tech
+              </Link>
+            ) : (
+              <>
+                <span className="font-semibold text-[#C9CED6]">Field Tech</span> (not hosted on the web yet at{' '}
+                <code className="text-[#8EDBFF]">{HVAC_FIELD_TECH_CANONICAL}</code>). Install the Android app from the{' '}
+                <Link href="/fieldtech" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
+                  Downloads
+                </Link>{' '}
+                page
+              </>
+            )}{' '}
             for technician workflows. Demos and pilots evolve here first; office flows will connect through Contractor OS
             as those products ship.
           </p>

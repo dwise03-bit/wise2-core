@@ -192,7 +192,7 @@ function SamplePreviewLabel({ id }: { id: string }) {
   return (
     <p
       id={id}
-      className="mb-2 text-[10px] font-bold uppercase leading-snug tracking-[0.1em] text-[#8D98A5] sm:text-[11px]"
+      className="mb-2 break-words text-[10px] font-bold uppercase leading-snug tracking-[0.08em] text-[#8D98A5] sm:text-[11px] sm:tracking-[0.1em]"
     >
       Sample preview data — not live metrics
     </p>
@@ -214,19 +214,19 @@ export default function ContractorOsPage() {
   return (
     <div className="bg-[#050505] text-white">
       <div className="mx-auto max-w-[1600px] px-4 pt-6 sm:px-6 lg:px-8">
-        <p className="text-xs leading-relaxed text-[#8D98A5]">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs leading-relaxed text-[#8D98A5]">
           <Link
             href="/hvac/overview"
-            className="inline-flex min-h-11 items-center gap-2 font-semibold uppercase tracking-[0.14em] text-[#8EDBFF] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EDBFF]"
+            className="inline-flex min-h-11 items-center gap-2 font-semibold uppercase tracking-[0.12em] text-[#8EDBFF] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EDBFF] sm:tracking-[0.14em]"
           >
             ← WISE² HVAC platform
           </Link>
-          <span className="mx-2 text-white/25" aria-hidden="true">
+          <span className="hidden text-white/25 sm:inline" aria-hidden="true">
             |
           </span>
           <Link
             href="/hvac/"
-            className="font-semibold uppercase tracking-[0.14em] text-[#C9CED6] underline-offset-4 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EDBFF]"
+            className="inline-flex min-h-11 items-center font-semibold uppercase tracking-[0.12em] text-[#C9CED6] underline-offset-4 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EDBFF] sm:tracking-[0.14em]"
           >
             Open WiseSpec 3D
           </Link>
@@ -333,15 +333,15 @@ export default function ContractorOsPage() {
             {/* KPI row */}
             <SamplePreviewLabel id="contractor-kpi-sample-label" />
             <div
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+              className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5"
               aria-labelledby="contractor-kpi-sample-label"
             >
               {KPIS.map(({ icon: Icon, label, value, meta, delta, tone }) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-white/10 bg-[#0D1117] p-4"
+                  className="min-w-0 rounded-2xl border border-white/10 bg-[#0D1117] p-3 sm:p-4"
                 >
-                  <div className="mb-2 flex items-center gap-2">
+                  <div className="mb-2 flex min-w-0 items-start gap-2">
                     <span
                       className={`flex h-7 w-7 items-center justify-center rounded-lg ${
                         tone === 'green'
@@ -353,11 +353,11 @@ export default function ContractorOsPage() {
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#8D98A5]">
+                    <span className="min-w-0 break-words text-[9px] font-bold uppercase leading-snug tracking-[0.06em] text-[#8D98A5] sm:text-[10px] sm:tracking-[0.1em]">
                       {label}
                     </span>
                   </div>
-                  <div className="text-2xl font-black text-white">{value}</div>
+                  <div className="text-xl font-black tabular-nums text-white sm:text-2xl">{value}</div>
                   {meta && <div className="mt-0.5 text-[11px] text-[#8D98A5]">{meta}</div>}
                   {delta && (
                     <div className="mt-1 text-[11px] font-semibold text-[#22C55E]">{delta}</div>
@@ -369,7 +369,7 @@ export default function ContractorOsPage() {
             {/* Dashboard mock + Field Copilot */}
             <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
               {/* Dashboard "browser" card */}
-              <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0A]">
+              <div className="min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0A]">
                 <div className="flex items-center gap-4 border-b border-white/10 px-5 py-3">
                   <div className="text-lg font-black text-white">
                     WISE<sup className="text-[10px] text-[#F2B632]">2</sup>
@@ -385,10 +385,10 @@ export default function ContractorOsPage() {
                   </span>
                 </div>
 
-                <div className="flex">
+                <div className="flex min-w-0">
                   <nav
                     aria-label="Contractor OS sections"
-                    className="hidden w-44 shrink-0 space-y-0.5 border-r border-white/10 p-3 md:block"
+                    className="hidden w-36 shrink-0 space-y-0.5 border-r border-white/10 p-3 lg:block lg:w-40"
                   >
                     {DASH_NAV.map(({ icon: Icon, label, active }) => (
                       <div
@@ -405,14 +405,14 @@ export default function ContractorOsPage() {
                     ))}
                   </nav>
 
-                  <div className="flex-1 space-y-4 p-5">
+                  <div className="min-w-0 flex-1 space-y-4 p-4 sm:p-5">
                     <SamplePreviewLabel id="contractor-dashboard-sample-label" />
                     <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#F2B632]">
                       Mission Control
                     </div>
 
                     <div
-                      className="grid gap-4 lg:grid-cols-3"
+                      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
                       aria-labelledby="contractor-dashboard-sample-label"
                     >
                       {/* Revenue overview */}
@@ -466,11 +466,11 @@ export default function ContractorOsPage() {
                       </div>
 
                       {/* Jobs by status donut */}
-                      <div className="rounded-2xl border border-white/10 bg-[#0D1117] p-4 lg:col-span-1">
+                      <div className="min-w-0 rounded-2xl border border-white/10 bg-[#0D1117] p-4 sm:col-span-2 xl:col-span-1">
                         <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8D98A5]">
                           Jobs By Status
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                           <div
                             className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full"
                             style={{ background: `conic-gradient(${donutStops})` }}
@@ -481,15 +481,15 @@ export default function ContractorOsPage() {
                               {jobsTotal}
                             </div>
                           </div>
-                          <ul className="space-y-1 text-[10px]">
+                          <ul className="min-w-0 flex-1 space-y-1 text-[10px]">
                             {JOBS_BY_STATUS.map((s) => (
-                              <li key={s.label} className="flex items-center gap-1.5">
+                              <li key={s.label} className="flex min-w-0 items-center gap-1.5">
                                 <span
                                   className="h-2 w-2 rounded-full"
                                   style={{ backgroundColor: s.color }}
                                   aria-hidden="true"
                                 />
-                                <span className="text-[#8D98A5]">{s.label}</span>
+                                <span className="min-w-0 truncate text-[#8D98A5]">{s.label}</span>
                                 <span className="font-semibold text-white">{s.value}</span>
                               </li>
                             ))}
@@ -498,9 +498,9 @@ export default function ContractorOsPage() {
                       </div>
                     </div>
 
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                       {/* Recommends */}
-                      <div className="rounded-2xl border border-white/10 bg-[#0D1117] p-4">
+                      <div className="min-w-0 rounded-2xl border border-white/10 bg-[#0D1117] p-4">
                         <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8D98A5]">
                           WISE² Recommends
                         </div>
@@ -526,13 +526,13 @@ export default function ContractorOsPage() {
                       </div>
 
                       {/* Activity */}
-                      <div className="rounded-2xl border border-white/10 bg-[#0D1117] p-4">
+                      <div className="min-w-0 rounded-2xl border border-white/10 bg-[#0D1117] p-4">
                         <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8D98A5]">
                           Recent Activity
                         </div>
                         <ul className="space-y-2 text-[11px] text-[#C9CED6]">
                           {ACTIVITY.map((a) => (
-                            <li key={a} className="flex items-start gap-2">
+                            <li key={a} className="flex min-w-0 items-start gap-2 break-words">
                               <Check className="mt-0.5 h-3 w-3 shrink-0 text-[#22C55E]" aria-hidden="true" />
                               {a}
                             </li>
