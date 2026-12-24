@@ -15,5 +15,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/wise-hvac-demo/field-tech/:path*', '/field-tech/:path*'],
+  matcher: [
+    '/wise-hvac-demo/field-tech/:path*',
+    '/field-tech/:path*',
+    '/wise-hvac-demo/office',
+    '/wise-hvac-demo/office/:path*',
+    '/office',
+    '/office/:path*',
+  ],
 };

@@ -2643,6 +2643,26 @@ model Tenant {
   // Revenue OS — deals
   deals Deal[]
 
+  // WISE² HVAC service suite (phase 1)
+  hvacCompanySettings  HvacCompanySettings?
+  hvacCustomers        HvacCustomer[]
+  hvacLocations        HvacLocation[]
+  hvacEquipment        HvacEquipment[]
+  hvacJobs             HvacJob[]
+  hvacReadingSets      HvacReadingSet[]
+  hvacDiagnosticChecks HvacDiagnosticCheck[]
+  hvacPriceItems       HvacPriceItem[]
+  hvacQuotes           HvacQuote[]
+  hvacQuoteOptions     HvacQuoteOption[]
+  hvacQuoteLines       HvacQuoteLine[]
+  hvacApprovals        HvacApproval[]
+  hvacApprovalLinks    HvacApprovalLink[]
+  hvacInvoices         HvacInvoice[]
+  hvacInvoiceLines     HvacInvoiceLine[]
+  hvacPayments         HvacPayment[]
+  hvacReports          HvacReport[]
+  hvacAuditEvents      HvacAuditEvent[]
+
   @@index([slug])
   @@index([state])
   @@index([stripeCustomerId])
@@ -7945,4 +7965,551 @@ model UserClipperSettings {
   updatedAt         DateTime @updatedAt
 
   @@map("user_clipper_settings")
+}
+
+// ===== WISE² HVAC SERVICE SUITE (PHASE 1) =====
+
+enum HvacEquipmentType {
+  ac_condenser
+  heat_pump
+  furnace
+  air_handler
+  package_unit
+  mini_split
+  other
+}
+
+enum HvacRefrigerantType {
+  R_410A
+  R_32
+  R_454B
+  R_407C
+  R_22
+  R_134a
+  other
+}
+
+enum HvacMeteringDevice {
+  txv
+  piston
+  eev
+  unknown
+}
+
+enum HvacJobType {
+  service
+  maintenance
+  install
+  estimate
+}
+
+enum HvacJobStatus {
+  SCHEDULED
+  DISPATCHED
+  EN_ROUTE
+  ON_SITE
+  DIAGNOSING
+  QUOTED
+  APPROVED
+  IN_REPAIR
+  COMPLETED
+  INVOICED
+  PAID
+  CANCELLED
+}
+
+enum HvacJobPriority {
+  LOW
+  NORMAL
+  HIGH
+  EMERGENCY
+}
+
+enum HvacReadingKind {
+  TEST_IN
+  TEST_OUT
+  OTHER
+}
+
+enum HvacReadingMode {
+  COOLING
+  HEATING
+}
+
+enum HvacReadingSource {
+  MANUAL
+  LIVE_TOOL
+  IMPORTED
+  SIMULATED
+}
+
+enum HvacDiagnosticResult {
+  OK
+  LOW
+  HIGH
+  NOT_CHECKED
+  NEEDS_OEM_TARGET
+  RECHECK
+}
+
+enum HvacPriceItemKind {
+  SERVICE
+  MATERIAL
+  EQUIPMENT
+  LABOR
+}
+
+enum HvacQuoteStatus {
+  DRAFT
+  PRESENTED
+  APPROVED
+  DECLINED
+  EXPIRED
+}
+
+enum HvacApprovalDecision {
+  APPROVED
+  DECLINED
+}
+
+enum HvacApprovalMethod {
+  ON_DEVICE
+  LINK
+}
+
+enum HvacInvoiceStatus {
+  DRAFT
+  SENT
+  PART_PAID
+  PAID
+  VOID
+}
+
+enum HvacPaymentMethod {
+  CASH
+  CHECK
+  CARD_EXTERNAL
+  OTHER
+}
+
+enum HvacReportStatus {
+  DRAFT
+  FINAL
+}
+
+model HvacCompanySettings {
+  id                  String @id @default(cuid())
+  tenantId            String @unique
+  tenant              Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  displayName         String?
+  address             String?
+  phone               String?
+  licenseNumber       String?
+  invoicePrefix       String @default("INV")
+  nextJobNumber       Int    @default(1000)
+  nextQuoteNumber     Int    @default(1000)
+  nextInvoiceNumber   Int    @default(1000)
+  taxRateBps          Int    @default(0)
+  subcoolToleranceF   Float  @default(3)
+  superheatToleranceF Float  @default(3)
+  paymentTermsText    String?
+  timeZone            String   @default("America/New_York")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model HvacCustomer {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  firstName      String
+  lastName       String
+  companyName    String?
+  phone          String
+  email          String?
+  billingAddress String?
+  notes          String?
+  tags           String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  locations HvacLocation[]
+  jobs      HvacJob[]
+
+  @@index([tenantId])
+}
+
+model HvacLocation {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    HvacCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  address1    String
+  address2    String?
+  city        String
+  state       String
+  postalCode  String
+  accessNotes String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  equipment HvacEquipment[]
+  jobs      HvacJob[]
+
+  @@index([tenantId])
+  @@index([customerId])
+}
+
+model HvacEquipment {
+  id                  String              @id @default(cuid())
+  tenantId            String
+  tenant              Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  locationId          String
+  location            HvacLocation        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  equipmentType       HvacEquipmentType
+  manufacturer        String
+  model               String
+  serial              String
+  refrigerant         HvacRefrigerantType
+  meteringDevice      HvacMeteringDevice  @default(unknown)
+  nominalTons         Float?
+  voltage             String?
+  phase               String?
+  filterSize          String?
+  installDate         DateTime?
+  warrantyEnd         DateTime?
+  nameplatePhotoUrl   String?
+  oemTargetSubcoolF   Float?
+  oemTargetSuperheatF Float?
+  notes               String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  jobs         HvacJob[]
+  readingSets  HvacReadingSet[]
+
+  @@index([tenantId])
+  @@index([locationId])
+}
+
+model HvacJob {
+  id                   String            @id @default(cuid())
+  tenantId             String
+  tenant               Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobNumber            Int
+  customerId           String
+  customer             HvacCustomer      @relation(fields: [customerId], references: [id])
+  locationId           String
+  location             HvacLocation      @relation(fields: [locationId], references: [id])
+  equipmentId          String?
+  equipment            HvacEquipment?    @relation(fields: [equipmentId], references: [id])
+  assignedUserId       String?
+  scheduledStart       DateTime
+  scheduledEnd         DateTime?
+  jobType              HvacJobType       @default(service)
+  priority             HvacJobPriority   @default(NORMAL)
+  complaint            String            @db.Text
+  status               HvacJobStatus     @default(SCHEDULED)
+  officeNotes          String?           @db.Text
+  techNotes            String?           @db.Text
+  legacyFieldTechJobId String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  readingSets HvacReadingSet[]
+  quotes      HvacQuote[]
+  invoice     HvacInvoice?
+  report      HvacReport?
+
+  @@unique([tenantId, jobNumber])
+  @@index([tenantId])
+  @@index([assignedUserId])
+  @@index([scheduledStart])
+  @@index([status])
+}
+
+model HvacReadingSet {
+  id               String             @id @default(cuid())
+  tenantId         String
+  tenant           Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobId            String
+  job              HvacJob            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  equipmentId      String?
+  equipment        HvacEquipment?     @relation(fields: [equipmentId], references: [id])
+  kind             HvacReadingKind    @default(TEST_IN)
+  mode             HvacReadingMode    @default(COOLING)
+  source           HvacReadingSource  @default(MANUAL)
+  capturedAt       DateTime
+  capturedByUserId String
+  refrigerant      HvacRefrigerantType?
+  suctionPsig      Float?
+  liquidPsig       Float?
+  suctionLineTempF Float?
+  liquidLineTempF  Float?
+  dischargeTempF   Float?
+  outdoorDbF       Float?
+  indoorWbF        Float?
+  returnDbF        Float?
+  supplyDbF        Float?
+  returnWbF        Float?
+  supplyWbF        Float?
+  returnStaticInWc Float?
+  supplyStaticInWc Float?
+  voltageL1        Float?
+  voltageL2        Float?
+  currentL1        Float?
+  currentL2        Float?
+  capacitanceMfd   Float?
+  suctionDewF      Float?
+  liquidBubbleF    Float?
+  superheatF       Float?
+  subcoolingF      Float?
+  deltaTF          Float?
+  tespInWc         Float?
+  calcVersion      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  checks HvacDiagnosticCheck[]
+
+  @@index([tenantId])
+  @@index([jobId])
+}
+
+model HvacDiagnosticCheck {
+  id            String               @id @default(cuid())
+  tenantId      String
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  readingSetId  String
+  readingSet    HvacReadingSet       @relation(fields: [readingSetId], references: [id], onDelete: Cascade)
+  checkKey      String
+  label         String
+  measuredValue String?
+  referenceText String
+  result        HvacDiagnosticResult
+  explanation   String               @db.Text
+  ruleVersion   String               @default("phase1-v1")
+  createdAt     DateTime             @default(now())
+
+  @@index([tenantId])
+  @@index([readingSetId])
+}
+
+model HvacPriceItem {
+  id             String            @id @default(cuid())
+  tenantId       String
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code           String?
+  name           String
+  description    String?
+  kind           HvacPriceItemKind @default(SERVICE)
+  unitPriceCents Int
+  taxable        Boolean           @default(true)
+  active         Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  quoteLines HvacQuoteLine[]
+
+  @@index([tenantId])
+}
+
+model HvacQuote {
+  id          String          @id @default(cuid())
+  tenantId    String
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         HvacJob         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  quoteNumber Int
+  status      HvacQuoteStatus @default(DRAFT)
+  presentedAt DateTime?
+  decidedAt   DateTime?
+  notes       String?         @db.Text
+  lockedAt    DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  options       HvacQuoteOption[]
+  approval      HvacApproval?
+  approvalLinks HvacApprovalLink[]
+  invoices      HvacInvoice[]
+
+  @@unique([tenantId, quoteNumber])
+  @@index([tenantId])
+  @@index([jobId])
+}
+
+model HvacQuoteOption {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quoteId       String
+  quote         HvacQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  position      Int
+  name          String
+  summary       String?
+  subtotalCents Int      @default(0)
+  taxCents      Int      @default(0)
+  totalCents    Int      @default(0)
+  selected      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  lines      HvacQuoteLine[]
+  approvals  HvacApproval[]
+
+  @@index([tenantId])
+  @@index([quoteId])
+}
+
+model HvacQuoteLine {
+  id             String         @id @default(cuid())
+  tenantId       String
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  optionId       String
+  option         HvacQuoteOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  priceItemId    String?
+  priceItem      HvacPriceItem? @relation(fields: [priceItemId], references: [id])
+  description    String
+  quantity       Decimal        @db.Decimal(12, 4)
+  unitPriceCents Int
+  lineTotalCents Int
+  taxable        Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([tenantId])
+  @@index([optionId])
+}
+
+model HvacApproval {
+  id           String               @id @default(cuid())
+  tenantId     String
+  tenant       Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quoteId      String               @unique
+  quote        HvacQuote            @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  optionId     String
+  option       HvacQuoteOption      @relation(fields: [optionId], references: [id])
+  decision     HvacApprovalDecision
+  signerName   String
+  signaturePng String               @db.Text
+  signedAt     DateTime
+  method       HvacApprovalMethod
+  ipHash       String?
+  tokenId      String?
+  createdAt    DateTime             @default(now())
+
+  @@index([tenantId])
+}
+
+model HvacApprovalLink {
+  id        String    @id @default(cuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quoteId   String
+  quote     HvacQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([quoteId])
+}
+
+model HvacInvoice {
+  id            String            @id @default(cuid())
+  tenantId      String
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobId         String            @unique
+  job           HvacJob           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  quoteId       String?
+  quote         HvacQuote?        @relation(fields: [quoteId], references: [id])
+  invoiceNumber String
+  status        HvacInvoiceStatus @default(DRAFT)
+  issuedAt      DateTime
+  dueAt         DateTime?
+  subtotalCents Int
+  taxCents      Int
+  totalCents    Int
+  paidCents     Int               @default(0)
+  notes         String?           @db.Text
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  lines    HvacInvoiceLine[]
+  payments HvacPayment[]
+
+  @@unique([tenantId, invoiceNumber])
+  @@index([tenantId])
+}
+
+model HvacInvoiceLine {
+  id             String      @id @default(cuid())
+  tenantId       String
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  invoice        HvacInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description    String
+  quantity       Decimal     @db.Decimal(12, 4)
+  unitPriceCents Int
+  lineTotalCents Int
+  taxable        Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+
+  @@index([tenantId])
+  @@index([invoiceId])
+}
+
+model HvacPayment {
+  id               String            @id @default(cuid())
+  tenantId         String
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoiceId        String
+  invoice          HvacInvoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amountCents      Int
+  method           HvacPaymentMethod
+  reference        String?
+  receivedAt       DateTime
+  recordedByUserId String
+  createdAt        DateTime          @default(now())
+
+  @@index([tenantId])
+  @@index([invoiceId])
+}
+
+model HvacReport {
+  id                   String           @id @default(cuid())
+  tenantId             String
+  tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobId                String           @unique
+  job                  HvacJob          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status               HvacReportStatus @default(DRAFT)
+  customerSummary      String           @default("") @db.Text
+  recommendations      String           @default("") @db.Text
+  snapshotJson         Json             @default("{}")
+  finalizedAt          DateTime?
+  reportTokenHash      String?
+  reportTokenExpiresAt DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  @@index([tenantId])
+}
+
+model HvacAuditEvent {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actorUserId String?
+  entity      String
+  entityId    String
+  action      String
+  at          DateTime @default(now())
+  detail      Json     @default("{}")
+
+  @@index([tenantId])
+  @@index([entity, entityId])
 }

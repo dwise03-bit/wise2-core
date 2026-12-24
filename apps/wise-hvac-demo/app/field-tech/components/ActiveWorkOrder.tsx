@@ -72,7 +72,12 @@ export function ActiveWorkOrder({
 
   return (
     <>
-      <FieldHeader title="JOB" subtitle="WORK ORDER" badgeLabel="WO" badgeValue={selected?.id || '—'} />
+      <FieldHeader
+        title="JOB"
+        subtitle="WORK ORDER"
+        badgeLabel="WO"
+        badgeValue={selected?.jobNumber != null ? `#${selected.jobNumber}` : '—'}
+      />
       <div className="imp-scroll">
         <div className="imp-scroll-inner">
           {loading ? <p className="imp-empty">Loading work orders…</p> : null}
@@ -83,7 +88,10 @@ export function ActiveWorkOrder({
               <button key={job.id} type="button" className="imp-job-btn" data-active={selected?.id === job.id} onClick={() => onSelect(job.id)}>
                 <strong style={{ display: 'block' }}>{job.customerName}</strong>
                 <p style={{ margin: '6px 0 0', color: '#98A2AC', fontSize: 12 }}>{job.complaint || 'Complaint not provided'}</p>
-                <small style={{ display: 'block', marginTop: 8, color: '#66717A' }}>{JOB_STATUS_LABELS[job.status]} · {job.id}</small>
+                <small style={{ display: 'block', marginTop: 8, color: '#66717A' }}>
+                  {JOB_STATUS_LABELS[job.status]}
+                  {job.jobNumber != null ? ` · #${job.jobNumber}` : ''}
+                </small>
               </button>
             ))}
             {jobs.length === 0 ? <p className="imp-empty">No work order is assigned.</p> : null}
@@ -93,7 +101,10 @@ export function ActiveWorkOrder({
             <>
               <section className="imp-panel" id="work-order">
                 <h2>WORK ORDER</h2>
-                <div className="imp-kv"><span>Number</span><Unknown value={selected.id} /></div>
+                <div className="imp-kv">
+                  <span>Number</span>
+                  <Unknown value={selected.jobNumber != null ? `#${selected.jobNumber}` : undefined} />
+                </div>
                 <div className="imp-kv"><span>Customer</span><Unknown value={selected.customerName} /></div>
                 <div className="imp-kv"><span>Site</span><Unknown value={selected.address} /></div>
                 <div className="imp-kv"><span>Contact</span><Unknown value={selected.customerPhone} /></div>

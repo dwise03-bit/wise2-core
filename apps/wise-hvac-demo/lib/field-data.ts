@@ -33,6 +33,7 @@ export type ServiceEvent = {
 
 export type FieldJob = {
   id: string;
+  jobNumber?: number;
   technicianId: string;
   customerName: string;
   customerPhone: string;
@@ -59,6 +60,8 @@ export type FieldJob = {
     location?: string;
     assetId?: string;
     nominalCapacity?: string;
+    oemTargetSuperheatF?: number | null;
+    oemTargetSubcoolF?: number | null;
   };
   serviceHistory: ServiceEvent[];
   updatedAt: string;

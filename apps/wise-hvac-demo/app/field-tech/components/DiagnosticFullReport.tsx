@@ -1,14 +1,17 @@
 'use client';
 
 import type { ImpDiagnosticViewModel } from '@/lib/imp-diagnostics';
+import { formatDateTimeInTimeZone } from '@/lib/office-format';
 
 export function DiagnosticFullReport({
   model,
   customerName,
+  companyTimeZone = 'America/New_York',
   onClose,
 }: {
   model: ImpDiagnosticViewModel;
   customerName?: string;
+  companyTimeZone?: string;
   onClose: () => void;
 }) {
   return (
@@ -17,7 +20,9 @@ export function DiagnosticFullReport({
         <h3>FULL DIAGNOSTIC REPORT</h3>
         <p>
           {customerName || 'Job'} · System {model.systemId}
-          {model.generatedAt ? ` · ${new Date(model.generatedAt).toLocaleString()}` : ''}
+          {model.generatedAt
+            ? ` · ${formatDateTimeInTimeZone(model.generatedAt, companyTimeZone)}`
+            : ''}
         </p>
         <p><strong style={{ color: '#F4F7F8' }}>{model.heroTitle}</strong> — {model.faultName}</p>
         <p>{model.explanation}</p>

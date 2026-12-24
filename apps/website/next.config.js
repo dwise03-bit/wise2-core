@@ -1,7 +1,10 @@
+const { hvacPlatformNextRedirects } = require('@wise2/hvac-platform/redirects');
+
 /** @type {import('next).NextConfig} */
 const nextConfig = {
   output: 'standalone',
   trailingSlash: false,
+  transpilePackages: ['@wise2/hvac-platform'],
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
   generateBuildId: async () => {
@@ -91,6 +94,7 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  redirects: async () => hvacPlatformNextRedirects(),
 };
 
 module.exports = nextConfig;
