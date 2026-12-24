@@ -40,6 +40,13 @@ export default async function OfficeJobDetailPage({ params }: { params: { id: st
   }
 
   const jobNumber = job.jobNumber as number | undefined;
+  let taxRateBps = 0;
+  try {
+    const settings = await suiteJsonServer<{ taxRateBps?: number }>('settings');
+    taxRateBps = settings.taxRateBps ?? 0;
+  } catch {
+    taxRateBps = 0;
+  }
 
   return (
     <div>
@@ -57,6 +64,7 @@ export default async function OfficeJobDetailPage({ params }: { params: { id: st
         quotes={quotes}
         invoice={invoice}
         report={report}
+        taxRateBps={taxRateBps}
       />
     </div>
   );

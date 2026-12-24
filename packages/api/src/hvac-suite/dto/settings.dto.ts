@@ -36,4 +36,8 @@ export class UpdateHvacSettingsDto {
   @IsOptional()
   @IsString()
   paymentTermsText?: string;
+
+  @IsOptional()
+  @IsString()
+  timeZone?: string;
 }

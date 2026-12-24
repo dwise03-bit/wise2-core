@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { suiteJson } from '@/lib/suite-api';
 import { webBasePath } from '@/lib/hvac-public';
 import { formatMoney, orDash, personName } from '@/lib/office-format';
 import { nextJobStatuses } from '@/lib/job-transitions';
 import { HvacReadingSetTable } from '@/components/hvac/HvacReadingSetTable';
+import { QuoteBuilder } from './QuoteBuilder';
+import { PaymentForm } from './PaymentForm';
 
 type TabId = 'status' | 'readings' | 'quote' | 'invoice' | 'report';
 
@@ -18,19 +20,11 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'report', label: 'Report' },
 ];
 
-type QuoteOption = {
-  id?: string;
-  position?: number;
-  name?: string;
-  totalCents?: number;
-  lines?: { description?: string; quantity?: number; unitPriceCents?: number }[];
-};
-
-type Quote = {
+type QuoteListItem = {
   id: string;
   quoteNumber?: number;
   status?: string;
-  options?: QuoteOption[];
+  options?: unknown[];
 };
 
 type Invoice = {
@@ -48,6 +42,11 @@ type Report = {
   recommendations?: string | null;
 };
 
+type TeamMember = {
+  userId: string;
+  displayName: string;
+};
+
 type Props = {
   jobId: string;
   job: Record<string, unknown>;
@@ -55,26 +54,51 @@ type Props = {
   quotes: unknown[];
   invoice: unknown | null;
   report: unknown | null;
+  taxRateBps?: number;
 };
 
 const fieldClass =
   'mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white';
 
-export function JobDetailTabs({ jobId, job, readings, quotes, invoice, report }: Props) {
+function quoteLocked(status: string | undefined): boolean {
+  return status === 'APPROVED' || status === 'DECLINED';
+}
+
+export function JobDetailTabs({
+  jobId,
+  job,
+  readings,
+  quotes,
+  invoice,
+  report,
+}: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>('status');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [approvalUrl, setApprovalUrl] = useState<string | null>(null);
   const [reportShareUrl, setReportShareUrl] = useState<string | null>(null);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [assignedUserId, setAssignedUserId] = useState(
+    (job.assignedUserId as string | null | undefined) ?? '',
+  );
 
   const status = String(job.status ?? '');
   const transitions = useMemo(() => nextJobStatuses(status), [status]);
   const customer = job.customer as { firstName?: string; lastName?: string } | undefined;
-  const quoteList = quotes as Quote[];
+  const quoteList = quotes as QuoteListItem[];
   const invoiceData = invoice as Invoice | null;
   const reportData = report as Report | null;
-  const assignedUserId = (job.assignedUserId as string | null | undefined) ?? '';
+
+  useEffect(() => {
+    setAssignedUserId((job.assignedUserId as string | null | undefined) ?? '');
+  }, [job.assignedUserId]);
+
+  useEffect(() => {
+    suiteJson<TeamMember[]>('team/members')
+      .then(setTeam)
+      .catch(() => setTeam([]));
+  }, []);
 
   async function patchJob(body: Record<string, unknown>) {
     setPending(true);
@@ -98,30 +122,6 @@ export function JobDetailTabs({ jobId, job, readings, quotes, invoice, report }:
       setTab('quote');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create quote');
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function addQuoteOption(quoteId: string, position: number) {
-    const name = window.prompt(`Option ${position} name`, `Option ${position}`);
-    if (!name) return;
-    const desc = window.prompt('Line item description', 'Service repair') ?? 'Service repair';
-    const unit = Number(window.prompt('Unit price (USD)', '250') ?? '250');
-    setPending(true);
-    setError(null);
-    try {
-      await suiteJson(`quotes/${quoteId}/options`, {
-        method: 'POST',
-        body: {
-          position,
-          name,
-          lines: [{ description: desc, quantity: 1, unitPriceCents: Math.round(unit * 100) }],
-        },
-      });
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save option');
     } finally {
       setPending(false);
     }
@@ -161,26 +161,6 @@ export function JobDetailTabs({ jobId, job, readings, quotes, invoice, report }:
       setTab('invoice');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invoice failed — need approved quote with selected option');
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function recordPayment(invoiceId: string, amountCents: number) {
-    setPending(true);
-    setError(null);
-    try {
-      await suiteJson(`invoices/${invoiceId}/payments`, {
-        method: 'POST',
-        body: {
-          amountCents,
-          method: 'CARD',
-          receivedAt: new Date().toISOString(),
-        },
-      });
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment failed');
     } finally {
       setPending(false);
     }
@@ -251,21 +231,24 @@ export function JobDetailTabs({ jobId, job, readings, quotes, invoice, report }:
             <span className="text-slate-500">Office notes:</span> {orDash(job.officeNotes as string)}
           </p>
           <label className="block text-slate-400">
-            Assigned user ID
-            <input
+            Assigned technician
+            <select
               className={fieldClass}
-              defaultValue={assignedUserId}
-              id="assign-user-id"
-              placeholder="Wise² user UUID"
-            />
+              value={assignedUserId}
+              onChange={(e) => setAssignedUserId(e.target.value)}
+            >
+              <option value="">Unassigned</option>
+              {team.map((member) => (
+                <option key={member.userId} value={member.userId}>
+                  {member.displayName}
+                </option>
+              ))}
+            </select>
           </label>
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              const el = document.getElementById('assign-user-id') as HTMLInputElement;
-              void patchJob({ assignedUserId: el.value || null });
-            }}
+            onClick={() => void patchJob({ assignedUserId: assignedUserId || null })}
             className="rounded-full bg-white/10 px-4 py-2 text-xs font-medium text-white hover:bg-white/15 disabled:opacity-60"
           >
             Save assignment
@@ -306,55 +289,19 @@ export function JobDetailTabs({ jobId, job, readings, quotes, invoice, report }:
             <p className="wise-panel p-6 text-sm text-slate-400">No quotes for this job.</p>
           ) : (
             quoteList.map((quote) => (
-              <div key={quote.id} className="wise-panel space-y-3 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium text-white">Quote #{quote.quoteNumber ?? '—'}</p>
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{quote.status}</span>
-                </div>
-                <ul className="space-y-1 text-sm text-slate-300">
-                  {(quote.options ?? []).map((opt) => (
-                    <li key={opt.id ?? opt.position}>
-                      {opt.name ?? `Option ${opt.position}`} — {formatMoney(opt.totalCents)}
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex flex-wrap gap-2">
-                  {[1, 2, 3].map((pos) => (
-                    <button
-                      key={pos}
-                      type="button"
-                      disabled={pending}
-                      onClick={() => void addQuoteOption(quote.id, pos)}
-                      className="rounded-full bg-white/10 px-3 py-1 text-xs text-white disabled:opacity-60"
-                    >
-                      Add option {pos}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => void createApprovalLink(quote.id)}
-                    className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs text-emerald-100 disabled:opacity-60"
-                  >
-                    Approval link
-                  </button>
-                  {!invoiceData ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => void createInvoice(quote.id)}
-                      className="rounded-full bg-white/10 px-3 py-1 text-xs text-white disabled:opacity-60"
-                    >
-                      Create invoice
-                    </button>
-                  ) : null}
-                </div>
-                {approvalUrl ? (
-                  <p className="break-all text-xs text-cyan-200">Copied: {approvalUrl}</p>
-                ) : null}
-              </div>
+              <QuoteBuilder
+                key={quote.id}
+                quote={quote as Parameters<typeof QuoteBuilder>[0]['quote']}
+                disabled={pending || quoteLocked(quote.status)}
+                onApprovalLink={() => void createApprovalLink(quote.id)}
+                onCreateInvoice={() => void createInvoice(quote.id)}
+                showCreateInvoice={!invoiceData}
+              />
             ))
           )}
+          {approvalUrl ? (
+            <p className="break-all text-xs text-cyan-200">Copied approval URL: {approvalUrl}</p>
+          ) : null}
         </div>
       ) : null}
 
@@ -376,20 +323,27 @@ export function JobDetailTabs({ jobId, job, readings, quotes, invoice, report }:
               <p>
                 <span className="text-slate-500">Paid:</span> {formatMoney(invoiceData.paidCents)}
               </p>
-              <button
-                type="button"
+              <PaymentForm
+                invoiceId={invoiceData.id}
+                totalCents={invoiceData.totalCents}
+                paidCents={invoiceData.paidCents}
                 disabled={pending}
-                onClick={() => {
-                  const raw = window.prompt('Payment amount USD', '100');
-                  if (!raw) return;
-                  const cents = Math.round(Number(raw) * 100);
-                  if (!Number.isFinite(cents) || cents < 1) return;
-                  void recordPayment(invoiceData.id, cents);
+                onSubmit={async (body) => {
+                  setPending(true);
+                  setError(null);
+                  try {
+                    await suiteJson(`invoices/${invoiceData.id}/payments`, {
+                      method: 'POST',
+                      body,
+                    });
+                    router.refresh();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Payment failed');
+                  } finally {
+                    setPending(false);
+                  }
                 }}
-                className="rounded-full bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-60"
-              >
-                Record payment
-              </button>
+              />
             </>
           )}
         </div>

@@ -4,11 +4,21 @@ export function formatMoney(cents: number | null | undefined): string {
 }
 
 export function formatWhen(iso: string | null | undefined): string {
+  return formatDateTimeInTimeZone(iso);
+}
+
+/** Format an ISO instant in an IANA timezone (e.g. America/New_York). */
+export function formatDateTimeInTimeZone(
+  iso: string | null | undefined,
+  timeZone?: string,
+): string {
   if (!iso) return '—';
   try {
-    return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(
-      new Date(iso),
-    );
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: timeZone ?? undefined,
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(iso));
   } catch {
     return iso;
   }

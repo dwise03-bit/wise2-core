@@ -18,6 +18,7 @@ import { HvacPaymentsService } from './services/hvac-payments.service';
 import { HvacPriceItemsService } from './services/hvac-price-items.service';
 import { HvacDashboardService } from './services/hvac-dashboard.service';
 import { HvacLeadsService } from './services/hvac-leads.service';
+import { HvacTeamService } from './services/hvac-team.service';
 import { HvacQuotesService } from './services/hvac-quotes.service';
 import { HvacReadingsService } from './services/hvac-readings.service';
 import { HvacReportsService } from './services/hvac-reports.service';
@@ -53,6 +54,7 @@ import { HvacNumberingService } from './services/numbering.service';
     HvacPriceItemsService,
     HvacDashboardService,
     HvacLeadsService,
+    HvacTeamService,
   ],
   exports: [HvacJobsService, HvacReadingsService],
 })

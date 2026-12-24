@@ -1,16 +1,18 @@
 import Link from 'next/link';
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
-import { formatMoney } from '@/lib/office-format';
+import { formatDateTimeInTimeZone, formatMoney } from '@/lib/office-format';
 
 export const dynamic = 'force-dynamic';
 
 type DashboardStats = {
   leadsNew: number;
+  jobsScheduled: number;
   jobsInProgress: number;
   openEstimatesCount: number;
-  openEstimatesCents: number;
+  openEstimatesUpToCents: number;
   cashCollectedMonthCents: number;
   openInvoicesCents: number;
+  companyTimeZone?: string;
   computedAt?: string;
 };
 
@@ -21,11 +23,12 @@ const KPI_CARDS: {
   format: 'money' | 'count';
 }[] = [
   { key: 'leadsNew', label: 'New leads', href: '/office/leads', format: 'count' },
+  { key: 'jobsScheduled', label: 'Jobs scheduled', href: '/office/jobs', format: 'count' },
   { key: 'jobsInProgress', label: 'Jobs in progress', href: '/office/jobs', format: 'count' },
   { key: 'openEstimatesCount', label: 'Open estimates', href: '/office/estimates', format: 'count' },
   {
-    key: 'openEstimatesCents',
-    label: 'Open estimate value',
+    key: 'openEstimatesUpToCents',
+    label: 'Open estimates, up to',
     href: '/office/estimates',
     format: 'money',
   },
@@ -37,7 +40,7 @@ const KPI_CARDS: {
   },
   {
     key: 'openInvoicesCents',
-    label: 'Open invoice balance',
+    label: 'Open invoice balance (sent, unpaid)',
     href: '/office/invoices',
     format: 'money',
   },
@@ -55,14 +58,16 @@ export default async function OfficeDashboardPage() {
 
   const zeros: DashboardStats = {
     leadsNew: 0,
+    jobsScheduled: 0,
     jobsInProgress: 0,
     openEstimatesCount: 0,
-    openEstimatesCents: 0,
+    openEstimatesUpToCents: 0,
     cashCollectedMonthCents: 0,
     openInvoicesCents: 0,
   };
 
   const data = stats ?? zeros;
+  const timeZone = stats?.companyTimeZone ?? 'America/New_York';
 
   function displayValue(key: keyof DashboardStats, format: 'money' | 'count') {
     const raw = data[key];
@@ -75,10 +80,12 @@ export default async function OfficeDashboardPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold text-white">Dashboard</h2>
-          <p className="text-sm text-slate-400">Live KPIs from your HVAC suite tenant.</p>
+          <p className="text-sm text-slate-400">Live KPIs from your company workspace.</p>
         </div>
         {stats?.computedAt ? (
-          <p className="text-xs text-slate-500">Updated {new Date(stats.computedAt).toLocaleString()}</p>
+          <p className="text-xs text-slate-500">
+            Updated {formatDateTimeInTimeZone(stats.computedAt, timeZone)}
+          </p>
         ) : null}
       </div>
 

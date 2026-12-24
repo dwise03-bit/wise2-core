@@ -148,7 +148,20 @@ export class HvacQuotesService {
             },
           });
 
-      if (dto.lines?.length) {
+      if (dto.lines) {
+        if (dto.id) {
+          const keepIds = new Set(
+            dto.lines.map((l) => l.id).filter((id): id is string => Boolean(id)),
+          );
+          const existing = await tx.hvacQuoteLine.findMany({
+            where: withTenant(tenantId, { optionId: option.id }),
+          });
+          for (const row of existing) {
+            if (!keepIds.has(row.id)) {
+              await tx.hvacQuoteLine.delete({ where: { id: row.id } });
+            }
+          }
+        }
         for (const line of dto.lines) {
           await this.upsertLine(tenantId, option.id, line, tx);
         }

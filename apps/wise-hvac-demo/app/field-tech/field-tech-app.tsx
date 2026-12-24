@@ -301,7 +301,11 @@ export function FieldTechApp() {
         const detail = await response.json().catch(() => ({}));
         throw new Error((detail as { error?: string }).error || 'Server could not save readings.');
       }
-      setMessage(kind === 'TEST_IN' ? 'Test-in readings synced to WISE².' : 'Test-out readings synced to WISE².');
+      setMessage(
+        kind === 'TEST_IN'
+          ? 'Before-repair readings synced to WISE².'
+          : 'After-repair readings synced to WISE².',
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Readings saved locally; sync failed.');
     }

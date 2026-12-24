@@ -260,16 +260,20 @@ function RepairPanel({
         </select>
         <input className="wise-input" value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Repair performed" />
         <textarea className="wise-input" value={repairNotes} onChange={(event) => setRepairNotes(event.target.value)} placeholder="Technician notes" />
-        <button type="button" className="imp-ghost-btn" onClick={onCaptureTestIn}>CAPTURE TEST-IN</button>
-        <button type="button" className="imp-ghost-btn" onClick={onCaptureTestOut}>CAPTURE TEST-OUT</button>
+        <button type="button" className="imp-ghost-btn" onClick={onCaptureTestIn}>
+          CAPTURE BEFORE REPAIR
+        </button>
+        <button type="button" className="imp-ghost-btn" onClick={onCaptureTestOut}>
+          CAPTURE AFTER REPAIR
+        </button>
         <button type="button" className="imp-primary" onClick={() => onRepair(kind, summary, repairNotes)}>SAVE REPAIR</button>
       </section>
       <section className="imp-panel">
-        <h2>TEST-IN / TEST-OUT</h2>
+        <h2>BEFORE / AFTER REPAIR</h2>
         <p className="imp-empty" style={{ textAlign: 'left' }}>A numeric change is not automatically an improvement. Status is technician-verified.</p>
         <table className="imp-compare">
           <thead>
-            <tr><th>Parameter</th><th>Test in</th><th>Test out</th><th>Change</th><th>Status</th></tr>
+            <tr><th>Parameter</th><th>Before repair</th><th>After repair</th><th>Change</th><th>Status</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (

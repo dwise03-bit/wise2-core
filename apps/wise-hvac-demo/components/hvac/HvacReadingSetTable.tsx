@@ -1,3 +1,5 @@
+import { checkResultPlain, readingKindLabel } from '@/lib/reading-labels';
+
 type DiagnosticCheck = {
   label: string;
   result: string;
@@ -77,13 +79,14 @@ function formatVal(value: unknown): string {
 function sourceBadge(source: string | undefined) {
   if (!source) return null;
   const sim = source === 'SIMULATED';
+  const label = sim ? 'Simulated' : source === 'MANUAL' ? 'Manual entry' : source;
   return (
     <span
       className={`ml-2 text-[10px] uppercase tracking-wide ${
         sim ? 'text-amber-300' : 'text-slate-500'
       }`}
     >
-      {source}
+      {label}
     </span>
   );
 }
@@ -105,7 +108,7 @@ export function HvacReadingSetTable({ sets }: { sets: unknown[] }) {
           <section key={set.id ?? index} className="rounded-xl border border-white/10">
             <header className="border-b border-white/10 bg-white/5 px-4 py-3">
               <p className="text-sm font-medium text-white">
-                {set.kind ?? 'Reading'} · {set.mode ?? '—'}
+                {readingKindLabel(set.kind)} · {set.mode ?? '—'}
                 {sourceBadge(set.source)}
               </p>
               <p className="text-xs text-slate-500">
@@ -150,7 +153,7 @@ export function HvacReadingSetTable({ sets }: { sets: unknown[] }) {
                     <li key={i} className="rounded-lg bg-black/25 p-3 text-sm">
                       <div className="flex flex-wrap justify-between gap-2 font-medium text-slate-200">
                         <span>{check.label}</span>
-                        <span className="text-cyan-200">{check.result}</span>
+                        <span className="text-cyan-200">{checkResultPlain(check.result)}</span>
                       </div>
                       {check.measuredValue || check.referenceText ? (
                         <p className="mt-1 text-xs text-slate-500">

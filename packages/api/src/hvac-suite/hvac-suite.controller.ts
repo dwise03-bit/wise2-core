@@ -46,6 +46,7 @@ import { HvacSettingsService } from './services/hvac-settings.service';
 import { HvacDashboardService } from './services/hvac-dashboard.service';
 import { HvacLeadsService } from './services/hvac-leads.service';
 import { HvacAccessService } from './services/hvac-access.service';
+import { HvacTeamService } from './services/hvac-team.service';
 import { ConvertLeadDto } from './dto/leads.dto';
 
 @ApiTags('HVAC Suite')
@@ -68,6 +69,7 @@ export class HvacSuiteController {
     private readonly dashboard: HvacDashboardService,
     private readonly leads: HvacLeadsService,
     private readonly access: HvacAccessService,
+    private readonly team: HvacTeamService,
   ) {}
 
   @Get('dashboard')
@@ -77,6 +79,12 @@ export class HvacSuiteController {
   ) {
     this.access.assertOffice(role);
     return this.dashboard.getStats(tenantId);
+  }
+
+  @Get('team/members')
+  listTeamMembers(@HvacTenantId() tenantId: string, @HvacRole() role: TenantRole) {
+    this.access.assertOffice(role);
+    return this.team.listAssignable(tenantId);
   }
 
   @Get('leads')

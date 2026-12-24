@@ -4,18 +4,68 @@ import { TenantRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTenant } from '../../common/prisma/tenant-isolation';
 import { HvacAccessService } from './hvac-access.service';
-import { publicReportJobSlice } from '../public-payload.util';
+import { publicCustomerLabel } from '../public-payload.util';
+import { buildPublicReportView, type ReadingSetRow } from '../public-report-payload';
 import { SaveHvacReportDto, ShareReportDto } from '../dto/reports.dto';
+import { HvacNumberingService } from './numbering.service';
 
 @Injectable()
 export class HvacReportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: HvacAccessService,
+    private readonly numbering: HvacNumberingService,
   ) {}
 
   hashToken(token: string) {
     return createHash('sha256').update(token).digest('hex');
+  }
+
+  private async buildSnapshot(tenantId: string, jobId: string) {
+    const settings = await this.numbering.ensureSettings(tenantId);
+    const readingSets = await this.prisma.hvacReadingSet.findMany({
+      where: withTenant(tenantId, { jobId }),
+      include: { checks: true },
+      orderBy: { capturedAt: 'asc' },
+    });
+
+    const quote = await this.prisma.hvacQuote.findFirst({
+      where: withTenant(tenantId, { jobId, status: 'APPROVED' }),
+      include: {
+        options: { where: { selected: true } },
+        approval: true,
+      },
+      orderBy: { decidedAt: 'desc' },
+    });
+    const selected = quote?.options[0];
+
+    const invoice = await this.prisma.hvacInvoice.findFirst({
+      where: withTenant(tenantId, { jobId }),
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return {
+      company: {
+        displayName: settings.displayName,
+        phone: settings.phone,
+        address: settings.address,
+      },
+      readings: readingSets,
+      approvedWork: selected
+        ? { optionName: selected.name, totalCents: selected.totalCents }
+        : quote?.approval
+          ? { optionName: 'Approved option', totalCents: selected?.totalCents }
+          : null,
+      invoice: invoice
+        ? {
+            invoiceNumber: invoice.invoiceNumber,
+            status: invoice.status,
+            totalCents: invoice.totalCents,
+            paidCents: invoice.paidCents,
+          }
+        : null,
+      timeZone: settings.timeZone ?? 'America/New_York',
+    };
   }
 
   async getForJob(tenantId: string, role: TenantRole, userId: string, jobId: string) {
@@ -33,17 +83,17 @@ export class HvacReportsService {
     this.access.assertWrite(role);
     await this.access.assertJobAccess(tenantId, jobId, userId, role);
 
-    const job = await this.access.getJobForTenant(tenantId, jobId);
-    const readingSets = await this.prisma.hvacReadingSet.findMany({
-      where: withTenant(tenantId, { jobId }),
-      include: { checks: true },
-      orderBy: { capturedAt: 'desc' },
-      take: 5,
+    const job = await this.prisma.hvacJob.findFirst({
+      where: withTenant(tenantId, { id: jobId }),
+      include: { customer: true },
     });
+    if (!job) throw new BadRequestException('Job not found');
 
+    const snapshotExtras = await this.buildSnapshot(tenantId, jobId);
     const snapshotJson = {
-      job,
-      readings: readingSets,
+      ...snapshotExtras,
+      jobNumber: job.jobNumber,
+      customerName: publicCustomerLabel(job.customer),
       ...(dto.snapshotJson ?? {}),
     };
 
@@ -103,30 +153,54 @@ export class HvacReportsService {
         job: {
           include: {
             customer: true,
-            location: true,
-            equipment: true,
           },
         },
       },
     });
     if (!report) throw new BadRequestException('Invalid or expired report link');
-    const snap = report.snapshotJson as Record<string, unknown> | null;
-    return {
+
+    const snap = (report.snapshotJson ?? {}) as Record<string, unknown>;
+    const timeZone =
+      (typeof snap.timeZone === 'string' && snap.timeZone) || 'America/New_York';
+    const readingSets = Array.isArray(snap.readings)
+      ? (snap.readings as ReadingSetRow[])
+      : [];
+
+    const serviceDate = report.finalizedAt
+      ? new Intl.DateTimeFormat('en-US', { timeZone, dateStyle: 'medium' }).format(
+          report.finalizedAt,
+        )
+      : null;
+
+    const customerName =
+      (typeof snap.customerName === 'string' && snap.customerName) ||
+      publicCustomerLabel(report.job.customer);
+
+    return buildPublicReportView({
+      jobNumber: report.job.jobNumber,
+      customerName: customerName || null,
+      serviceDate,
       customerSummary: report.customerSummary,
       recommendations: report.recommendations,
-      snapshot: snap,
-      job: publicReportJobSlice(report.job),
-      company: snap && typeof snap === 'object' && 'company' in snap ? snap.company : undefined,
-      readings: snap && Array.isArray((snap as { readings?: unknown }).readings)
-        ? (snap as { readings: unknown[] }).readings
-        : undefined,
-      checks: snap && Array.isArray((snap as { checks?: unknown }).checks)
-        ? (snap as { checks: unknown[] }).checks
-        : undefined,
-      invoice: snap && typeof snap === 'object' && 'invoice' in snap ? (snap as { invoice: unknown }).invoice : undefined,
-      guidanceNote:
-        'Guidance only. Follow the equipment data plate and manufacturer instructions. The technician makes the final call.',
-      finalizedAt: report.finalizedAt,
-    };
+      company:
+        snap.company && typeof snap.company === 'object'
+          ? (snap.company as { displayName?: string; phone?: string; address?: string })
+          : null,
+      readingSets,
+      approvedWork:
+        snap.approvedWork && typeof snap.approvedWork === 'object'
+          ? (snap.approvedWork as { optionName?: string; totalCents?: number })
+          : null,
+      invoice:
+        snap.invoice && typeof snap.invoice === 'object'
+          ? (snap.invoice as {
+              invoiceNumber?: number;
+              status?: string;
+              totalCents?: number;
+              paidCents?: number;
+            })
+          : null,
+      timeZone,
+    });
   }
 }

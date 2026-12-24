@@ -1,88 +1,73 @@
 import { Injectable } from '@nestjs/common';
-import {
-  HvacInvoiceStatus,
-  HvacJobStatus,
-  HvacQuoteStatus,
-  LeadStatus,
-} from '@prisma/client';
+import { HvacQuoteStatus, LeadStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTenant } from '../../common/prisma/tenant-isolation';
+import {
+  JOB_STATUS_IN_PROGRESS,
+  JOB_STATUS_SCHEDULED_ONLY,
+  startOfMonthInTimeZone,
+  sumOpenEstimateUpToCents,
+  sumOpenInvoiceBalanceCents,
+} from '../hvac-dashboard.metrics';
+import { HvacNumberingService } from './numbering.service';
+
+const DEFAULT_TIMEZONE = 'America/New_York';
 
 @Injectable()
 export class HvacDashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly numbering: HvacNumberingService,
+  ) {}
 
   async getStats(tenantId: string) {
     const now = new Date();
-    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const settings = await this.numbering.ensureSettings(tenantId);
+    const timeZone = (settings as { timeZone?: string }).timeZone ?? DEFAULT_TIMEZONE;
+    const monthStart = startOfMonthInTimeZone(now, timeZone);
 
     const [
       leadsNew,
-      jobsActive,
-      quotesOpen,
-      estimatesOpenCents,
-      cashCollectedMonthCents,
-      invoicesOpenCents,
+      jobsScheduled,
+      jobsInProgress,
+      openQuotes,
+      openInvoices,
+      paymentsMonth,
     ] = await Promise.all([
       this.prisma.lead.count({
         where: withTenant(tenantId, { status: LeadStatus.NEW }),
       }),
       this.prisma.hvacJob.count({
-        where: withTenant(tenantId, {
-          status: {
-            in: [
-              HvacJobStatus.SCHEDULED,
-              HvacJobStatus.DISPATCHED,
-              HvacJobStatus.EN_ROUTE,
-              HvacJobStatus.ON_SITE,
-              HvacJobStatus.DIAGNOSING,
-              HvacJobStatus.QUOTED,
-              HvacJobStatus.APPROVED,
-              HvacJobStatus.IN_REPAIR,
-            ],
-          },
-        }),
+        where: withTenant(tenantId, { status: { in: [...JOB_STATUS_SCHEDULED_ONLY] } }),
       }),
-      this.prisma.hvacQuote.count({
+      this.prisma.hvacJob.count({
+        where: withTenant(tenantId, { status: { in: [...JOB_STATUS_IN_PROGRESS] } }),
+      }),
+      this.prisma.hvacQuote.findMany({
         where: withTenant(tenantId, {
           status: { in: [HvacQuoteStatus.DRAFT, HvacQuoteStatus.PRESENTED] },
         }),
+        select: { status: true, options: { select: { totalCents: true } } },
       }),
-      this.prisma.hvacQuoteOption.aggregate({
-        where: {
-          tenantId,
-          quote: {
-            tenantId,
-            status: { in: [HvacQuoteStatus.DRAFT, HvacQuoteStatus.PRESENTED] },
-          },
-        },
-        _sum: { totalCents: true },
+      this.prisma.hvacInvoice.findMany({
+        where: withTenant(tenantId, {}),
+        select: { status: true, totalCents: true, paidCents: true },
       }),
       this.prisma.hvacPayment.aggregate({
         where: withTenant(tenantId, { receivedAt: { gte: monthStart } }),
         _sum: { amountCents: true },
       }),
-      this.prisma.hvacInvoice.aggregate({
-        where: withTenant(tenantId, {
-          status: {
-            in: [HvacInvoiceStatus.DRAFT, HvacInvoiceStatus.SENT, HvacInvoiceStatus.PART_PAID],
-          },
-        }),
-        _sum: { totalCents: true },
-      }),
     ]);
-
-    const paidMonth = cashCollectedMonthCents._sum.amountCents ?? 0;
-    const openEstimates = estimatesOpenCents._sum.totalCents ?? 0;
-    const openInvoiceBalance = invoicesOpenCents._sum?.totalCents ?? 0;
 
     return {
       leadsNew,
-      jobsInProgress: jobsActive,
-      openEstimatesCount: quotesOpen,
-      openEstimatesCents: openEstimates,
-      cashCollectedMonthCents: paidMonth,
-      openInvoicesCents: openInvoiceBalance,
+      jobsScheduled,
+      jobsInProgress,
+      openEstimatesCount: openQuotes.length,
+      openEstimatesUpToCents: sumOpenEstimateUpToCents(openQuotes),
+      cashCollectedMonthCents: paymentsMonth._sum.amountCents ?? 0,
+      openInvoicesCents: sumOpenInvoiceBalanceCents(openInvoices),
+      companyTimeZone: timeZone,
       computedAt: now.toISOString(),
     };
   }

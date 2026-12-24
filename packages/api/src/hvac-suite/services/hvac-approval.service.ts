@@ -89,6 +89,9 @@ export class HvacApprovalService {
       throw new BadRequestException('Invalid or expired approval link');
     }
     const { quote } = link;
+    const settings = await this.prisma.hvacCompanySettings.findUnique({
+      where: { tenantId: quote.tenantId },
+    });
     return {
       quoteId: quote.id,
       quoteNumber: quote.quoteNumber,
@@ -97,15 +100,27 @@ export class HvacApprovalService {
         id: o.id,
         name: o.name,
         summary: o.summary,
+        subtotalCents: o.subtotalCents,
+        taxCents: o.taxCents,
         totalCents: o.totalCents,
         lines: o.lines.map((line) => ({
           description: line.description,
-          quantity: line.quantity,
+          quantity: Number(line.quantity),
+          unitPriceCents: line.unitPriceCents,
+          taxable: line.taxable,
           lineTotalCents: line.lineTotalCents,
         })),
       })),
       customerName: publicCustomerLabel(quote.job.customer),
       serviceAddressSummary: publicLocationSummary(quote.job.location),
+      company: settings
+        ? {
+            displayName: settings.displayName,
+            phone: settings.phone,
+            address: settings.address,
+            paymentTermsText: settings.paymentTermsText,
+          }
+        : null,
       expiresAt: link.expiresAt,
     };
   }

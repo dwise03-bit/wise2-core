@@ -32,14 +32,17 @@ export function ContractorOfficeNav() {
   }
 
   return (
-    <nav className="flex max-w-3xl flex-wrap gap-2" aria-label="Contractor OS navigation">
+    <nav
+      className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 sm:max-w-3xl sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0"
+      aria-label="Contractor OS navigation"
+    >
       {NAV.map((item) => {
         const active = isActive(item.href, 'exact' in item ? item.exact : false);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:px-4 sm:py-2 sm:text-sm ${
+            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:px-4 sm:py-2 sm:text-sm ${
               active
                 ? 'bg-cyan-500/20 text-cyan-100 ring-1 ring-cyan-400/40'
                 : 'bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'

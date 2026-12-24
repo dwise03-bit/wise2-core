@@ -8112,6 +8112,7 @@ model HvacCompanySettings {
   subcoolToleranceF   Float  @default(3)
   superheatToleranceF Float  @default(3)
   paymentTermsText    String?
+  timeZone            String   @default("America/New_York")
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
