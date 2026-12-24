@@ -2,11 +2,19 @@ package com.wise2.fieldtech.domain.calc
 
 /** Refrigerants supported by the local field PT lookup. */
 enum class Refrigerant(val displayName: String) {
-    R410A("R-410A"), R22("R-22"), R32("R-32"), R454B("R-454B");
+    R410A("R-410A"), R22("R-22"), R32("R-32"), R454B("R-454B"), R407C("R-407C"), R134A("R-134a");
 
     companion object {
         fun parse(value: String?): Refrigerant? = value?.uppercase()?.replace("-", "")?.let {
-            when (it) { "R410A", "410A" -> R410A; "R22", "22" -> R22; "R32", "32" -> R32; "R454B", "454B" -> R454B; else -> null }
+            when (it) {
+                "R410A", "410A" -> R410A
+                "R22", "22" -> R22
+                "R32", "32" -> R32
+                "R454B", "454B" -> R454B
+                "R407C", "407C" -> R407C
+                "R134A", "134A" -> R134A
+                else -> null
+            }
         }
     }
 }
@@ -19,37 +27,55 @@ data class ThermodynamicResult(
 )
 
 /**
- * Deterministic, bounded PT interpolation for field diagnostics. Tables are intentionally
- * explicit and versionable; replace entries with the approved NIST export when licensed data
- * is supplied. Never extrapolate outside the validated pressure range.
+ * Deterministic dew/bubble PT interpolation for field diagnostics. Tables are generated
+ * from CoolProp (see scripts/hvac/generate-pt-tables.py). Follow the equipment data plate
+ * and manufacturer instructions; the technician makes the final call. Never extrapolate.
  */
 object ThermodynamicEngine {
-    private val tables = mapOf(
-        Refrigerant.R410A to listOf(80.0 to 20.0, 100.0 to 32.0, 118.0 to 41.0, 130.0 to 47.0, 150.0 to 55.0, 180.0 to 66.0, 200.0 to 73.0, 230.0 to 82.0, 250.0 to 88.0, 280.0 to 96.0, 300.0 to 101.0, 325.0 to 107.0, 350.0 to 113.0, 400.0 to 124.0, 450.0 to 134.0, 500.0 to 144.0),
-        Refrigerant.R22 to listOf(40.0 to 16.0, 58.0 to 32.0, 70.0 to 41.0, 85.0 to 50.0, 100.0 to 59.0, 120.0 to 70.0, 150.0 to 84.0, 180.0 to 96.0, 200.0 to 101.0, 226.0 to 110.0, 250.0 to 118.0, 278.0 to 125.0),
-        Refrigerant.R32 to listOf(80.0 to 21.0, 100.0 to 33.0, 120.0 to 43.0, 150.0 to 55.0, 180.0 to 66.0, 210.0 to 76.0, 250.0 to 88.0, 300.0 to 102.0, 350.0 to 114.0, 400.0 to 125.0, 450.0 to 135.0),
-        // R-454B values are a conservative field approximation pending an approved dew/bubble table.
-        Refrigerant.R454B to listOf(80.0 to 18.0, 100.0 to 30.0, 120.0 to 40.0, 150.0 to 52.0, 180.0 to 64.0, 220.0 to 78.0, 260.0 to 91.0, 300.0 to 103.0, 350.0 to 116.0, 400.0 to 128.0, 450.0 to 139.0),
-    )
-
     fun saturationF(refrigerant: String?, pressurePsig: Double): Double? =
-        saturationF(Refrigerant.parse(refrigerant), pressurePsig)
+        dewSaturationF(refrigerant, pressurePsig)
 
-    fun saturationF(refrigerant: Refrigerant?, pressurePsig: Double): Double? {
-        if (refrigerant == null || !pressurePsig.isFinite()) return null
-        val table = tables[refrigerant] ?: return null
-        if (pressurePsig !in table.first().first..table.last().first) return null
-        val upper = table.firstOrNull { pressurePsig <= it.first } ?: return table.last().second
-        if (pressurePsig == upper.first) return upper.second
-        val lower = table[table.indexOf(upper) - 1]
-        val ratio = (pressurePsig - lower.first) / (upper.first - lower.first)
-        return (lower.second + ratio * (upper.second - lower.second)).round1()
+    fun dewSaturationF(refrigerant: String?, pressurePsig: Double): Double? =
+        dewSaturationF(Refrigerant.parse(refrigerant), pressurePsig)
+
+    fun bubbleSaturationF(refrigerant: String?, pressurePsig: Double): Double? =
+        bubbleSaturationF(Refrigerant.parse(refrigerant), pressurePsig)
+
+    fun dewSaturationF(refrigerant: Refrigerant?, pressurePsig: Double): Double? =
+        interpolate(GeneratedPtTables.byRefrigerant[refrigerant]?.dew, pressurePsig)
+
+    fun bubbleSaturationF(refrigerant: Refrigerant?, pressurePsig: Double): Double? =
+        interpolate(GeneratedPtTables.byRefrigerant[refrigerant]?.bubble, pressurePsig)
+
+    fun evaluate(
+        refrigerant: String?,
+        suctionPsig: Double?,
+        liquidPsig: Double?,
+        suctionLineF: Double?,
+        liquidLineF: Double?,
+    ): ThermodynamicResult? {
+        val suctionSat = suctionPsig?.let { dewSaturationF(refrigerant, it) } ?: return null
+        val liquidSat = liquidPsig?.let { bubbleSaturationF(refrigerant, it) }
+        return ThermodynamicResult(
+            saturationF = suctionSat,
+            superheatF = suctionLineF?.minus(suctionSat)?.round1(),
+            subcoolingF = liquidSat?.let { sat -> liquidLineF?.let { line -> (sat - line).round1() } },
+        )
     }
 
-    fun evaluate(refrigerant: String?, suctionPsig: Double?, liquidPsig: Double?, suctionLineF: Double?, liquidLineF: Double?): ThermodynamicResult? {
-        val suctionSat = suctionPsig?.let { saturationF(refrigerant, it) } ?: return null
-        val liquidSat = liquidPsig?.let { saturationF(refrigerant, it) }
-        return ThermodynamicResult(saturationF = suctionSat, superheatF = suctionLineF?.minus(suctionSat)?.round1(), subcoolingF = liquidSat?.let { liquidLineF?.let { line -> (it - line).round1() } })
+    private fun interpolate(table: List<PtPair>?, pressurePsig: Double): Double? {
+        if (table == null || table.size < 2 || !pressurePsig.isFinite()) return null
+        val minP = table.first().psig
+        val maxP = table.last().psig
+        if (pressurePsig < minP || pressurePsig > maxP) return null
+        if (pressurePsig == table.first().psig) return table.first().tempF.round1()
+        if (pressurePsig == table.last().psig) return table.last().tempF.round1()
+        val upperIdx = table.indexOfFirst { pressurePsig <= it.psig }
+        if (upperIdx <= 0) return null
+        val lower = table[upperIdx - 1]
+        val upper = table[upperIdx]
+        val ratio = (pressurePsig - lower.psig) / (upper.psig - lower.psig)
+        return (lower.tempF + ratio * (upper.tempF - lower.tempF)).round1()
     }
 
     private fun Double.round1() = kotlin.math.round(this * 10.0) / 10.0

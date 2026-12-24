@@ -10,6 +10,32 @@ function toEpoch(date: Date): number {
 export class FieldtechService {
   constructor(private prisma: PrismaService) {}
 
+  private async assertJobForTechnician(technicianId: string, jobId: string) {
+    const job = await this.prisma.fieldTechJob.findFirst({
+      where: { id: jobId, technicianId },
+    });
+    if (!job) throw new NotFoundException('Job not found');
+    return job;
+  }
+
+  private async assertEquipmentForTechnician(technicianId: string, equipmentId: string) {
+    const job = await this.prisma.fieldTechJob.findFirst({
+      where: { technicianId, equipmentId },
+    });
+    if (!job) throw new NotFoundException('Equipment not found');
+    return job;
+  }
+
+  private async assertEquipmentAssignable(technicianId: string, equipmentId: string) {
+    const onOtherJob = await this.prisma.fieldTechJob.findFirst({
+      where: {
+        equipmentId,
+        technicianId: { not: technicianId },
+      },
+    });
+    if (onOtherJob) throw new NotFoundException('Equipment not found');
+  }
+
   // --- Jobs ---
 
   private jobToDto(job: any) {
@@ -50,13 +76,15 @@ export class FieldtechService {
     return jobs.map((j) => this.jobToDto(j));
   }
 
-  async getJob(id: string) {
-    const job = await this.prisma.fieldTechJob.findUnique({ where: { id } });
-    if (!job) throw new NotFoundException('Job not found');
+  async getJob(technicianId: string, id: string) {
+    const job = await this.assertJobForTechnician(technicianId, id);
     return this.jobToDto(job);
   }
 
   async createJob(technicianId: string, dto: CreateJobDto) {
+    if (dto.equipmentId) {
+      await this.assertEquipmentAssignable(technicianId, dto.equipmentId);
+    }
     const job = await this.prisma.fieldTechJob.create({
       data: {
         technicianId,
@@ -72,7 +100,11 @@ export class FieldtechService {
     return this.jobToDto(job);
   }
 
-  async updateJob(id: string, dto: UpdateJobDto) {
+  async updateJob(technicianId: string, id: string, dto: UpdateJobDto) {
+    await this.assertJobForTechnician(technicianId, id);
+    if (dto.equipmentId) {
+      await this.assertEquipmentAssignable(technicianId, dto.equipmentId);
+    }
     const job = await this.prisma.fieldTechJob.update({
       where: { id },
       data: {
@@ -105,13 +137,14 @@ export class FieldtechService {
     };
   }
 
-  async getEquipment(id: string) {
+  async getEquipment(technicianId: string, id: string) {
+    await this.assertEquipmentForTechnician(technicianId, id);
     const equipment = await this.prisma.fieldTechEquipment.findUnique({ where: { id } });
     if (!equipment) throw new NotFoundException('Equipment not found');
     return this.equipmentToDto(equipment);
   }
 
-  async createEquipment(dto: EquipmentDto) {
+  async createEquipment(technicianId: string, dto: EquipmentDto) {
     const equipment = await this.prisma.fieldTechEquipment.create({
       data: {
         customerName: dto.customerName,
@@ -132,9 +165,13 @@ export class FieldtechService {
     return this.equipmentToDto(equipment);
   }
 
-  async getServiceHistory(equipmentId: string) {
+  async getServiceHistory(technicianId: string, equipmentId: string) {
+    await this.assertEquipmentForTechnician(technicianId, equipmentId);
     const history = await this.prisma.fieldTechServiceHistory.findMany({
-      where: { equipmentId },
+      where: {
+        equipmentId,
+        job: { technicianId },
+      },
       orderBy: { date: 'desc' },
     });
     return history.map((h) => ({
@@ -179,7 +216,8 @@ export class FieldtechService {
     };
   }
 
-  async getReadings(jobId: string) {
+  async getReadings(technicianId: string, jobId: string) {
+    await this.assertJobForTechnician(technicianId, jobId);
     const readings = await this.prisma.fieldTechReading.findMany({
       where: { jobId },
       orderBy: { capturedAt: 'desc' },
@@ -187,7 +225,8 @@ export class FieldtechService {
     return readings.map((r) => this.readingToDto(r));
   }
 
-  async submitReading(dto: ReadingDto) {
+  async submitReading(technicianId: string, dto: ReadingDto) {
+    await this.assertJobForTechnician(technicianId, dto.jobId);
     const reading = await this.prisma.fieldTechReading.create({
       data: {
         jobId: dto.jobId,
@@ -238,13 +277,15 @@ export class FieldtechService {
     };
   }
 
-  async getReport(jobId: string) {
+  async getReport(technicianId: string, jobId: string) {
+    await this.assertJobForTechnician(technicianId, jobId);
     const report = await this.prisma.fieldTechReport.findUnique({ where: { jobId } });
     if (!report) throw new NotFoundException('Report not found');
     return this.reportToDto(report);
   }
 
-  async saveReport(jobId: string, dto: ReportDto) {
+  async saveReport(technicianId: string, jobId: string, dto: ReportDto) {
+    await this.assertJobForTechnician(technicianId, jobId);
     const report = await this.prisma.fieldTechReport.upsert({
       where: { jobId },
       create: {
@@ -276,7 +317,8 @@ export class FieldtechService {
     return this.reportToDto(report);
   }
 
-  async finalizeReport(jobId: string) {
+  async finalizeReport(technicianId: string, jobId: string) {
+    await this.assertJobForTechnician(technicianId, jobId);
     const report = await this.prisma.fieldTechReport.update({
       where: { jobId },
       data: { status: 'FINALIZED' },
