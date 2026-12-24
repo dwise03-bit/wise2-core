@@ -1050,6 +1050,9 @@ importers:
       '@wise2/db':
         specifier: 0.1.0
         version: link:../../packages/db
+      '@wise2/hvac-platform':
+        specifier: workspace:*
+        version: link:../../packages/hvac-platform
       '@wise2/ui-components':
         specifier: 0.1.0
         version: link:../../packages/ui-components
@@ -1147,6 +1150,9 @@ importers:
       '@capacitor-community/bluetooth-le':
         specifier: ^8.3.0
         version: 8.3.0(@capacitor/core@8.5.0)
+      '@wise2/hvac-platform':
+        specifier: workspace:*
+        version: link:../../packages/hvac-platform
       '@wise2/hvac-refrigerant':
         specifier: workspace:*
         version: link:../../packages/hvac-refrigerant
@@ -1640,6 +1646,25 @@ importers:
       tailwindcss:
         specifier: ^3.4.0
         version: 3.4.19
+
+  packages/hvac-platform:
+    dependencies:
+      next:
+        specifier: ^14.0.0
+        version: 14.2.35(@babel/core@7.29.7)(react-dom@18.3.1)(react@18.3.1)
+      react:
+        specifier: ^18.0.0
+        version: 18.3.1
+    devDependencies:
+      '@types/react':
+        specifier: 18.3.31
+        version: 18.3.31
+      typescript:
+        specifier: ^5.3.0
+        version: 5.9.3
+      vitest:
+        specifier: ^0.34.0
+        version: 0.34.6
 
   packages/hvac-refrigerant:
     devDependencies:
