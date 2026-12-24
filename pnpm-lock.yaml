@@ -1147,6 +1147,9 @@ importers:
       '@capacitor-community/bluetooth-le':
         specifier: ^8.3.0
         version: 8.3.0(@capacitor/core@8.5.0)
+      '@wise2/hvac-refrigerant':
+        specifier: workspace:*
+        version: link:../../packages/hvac-refrigerant
       lucide-react:
         specifier: ^0.408.0
         version: 0.408.0(react@18.2.0)
@@ -1646,6 +1649,9 @@ importers:
       typescript:
         specifier: ^5.3.0
         version: 5.9.3
+      vitest:
+        specifier: ^0.34.0
+        version: 0.34.6
 
   packages/ops-protocol:
     devDependencies:
@@ -20970,6 +20976,7 @@ packages:
   /vite-node@0.34.6(@types/node@20.19.43):
     resolution: {integrity: sha512-nlBMJ9x6n7/Amaz6F3zJ97EBwR2FkzhBRxF5e+jE6LA3yi6Wtc2lyTij1OnDMIr34v5g/tVQtsVAzhT0jc5ygA==}
     engines: {node: '>=v14.18.0'}
+    hasBin: true
     dependencies:
       cac: 6.7.14
       debug: 4.4.3

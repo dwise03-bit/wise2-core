@@ -6,10 +6,10 @@ import {
   PT_DATA_VERSION,
   bubbleSaturationF,
   dewSaturationF,
-  mapPrismaRefrigerant,
   subcoolingF,
   superheatF,
 } from '@wise2/hvac-refrigerant';
+import { mapPrismaRefrigerant } from '../refrigerant-map';
 import { HvacAccessService } from './hvac-access.service';
 import { HvacAuditService } from './hvac-audit.service';
 import { HvacDiagnosticsService } from './diagnostics.service';

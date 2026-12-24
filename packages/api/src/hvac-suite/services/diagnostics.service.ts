@@ -10,10 +10,10 @@ import {
   PT_DATA_VERSION,
   bubbleSaturationF,
   dewSaturationF,
-  mapPrismaRefrigerant,
   subcoolingF,
   superheatF,
 } from '@wise2/hvac-refrigerant';
+import { mapPrismaRefrigerant } from '../refrigerant-map';
 
 export type DiagnosticCheckRow = {
   checkKey: string;
