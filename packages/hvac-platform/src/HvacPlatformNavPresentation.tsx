@@ -177,10 +177,10 @@ export function HvacPlatformNavPresentation({
       }
       setMobileOpen(false);
     };
-    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onPointerDown);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
     };
   }, [mobileOpen]);
@@ -230,7 +230,18 @@ export function HvacPlatformNavPresentation({
   );
 
   return (
-    <header style={wrap} className={className} aria-label="WISE² HVAC platform">
+    <header
+      style={wrap}
+      className={className}
+      aria-label="WISE² HVAC platform"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && mobileOpen) {
+          event.preventDefault();
+          setMobileOpen(false);
+          menuToggleRef.current?.focus();
+        }
+      }}
+    >
       <style>{`
         @media (min-width: 768px) {
           [data-hvac-nav-menu-toggle] { display: none !important; }
