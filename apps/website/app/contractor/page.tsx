@@ -276,7 +276,7 @@ export default function ContractorOsPage() {
                 Replaces 7+ Apps
               </div>
               <div
-                className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-4"
+                className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-3"
                 data-layout-check="contractor-replaces-grid"
               >
                 {REPLACES.map(({ icon: Icon, label }) => (
@@ -309,7 +309,7 @@ export default function ContractorOsPage() {
                 }}
                 aria-hidden="true"
               />
-              <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
                 <div>
                   <div className="text-sm font-bold uppercase tracking-[0.2em] text-[#F2B632]">
                     Your Business.
@@ -322,7 +322,7 @@ export default function ContractorOsPage() {
                     the work you approve.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:w-auto">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2 xl:w-auto xl:grid-cols-4">
                   {HERO_BADGES.map(({ icon: Icon, title, desc }) => (
                     <div
                       key={title}
@@ -342,7 +342,7 @@ export default function ContractorOsPage() {
             {/* KPI row */}
             <SamplePreviewLabel id="contractor-kpi-sample-label" />
             <div
-              className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5"
+              className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
               aria-labelledby="contractor-kpi-sample-label"
             >
               {KPIS.map(({ icon: Icon, label, value, meta, delta, tone }) => (
@@ -352,7 +352,7 @@ export default function ContractorOsPage() {
                 >
                   <div className="mb-2 flex min-w-0 items-start gap-2">
                     <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                         tone === 'green'
                           ? 'bg-[#22C55E]/10 text-[#22C55E]'
                           : tone === 'amber'
