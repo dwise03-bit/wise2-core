@@ -4,7 +4,9 @@
   "description": "WISE HVAC Solutions demo experience powered by WISE²",
   "private": true,
   "scripts": {
+    "predev": "pnpm --filter @wise2/hvac-platform build",
     "dev": "next dev -p 3024",
+    "prebuild": "pnpm --filter @wise2/hvac-platform build && pnpm --filter @wise2/hvac-refrigerant build",
     "build": "NODE_ENV=production next build",
     "start": "next start -p 3024",
     "lint": "next lint",
