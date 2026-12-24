@@ -103,6 +103,17 @@ async function main() {
     where: { tenantId: tenant.id },
   });
 
+  const demoOwnerUserId = 'hvac-suite-demo-owner';
+  await prisma.tenantMembership.upsert({
+    where: { tenantId_userId: { tenantId: tenant.id, userId: demoOwnerUserId } },
+    create: {
+      tenantId: tenant.id,
+      userId: demoOwnerUserId,
+      role: 'OWNER',
+    },
+    update: { role: 'OWNER' },
+  });
+
   const job = await prisma.$transaction(async (tx) => {
     const updated = await tx.hvacCompanySettings.update({
       where: { tenantId: tenant.id },
@@ -136,6 +147,7 @@ async function main() {
         equipmentId: equipment.id,
         jobId: job.id,
         jobNumber: job.jobNumber,
+        demoOwnerUserId,
       },
       null,
       2,
