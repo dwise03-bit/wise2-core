@@ -35,6 +35,7 @@ import { PrintShopModule } from './v1/print-shop/print-shop.module';
 import { HermesHealthController } from './hermes/hermes-health.controller';
 import { TradingModule } from './trading/trading.module';
 import { FieldtechModule } from './fieldtech/fieldtech.module';
+import { HvacSuiteModule } from './hvac-suite/hvac-suite.module';
 import { HvacTelemetryModule } from './hvac-telemetry/hvac-telemetry.module';
 import { HvacTroubleshooterModule } from './hvac-troubleshooter/hvac-troubleshooter.module';
 // import { CjaysModule } from './cjays/cjays.module'; // DISABLED: depends on HermesModule
@@ -153,6 +154,7 @@ import { ResearchModule } from './v1/research/research.module';
     PrintShopModule,
     TradingModule,
     FieldtechModule,
+    HvacSuiteModule,
     HvacTelemetryModule,
     HvacTroubleshooterModule,
     // CjaysModule, // DISABLED: depends on HermesModule

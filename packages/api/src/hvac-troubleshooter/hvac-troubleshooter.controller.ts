@@ -1,10 +1,8 @@
-import { Controller, Post, Get, Patch, Param, Body, Query, Res, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Param, Body, Query, Res } from '@nestjs/common';
 import { Response } from 'express';
-import { JwtAuthGuard } from '../auth/jwt.guard';
 import { HvacTroubleshooterService } from './hvac-troubleshooter.service';
 
 @Controller('field-tech/hvac')
-@UseGuards(JwtAuthGuard)
 export class HvacTroubleshooterController {
   constructor(private readonly service: HvacTroubleshooterService) {}
 

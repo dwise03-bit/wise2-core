@@ -4,12 +4,17 @@
   "description": "WISE HVAC Solutions demo experience powered by WISE²",
   "private": true,
   "scripts": {
+    "predev": "pnpm --filter @wise2/hvac-platform build",
     "dev": "next dev -p 3024",
-    "build": "next build",
+    "prebuild": "pnpm --filter @wise2/hvac-platform build && pnpm --filter @wise2/hvac-refrigerant build",
+    "build": "NODE_ENV=production next build",
     "start": "next start -p 3024",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "test": "node --test lib/*.test.ts"
+    "test": "node --test lib/*.test.ts",
+    "test:office-datetime": "node --test lib/office-datetime.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui-job": "playwright test e2e/ui-job-flow.spec.ts"
   },
   "dependencies": {
     "@wise2/hvac-platform": "workspace:*",
@@ -31,6 +36,7 @@
     "autoprefixer": "^10.4.0",
     "postcss": "^8.4.0",
     "tailwindcss": "^3.4.0",
-    "typescript": "^5.3.0"
+    "typescript": "^5.3.0",
+    "@playwright/test": "^1.49.1"
   }
 }

@@ -13,7 +13,8 @@
     "test": "jest --passWithNoTests --runInBand --forceExit",
     "test:rayban": "jest --testPathPattern='rayban'",
     "type-check": "tsc --noEmit -p tsconfig.json",
-    "test:e2e": "jest --testPathPattern='\\.e2e\\.spec\\.ts$' --testPathIgnorePatterns='/node_modules/' --runInBand --forceExit"
+    "test:e2e": "jest --testPathPattern='\\.e2e\\.spec\\.ts$' --testPathIgnorePatterns='/node_modules/' --runInBand --forceExit",
+    "test:e2e:hvac-suite": "jest --config jest.hvac-e2e.config.js --runInBand --forceExit"
   },
   "dependencies": {
     "@nestjs/axios": "^3.0.0",
@@ -33,6 +34,7 @@
     "@prisma/client": "^5.0.0",
     "@wise2/ai-phone": "workspace:*",
     "@wise2/hvac-contracts": "workspace:*",
+    "@wise2/hvac-refrigerant": "workspace:*",
     "agora-access-token": "^2.0.0",
     "axios": "^1.7.0",
     "bcrypt": "^5.1.1",

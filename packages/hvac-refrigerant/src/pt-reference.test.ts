@@ -40,6 +40,7 @@ describe('CoolProp-backed PT reference points', () => {
   it('superheat and subcooling from dew/bubble', () => {
     near(superheatF('R-410A', 118, 55), 15.2, 0.3);
     near(subcoolingF('R-410A', 350, 95), 11.7, 0.3);
+    near(subcoolingF('R-32', 330, 92), 8.9, 0.3);
   });
 
   it('does not extrapolate', () => {

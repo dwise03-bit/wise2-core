@@ -3,3 +3,4 @@ out/
 .next/
 .next.server/
 .next-capacitor/
+test-results/

@@ -27,6 +27,8 @@ type ApiEquipment = {
   location?: string;
   equipmentType?: string;
   installationDateEpochMillis?: number | null;
+  oemTargetSuperheatF?: number | null;
+  oemTargetSubcoolF?: number | null;
 };
 
 const API_TO_WEB_STATUS: Record<string, JobStatus> = {
@@ -89,6 +91,8 @@ export function mapEquipmentToField(equipment?: ApiEquipment | null): FieldJob['
     phase: equipment.phase || 'Unknown',
     location: equipment.location || 'Unknown',
     assetId: equipment.id,
+    oemTargetSuperheatF: equipment.oemTargetSuperheatF ?? null,
+    oemTargetSubcoolF: equipment.oemTargetSubcoolF ?? null,
   };
 }
 

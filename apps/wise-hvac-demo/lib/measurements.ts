@@ -1,9 +1,4 @@
-import {
-  bubbleSaturationTempF,
-  saturationTempF,
-  subcoolingF,
-  superheatF,
-} from './refrigerant-pt.ts';
+import { saturationTempF, subcoolingF, superheatF } from './refrigerant-pt.ts';
 
 export type MeasurementSource = 'live_tool' | 'manual' | 'calculated' | 'imported';
 export type MeasurementStatus = 'valid' | 'stale' | 'unavailable' | 'unstable' | 'disconnected';
@@ -175,7 +170,7 @@ export function deriveMeasurements(
     || null;
 
   next.suction_sat = calculated('suction_sat', saturationTempF(refrigerant, suctionP), stamp);
-  next.liquid_sat = calculated('liquid_sat', bubbleSaturationTempF(refrigerant, liquidP), stamp);
+  next.liquid_sat = calculated('liquid_sat', saturationTempF(refrigerant, liquidP), stamp);
   next.superheat = calculated('superheat', superheatF(refrigerant, suctionP, suctionT), stamp);
   next.subcooling = calculated('subcooling', subcoolingF(refrigerant, liquidP, liquidT), stamp);
   next.delta_t = calculated(
@@ -222,6 +217,8 @@ export function snapshotToRaw(
     current: number;
     superheat: number;
     subcooling: number;
+    returnDbF?: number;
+    supplyDbF?: number;
     simulated: boolean;
     updatedAt: string;
   },
@@ -243,6 +240,8 @@ export function snapshotToRaw(
     liquid_line_temp: make('liquid_line_temp', snapshot.tempCond),
     line_voltage: make('line_voltage', snapshot.voltage),
     amperage: make('amperage', snapshot.current),
+    ...(snapshot.returnDbF != null ? { return_db: make('return_db', snapshot.returnDbF) } : {}),
+    ...(snapshot.supplyDbF != null ? { supply_db: make('supply_db', snapshot.supplyDbF) } : {}),
   };
 }
 

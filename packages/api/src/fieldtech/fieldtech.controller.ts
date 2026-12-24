@@ -11,8 +11,9 @@ interface AuthenticatedUser {
 }
 
 /**
- * WISE² Field Tech Android backend (spec §19). Jobs and related records are limited
- * to the assigned technician. No TenantGuard dependency, unlike revenue-os/service-jobs.
+ * WISE² Field Tech Android backend (spec §19). No TenantGuard dependency, unlike
+ * revenue-os/service-jobs — see docs/ANDROID_IMPLEMENTATION_AUDIT.md §4 for why this is a
+ * dedicated module rather than a reuse of the CRM job model.
  */
 @Controller('fieldtech')
 @UseGuards(JwtAuthGuard)
@@ -30,8 +31,8 @@ export class FieldtechController {
   }
 
   @Get('jobs/:id')
-  getJob(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.fieldtech.getJob(user.id, id);
+  getJob(@Param('id') id: string) {
+    return this.fieldtech.getJob(id);
   }
 
   @Post('jobs')
@@ -40,52 +41,48 @@ export class FieldtechController {
   }
 
   @Patch('jobs/:id')
-  updateJob(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateJobDto) {
-    return this.fieldtech.updateJob(user.id, id, dto);
+  updateJob(@Param('id') id: string, @Body() dto: UpdateJobDto) {
+    return this.fieldtech.updateJob(id, dto);
   }
 
   @Get('equipment/:id')
-  getEquipment(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.fieldtech.getEquipment(user.id, id);
+  getEquipment(@Param('id') id: string) {
+    return this.fieldtech.getEquipment(id);
   }
 
   @Post('equipment')
-  createEquipment(@CurrentUser() user: AuthenticatedUser, @Body() dto: EquipmentDto) {
-    return this.fieldtech.createEquipment(user.id, dto);
+  createEquipment(@Body() dto: EquipmentDto) {
+    return this.fieldtech.createEquipment(dto);
   }
 
   @Get('equipment/:id/history')
-  getServiceHistory(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.fieldtech.getServiceHistory(user.id, id);
+  getServiceHistory(@Param('id') id: string) {
+    return this.fieldtech.getServiceHistory(id);
   }
 
   @Get('readings')
-  getReadings(@CurrentUser() user: AuthenticatedUser, @Query('jobId') jobId: string) {
-    return this.fieldtech.getReadings(user.id, jobId);
+  getReadings(@Query('jobId') jobId: string) {
+    return this.fieldtech.getReadings(jobId);
   }
 
   @Post('readings')
-  submitReading(@CurrentUser() user: AuthenticatedUser, @Body() dto: ReadingDto) {
-    return this.fieldtech.submitReading(user.id, dto);
+  submitReading(@Body() dto: ReadingDto) {
+    return this.fieldtech.submitReading(dto);
   }
 
   @Get('reports/:jobId')
-  getReport(@CurrentUser() user: AuthenticatedUser, @Param('jobId') jobId: string) {
-    return this.fieldtech.getReport(user.id, jobId);
+  getReport(@Param('jobId') jobId: string) {
+    return this.fieldtech.getReport(jobId);
   }
 
   @Put('reports/:jobId')
-  saveReport(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('jobId') jobId: string,
-    @Body() dto: ReportDto,
-  ) {
-    return this.fieldtech.saveReport(user.id, jobId, dto);
+  saveReport(@Param('jobId') jobId: string, @Body() dto: ReportDto) {
+    return this.fieldtech.saveReport(jobId, dto);
   }
 
   @Post('reports/:jobId/finalize')
-  finalizeReport(@CurrentUser() user: AuthenticatedUser, @Param('jobId') jobId: string) {
-    return this.fieldtech.finalizeReport(user.id, jobId);
+  finalizeReport(@Param('jobId') jobId: string) {
+    return this.fieldtech.finalizeReport(jobId);
   }
 }
 
