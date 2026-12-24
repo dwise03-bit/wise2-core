@@ -15,6 +15,7 @@
     "test:e2e:ui-job": "playwright test e2e/ui-job-flow.spec.ts"
   },
   "dependencies": {
+    "@wise2/hvac-platform": "workspace:*",
     "@wise2/hvac-refrigerant": "workspace:*",
     "@capacitor-community/bluetooth-le": "^8.3.0",
     "lucide-react": "^0.408.0",

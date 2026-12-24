@@ -45,12 +45,12 @@ const demos = [
     features: ['Before/After slider', 'Live sq-ft quote calc', 'Printable QR flyer', '50/50 Dispatch hub']
   },
   {
-    name: 'WISE HVAC Demo',
-    description: 'Field technician toolkit for HVAC services',
-    url: 'https://hvac.wise2.net/wise-hvac-demo/',
+    name: 'WISE² HVAC platform',
+    description: 'WiseSpec 3D workbench, platform overview, and Field Tech web preview',
+    url: 'https://www.wise2.net/hvac/',
     status: 'active',
     clientType: 'Featured',
-    features: ['Job management', 'Diagnostics', 'Photo capture', 'Offline sync']
+    features: ['WiseSpec 3D (simulation)', 'Field diagnostics', 'Platform overview', 'Shared navigation']
   },
   {
     name: 'WISE² Platform',

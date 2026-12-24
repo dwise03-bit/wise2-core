@@ -1,0 +1,374 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index fa2a1fe..0b8f12f 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -13,6 +13,7 @@ import {
+ } from 'lucide-react';
+ import { HvacSnapshotPanel } from './components/HvacSnapshotPanel';
+ import { SpatialShell, type AmbientReelId, type TelemetrySnapshot } from './components/SpatialShell';
++import { Wise2HvacPlatformNav } from './components/Wise2HvacPlatformNav';
+ import { SpatialViewport } from './components/SpatialViewport';
+ import { EntryReveal } from './components/EntryReveal';
+ import { PricingOverlay } from './components/PricingOverlay';
+@@ -714,6 +715,9 @@ export function App() {
+ 
+   return (
+     <>
++      <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0B0E14]">
++        <Wise2HvacPlatformNav activeId="wisespec" />
++        <div className="min-h-0 flex-1">
+       <SpatialShell
+         viewport={
+           <SpatialViewport
+@@ -748,6 +752,8 @@ export function App() {
+         onBrandClick={() => setShowEntryReveal(true)}
+         headerActions={headerActions}
+       />
++        </div>
++      </div>
+ 
+       {showPhysicalTelemetry && <HvacSnapshotPanel onClose={() => setShowPhysicalTelemetry(false)} />}
+       {showPricing && <PricingOverlay onClose={() => setShowPricing(false)} />}
+diff --git a/src/components/SpatialShell.tsx b/src/components/SpatialShell.tsx
+index 5785d39..51ac68f 100644
+--- a/src/components/SpatialShell.tsx
++++ b/src/components/SpatialShell.tsx
+@@ -172,7 +172,7 @@ export function SpatialShell({
+ 
+   return (
+     <div
+-      className={`relative h-screen w-screen overflow-hidden bg-[#0B0E14] text-[#F4F7FA] select-none ${className}`}
++      className={`relative h-full min-h-0 w-full overflow-hidden bg-[#0B0E14] text-[#F4F7FA] select-none ${className}`}
+     >
+       {/* Z0: Live 60fps Volumetric Canvas + Optional 4K/24fps Reel Override or Static Poster Fallback */}
+       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+diff --git a/vite.config.ts b/vite.config.ts
+index 5b08738..3ab8e46 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
+ import tailwindcss from '@tailwindcss/vite';
+ 
+ export default defineConfig({
+-  base: './',
++  base: '/hvac/',
+   plugins: [react(), tailwindcss()],
+   build: {
+     target: 'es2022',
+diff --git a/src/components/Wise2HvacPlatformNav.tsx b/src/components/Wise2HvacPlatformNav.tsx
+new file mode 100644
+index 0000000..059180b
+--- /dev/null
++++ b/src/components/Wise2HvacPlatformNav.tsx
+@@ -0,0 +1,227 @@
++import { Fragment, type AnchorHTMLAttributes, type CSSProperties } from 'react';
++import {
++  buildHvacPlatformNav,
++  type HvacNavItem,
++  type HvacPlatformNavId,
++} from '../lib/hvacPlatformNavData';
++
++/** WiseSpec mount — keep layout in sync with packages/hvac-platform/src/HvacPlatformNavPresentation.tsx */
++export type Wise2HvacPlatformNavProps = {
++  activeId?: HvacPlatformNavId | null;
++};
++
++const wrap: CSSProperties = {
++  position: 'relative',
++  zIndex: 80,
++  flexShrink: 0,
++  borderBottom: '1px solid rgba(0, 217, 255, 0.25)',
++  background: 'rgba(5, 6, 7, 0.95)',
++  color: '#fff',
++  backdropFilter: 'blur(12px)',
++};
++
++const inner: CSSProperties = {
++  margin: '0 auto',
++  maxWidth: '80rem',
++  display: 'flex',
++  flexDirection: 'column',
++  gap: '8px',
++  padding: '8px 12px',
++  width: '100%',
++  boxSizing: 'border-box',
++};
++
++const topRow: CSSProperties = {
++  display: 'flex',
++  alignItems: 'center',
++  justifyContent: 'space-between',
++  gap: '8px',
++  width: '100%',
++  minWidth: 0,
++};
++
++const brand: CSSProperties = {
++  color: '#8edbff',
++  fontSize: '11px',
++  fontWeight: 700,
++  letterSpacing: '0.22em',
++  textTransform: 'uppercase',
++  textDecoration: 'none',
++  flexShrink: 0,
++};
++
++const simLine: CSSProperties = {
++  fontSize: '10px',
++  fontWeight: 500,
++  letterSpacing: '0.08em',
++  textTransform: 'uppercase',
++  color: '#94a3b8',
++  lineHeight: 1.4,
++  width: '100%',
++  margin: 0,
++};
++
++const menuToggle: CSSProperties = {
++  flexShrink: 0,
++  borderRadius: 8,
++  border: '1px solid rgba(255,255,255,0.15)',
++  background: 'rgba(255,255,255,0.06)',
++  minHeight: 44,
++  minWidth: 44,
++  padding: '8px 14px',
++  fontSize: 11,
++  fontWeight: 700,
++  letterSpacing: '0.12em',
++  textTransform: 'uppercase',
++  color: '#f4f7fa',
++  cursor: 'pointer',
++};
++
++const navScroll: CSSProperties = {
++  display: 'flex',
++  flexWrap: 'nowrap',
++  gap: '6px',
++  width: '100%',
++  maxWidth: '100%',
++  overflowX: 'auto',
++  WebkitOverflowScrolling: 'touch',
++  scrollbarWidth: 'thin',
++  paddingBottom: '2px',
++};
++
++function linkStyle(active: boolean, unavailable: boolean): CSSProperties {
++  return {
++    flexShrink: 0,
++    borderRadius: 6,
++    border: `1px solid ${active ? '#8edbff' : 'rgba(255,255,255,0.1)'}`,
++    background: active ? 'rgba(142,219,255,0.15)' : 'rgba(255,255,255,0.05)',
++    padding: '10px 12px',
++    minHeight: 44,
++    display: 'inline-flex',
++    alignItems: 'center',
++    fontSize: 11,
++    fontWeight: 600,
++    letterSpacing: '0.08em',
++    textTransform: 'uppercase',
++    textDecoration: 'none',
++    color: unavailable ? '#94a3b8' : active ? '#fff' : '#d4dae2',
++    cursor: unavailable ? 'not-allowed' : 'pointer',
++    opacity: unavailable ? 0.8 : 1,
++    boxSizing: 'border-box',
++    whiteSpace: 'nowrap',
++  };
++}
++
++function PlatformLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
++  const { href, style, children, ...rest } = props;
++  return (
++    <a href={href} style={style} {...rest}>
++      {children}
++    </a>
++  );
++}
++
++function NavList({
++  items,
++  activeId,
++  collapsed,
++}: {
++  items: HvacNavItem[];
++  activeId?: HvacPlatformNavId | null;
++  collapsed: boolean;
++}) {
++  return (
++    <nav
++      style={{
++        ...navScroll,
++        ...(collapsed
++          ? { flexDirection: 'column', flexWrap: 'wrap', overflowX: 'hidden' as const }
++          : {}),
++      }}
++      aria-label="HVAC platform sections"
++      data-hvac-nav-scroll={collapsed ? undefined : 'true'}
++    >
++      {items.map((item) => {
++        const active = activeId === item.id;
++        const unavailable = Boolean(item.unavailableReason) && !active;
++        const style = linkStyle(active, unavailable);
++
++        if (unavailable) {
++          return (
++            <span
++              key={item.id}
++              title={item.unavailableReason}
++              style={{ ...style, width: collapsed ? '100%' : undefined }}
++              aria-disabled="true"
++              tabIndex={0}
++            >
++              {item.label}
++            </span>
++          );
++        }
++        return (
++          <Fragment key={item.id}>
++            <PlatformLink
++              href={item.href}
++              style={collapsed ? { ...style, width: '100%' } : style}
++              aria-current={active ? 'page' : undefined}
++              title={item.description}
++            >
++              {item.label}
++            </PlatformLink>
++          </Fragment>
++        );
++      })}
++    </nav>
++  );
++}
++
++export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatformNavProps) {
++  const items = buildHvacPlatformNav();
++
++  return (
++    <header style={wrap} aria-label="WISE² HVAC platform">
++      <style>{`
++        @media (min-width: 768px) {
++          [data-hvac-nav-menu-toggle] { display: none !important; }
++          [data-hvac-nav-mobile-panel] { display: none !important; }
++        }
++        @media (max-width: 767px) {
++          [data-hvac-nav-desktop] { display: none !important; }
++        }
++        details[data-hvac-nav-menu-toggle] summary::-webkit-details-marker { display: none; }
++        [data-hvac-nav-scroll]::-webkit-scrollbar { height: 6px; }
++        a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #00d9ff; outline-offset: 2px; }
++      `}</style>
++      <div style={inner}>
++        <div style={topRow}>
++          <PlatformLink href="/hvac/" style={brand}>
++            WISE² HVAC
++          </PlatformLink>
++          <details data-hvac-nav-menu-toggle style={{ marginLeft: 'auto' }}>
++            <summary style={{ ...menuToggle, listStyle: 'none' }} aria-label="Open platform menu">
++              Menu
++            </summary>
++            <div
++              data-hvac-nav-mobile-panel
++              style={{
++                marginTop: 8,
++                width: '100%',
++                borderRadius: 8,
++                border: '1px solid rgba(255,255,255,0.12)',
++                background: 'rgba(8,10,14,0.98)',
++                padding: 8,
++              }}
++            >
++              <NavList items={items} activeId={activeId} collapsed />
++            </div>
++          </details>
++        </div>
++        <p style={simLine}>Simulated readings unless verified live telemetry</p>
++        <div data-hvac-nav-desktop>
++          <NavList items={items} activeId={activeId} collapsed={false} />
++        </div>
++      </div>
++    </header>
++  );
++}
+\ No newline at end of file
+diff --git a/src/lib/hvacPlatformNavData.ts b/src/lib/hvacPlatformNavData.ts
+new file mode 100644
+index 0000000..8bd20e0
+--- /dev/null
++++ b/src/lib/hvacPlatformNavData.ts
+@@ -0,0 +1,75 @@
++/**
++ * Nav targets for WiseSpec (Vite). Keep item list aligned with packages/hvac-platform/src/routes.ts
++ */
++
++export type HvacPlatformNavId =
++  | 'wisespec'
++  | 'field-tech'
++  | 'overview'
++  | 'case-study'
++  | 'command'
++  | 'downloads';
++
++export type HvacNavItem = {
++  id: HvacPlatformNavId;
++  label: string;
++  href: string;
++  description: string;
++  unavailableReason?: string;
++};
++
++export const HVAC_WISESPEC_CANONICAL = '/hvac/';
++export const HVAC_FIELD_TECH_CANONICAL = '/hvac/field-tech';
++
++export function isFieldTechWebLive(): boolean {
++  return import.meta.env.VITE_HVAC_FIELD_TECH_LIVE === 'true';
++}
++
++export function buildHvacPlatformNav(): HvacNavItem[] {
++  const fieldTechLive = isFieldTechWebLive();
++
++  return [
++    {
++      id: 'wisespec',
++      label: 'WiseSpec 3D',
++      href: HVAC_WISESPEC_CANONICAL,
++      description: 'Spatial equipment workbench (simulated readings).',
++    },
++    {
++      id: 'field-tech',
++      label: 'Field Tech',
++      href: HVAC_FIELD_TECH_CANONICAL,
++      description: 'Technician diagnostics and job workflow.',
++      ...(fieldTechLive
++        ? {}
++        : {
++            unavailableReason:
++              'Web preview is not hosted on this URL yet. See Platform overview or Downloads for the Android app.',
++          }),
++    },
++    {
++      id: 'overview',
++      label: 'Platform overview',
++      href: '/hvac/overview',
++      description: 'WISE² HVAC solutions and Revenue OS story.',
++    },
++    {
++      id: 'case-study',
++      label: 'Case study',
++      href: '/case-studies/hvac',
++      description: 'Field diagnostics case study.',
++    },
++    {
++      id: 'command',
++      label: 'Command demo',
++      href: '/fieldtech-command',
++      description: 'Dispatch mockup with simulated metrics.',
++    },
++    {
++      id: 'downloads',
++      label: 'Downloads',
++      href: '/fieldtech',
++      description: 'WISE² Field Tech Android install portal.',
++    },
++  ];
++}
+\ No newline at end of file
+
