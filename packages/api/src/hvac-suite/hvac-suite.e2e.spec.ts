@@ -420,6 +420,65 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
     const dash = await request(app.getHttpServer()).get('/api/hvac-suite/dashboard').set(auth).expect(200);
     expect(dash.body).toHaveProperty('leadsNew');
     expect(dash.body).toHaveProperty('jobsInProgress');
+    expect(dash.body).toHaveProperty('openEstimatesUpToCents');
     expect(dash.body).toHaveProperty('computedAt');
+  });
+
+  it('rejects mutating locked quote options', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const customerRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/customers')
+      .set(auth)
+      .send({ firstName: 'Lock', lastName: 'Test', phone: '555-0111' })
+      .expect(201);
+    const locRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/customers/${customerRes.body.id}/locations`)
+      .set(auth)
+      .send({ address1: '1 Lock', city: 'Tampa', state: 'FL', postalCode: '33601' })
+      .expect(201);
+    const jobRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/jobs')
+      .set(auth)
+      .send({
+        customerId: customerRes.body.id,
+        locationId: locRes.body.id,
+        assignedUserId: techUserId,
+        scheduledStart: new Date().toISOString(),
+        complaint: 'Lock test',
+      })
+      .expect(201);
+    const quoteRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/quotes')
+      .set(auth)
+      .send({ jobId: jobRes.body.id })
+      .expect(201);
+    const opt = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/quotes/${quoteRes.body.id}/options`)
+      .set(auth)
+      .send({
+        position: 1,
+        name: 'Only',
+        lines: [{ description: 'x', quantity: 1, unitPriceCents: 1000, taxable: false }],
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/hvac-suite/quotes/${quoteRes.body.id}/approve`)
+      .set(auth)
+      .send({
+        optionId: opt.body.id,
+        decision: 'APPROVED',
+        signerName: 'Pat',
+        signaturePng: `data:image/png;base64,${tinyPng}`,
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/hvac-suite/quotes/${quoteRes.body.id}/options`)
+      .set(auth)
+      .send({
+        position: 2,
+        name: 'Late',
+        lines: [{ description: 'y', quantity: 1, unitPriceCents: 2000, taxable: false }],
+      })
+      .expect(400);
   });
 });

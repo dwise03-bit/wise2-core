@@ -1,6 +1,5 @@
 import { getWise2AccessToken } from './session';
 import type { FieldJob, JobStatus } from './field-data';
-import { listFieldJobs, updateFieldJob } from './field-data';
 import { mapApiStatusToWeb, mapWebStatusToApi } from './fieldtech-mapper';
 import {
   getLegacyFieldTechJob,
@@ -14,22 +13,11 @@ import {
   patchSuiteFieldJob,
 } from './suite-field-jobs';
 
-function isDemoMode(): boolean {
-  return process.env.WISE_HVAC_DEMO_MODE === 'true';
-}
-
 async function requireWise2AccessToken(): Promise<string | null> {
   return getWise2AccessToken();
 }
 
 export async function getJobForSession(id: string): Promise<{ job: FieldJob | null; status: number; error?: string }> {
-  if (isDemoMode()) {
-    const job = listFieldJobs().find((item) => item.id === id) ?? null;
-    return job
-      ? { job, status: 200 }
-      : { job: null, status: 404, error: 'Job not found' };
-  }
-
   const accessToken = await requireWise2AccessToken();
   if (!accessToken) {
     return { job: null, status: 401, error: 'Unauthorized' };
@@ -47,10 +35,6 @@ export async function getJobForSession(id: string): Promise<{ job: FieldJob | nu
 }
 
 export async function listJobsForSession(): Promise<{ jobs: FieldJob[]; status: number; error?: string }> {
-  if (isDemoMode()) {
-    return { jobs: listFieldJobs(), status: 200 };
-  }
-
   const accessToken = await requireWise2AccessToken();
   if (!accessToken) {
     return { jobs: [], status: 401, error: 'Unauthorized' };
@@ -71,37 +55,24 @@ export async function patchJobForSession(
   id: string,
   updates: { status?: JobStatus; notes?: string },
 ): Promise<{ job: FieldJob | null; status: number; error?: string }> {
-  if (isDemoMode()) {
-    const job = updateFieldJob(id, updates);
-    return job
-      ? { job, status: 200 }
-      : { job: null, status: 404, error: 'Job not found' };
-  }
-
   const accessToken = await requireWise2AccessToken();
   if (!accessToken) {
     return { job: null, status: 401, error: 'Unauthorized' };
   }
 
   try {
-    let job = await patchSuiteFieldJob(accessToken, id, updates);
-    if (!job && updates.status) {
-      job = await patchLegacyFieldTechJob(accessToken, id, {
-        status: mapWebStatusToApi(updates.status),
-        notes: updates.notes,
-      });
-    } else if (!job) {
-      job = await patchLegacyFieldTechJob(accessToken, id, { notes: updates.notes });
+    const suiteJob = await patchSuiteFieldJob(accessToken, id, updates);
+    if (suiteJob) {
+      return { job: suiteJob, status: 200 };
     }
-    return job
-      ? { job, status: 200 }
+    const legacyJob = await patchLegacyFieldTechJob(accessToken, id, updates);
+    return legacyJob
+      ? { job: legacyJob, status: 200 }
       : { job: null, status: 404, error: 'Job not found' };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Update could not be saved.';
+    const message = error instanceof Error ? error.message : 'Update failed';
     return { job: null, status: 502, error: message };
   }
 }
 
-export function mapApiJobStatus(status: string): JobStatus {
-  return mapApiStatusToWeb(status);
-}
+export { mapApiStatusToWeb, mapWebStatusToApi };

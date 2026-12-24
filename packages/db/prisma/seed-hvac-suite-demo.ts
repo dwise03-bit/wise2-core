@@ -8,6 +8,10 @@
  * Requires HVAC_SUITE_DEMO_SEED=true and a non-production DATABASE_URL.
  */
 import { PrismaClient, HvacEquipmentType, HvacRefrigerantType, HvacMeteringDevice, HvacJobStatus, HvacJobType } from '@prisma/client';
+import {
+  HVAC_DEMO_OWNER_USER_ID,
+  HVAC_DEMO_TECH_USER_ID,
+} from './hvac-demo-constants';
 
 const prisma = new PrismaClient();
 
@@ -48,8 +52,11 @@ async function main() {
       invoicePrefix: 'DEMO-INV',
       taxRateBps: 700,
       paymentTermsText: 'DEMO — payment terms for testing only.',
+      timeZone: 'America/New_York',
     },
-    update: {},
+    update: {
+      timeZone: 'America/New_York',
+    },
   });
 
   const customer = await prisma.hvacCustomer.create({
@@ -103,15 +110,24 @@ async function main() {
     where: { tenantId: tenant.id },
   });
 
-  const demoOwnerUserId = 'hvac-suite-demo-owner';
   await prisma.tenantMembership.upsert({
-    where: { tenantId_userId: { tenantId: tenant.id, userId: demoOwnerUserId } },
+    where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_OWNER_USER_ID } },
     create: {
       tenantId: tenant.id,
-      userId: demoOwnerUserId,
+      userId: HVAC_DEMO_OWNER_USER_ID,
       role: 'OWNER',
     },
     update: { role: 'OWNER' },
+  });
+
+  await prisma.tenantMembership.upsert({
+    where: { tenantId_userId: { tenantId: tenant.id, userId: HVAC_DEMO_TECH_USER_ID } },
+    create: {
+      tenantId: tenant.id,
+      userId: HVAC_DEMO_TECH_USER_ID,
+      role: 'TECHNICIAN',
+    },
+    update: { role: 'TECHNICIAN' },
   });
 
   const job = await prisma.$transaction(async (tx) => {
@@ -130,8 +146,9 @@ async function main() {
         scheduledStart: tomorrow,
         jobType: HvacJobType.service,
         complaint: 'DEMO — No cooling; warm air from vents (SIMULATED complaint).',
-        status: HvacJobStatus.SCHEDULED,
-        officeNotes: 'DEMO seed job — assign a technician membership before field testing.',
+        status: HvacJobStatus.DISPATCHED,
+        assignedUserId: HVAC_DEMO_TECH_USER_ID,
+        officeNotes: 'DEMO seed job — assigned to demo technician for field testing.',
       },
     });
   });
@@ -147,7 +164,8 @@ async function main() {
         equipmentId: equipment.id,
         jobId: job.id,
         jobNumber: job.jobNumber,
-        demoOwnerUserId,
+        demoOwnerUserId: HVAC_DEMO_OWNER_USER_ID,
+        demoTechUserId: HVAC_DEMO_TECH_USER_ID,
       },
       null,
       2,
