@@ -2,9 +2,13 @@ export type HvacPlatformNavId =
   | 'wisespec'
   | 'field-tech'
   | 'overview'
+  | 'contractor-os'
   | 'case-study'
   | 'command'
   | 'downloads';
+
+/** WISE² Contractor OS marketing page (multi-trade; office workflow story). */
+export const HVAC_CONTRACTOR_OS_PATH = '/contractor';
 
 export type HvacNavItem = {
   id: HvacPlatformNavId;
@@ -89,6 +93,12 @@ export function buildHvacPlatformNav(
       description: 'WISE² HVAC solutions and Revenue OS story.',
     },
     {
+      id: 'contractor-os',
+      label: 'Contractor OS',
+      href: HVAC_CONTRACTOR_OS_PATH,
+      description: 'Business side: leads, estimates, scheduling, and invoices (WISE² Contractor OS).',
+    },
+    {
       id: 'case-study',
       label: 'Case study',
       href: '/case-studies/hvac',
@@ -119,6 +129,9 @@ export function navItemForPath(pathname: string): HvacPlatformNavId | null {
   }
   if (normalized === HVAC_OVERVIEW_PATH) {
     return 'overview';
+  }
+  if (normalized === HVAC_CONTRACTOR_OS_PATH) {
+    return 'contractor-os';
   }
   if (normalized === '/case-studies/hvac') {
     return 'case-study';

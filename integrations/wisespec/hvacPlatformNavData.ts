@@ -6,6 +6,7 @@ export type HvacPlatformNavId =
   | 'wisespec'
   | 'field-tech'
   | 'overview'
+  | 'contractor-os'
   | 'case-study'
   | 'command'
   | 'downloads';
@@ -52,6 +53,12 @@ export function buildHvacPlatformNav(): HvacNavItem[] {
       label: 'Platform overview',
       href: '/hvac/overview',
       description: 'WISE² HVAC solutions and Revenue OS story.',
+    },
+    {
+      id: 'contractor-os',
+      label: 'Contractor OS',
+      href: '/contractor',
+      description: 'Business side: leads, estimates, scheduling, and invoices.',
     },
     {
       id: 'case-study',

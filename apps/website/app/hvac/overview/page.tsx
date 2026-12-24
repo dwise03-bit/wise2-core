@@ -78,6 +78,39 @@ export default function HvacPage() {
         </div>
       </section>
 
+      <section
+        aria-labelledby="office-field-heading"
+        className="border-b border-white/10 bg-[#0A0E12] px-4 py-12 sm:px-6 lg:px-8"
+      >
+        <div className="mx-auto max-w-7xl">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#8EDBFF]">
+            Office and field together
+          </p>
+          <h2 id="office-field-heading" className="text-2xl font-black text-white sm:text-3xl">
+            WISE² Contractor OS and HVAC field tools
+          </h2>
+          <p className="mt-4 max-w-3xl text-sm leading-7 text-[#B7C0CB]">
+            <Link href="/contractor" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
+              WISE² Contractor OS
+            </Link>{' '}
+            is the business-side story: leads, estimates, scheduling, and invoices for multi-trade contractors. That
+            office experience is in active development and is not a live production install for HVAC teams yet.
+          </p>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-[#B7C0CB]">
+            This HVAC platform focuses on the field layer:{' '}
+            <a href="/hvac/" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
+              WiseSpec 3D
+            </a>{' '}
+            for spatial equipment exploration (simulated readings unless verified telemetry) and{' '}
+            <Link href="/hvac/field-tech" className="font-semibold text-[#8EDBFF] underline-offset-4 hover:underline">
+              Field Tech
+            </Link>{' '}
+            for technician workflows. Demos and pilots evolve here first; office flows will connect through Contractor OS
+            as those products ship.
+          </p>
+        </div>
+      </section>
+
       {/* Key Features */}
       <section className="border-b border-white/10 bg-[#0A0E12] px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">

@@ -1,4 +1,4 @@
-import { Fragment, type AnchorHTMLAttributes, type CSSProperties } from 'react';
+import { Fragment, useState, type AnchorHTMLAttributes, type CSSProperties } from 'react';
 import {
   buildHvacPlatformNav,
   type HvacNavItem,
@@ -178,6 +178,7 @@ function NavList({
 
 export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatformNavProps) {
   const items = buildHvacPlatformNav();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <header style={wrap} aria-label="WISE² HVAC platform">
@@ -189,34 +190,41 @@ export function Wise2HvacPlatformNav({ activeId = 'wisespec' }: Wise2HvacPlatfor
         @media (max-width: 767px) {
           [data-hvac-nav-desktop] { display: none !important; }
         }
-        details[data-hvac-nav-menu-toggle] summary::-webkit-details-marker { display: none; }
         [data-hvac-nav-scroll]::-webkit-scrollbar { height: 6px; }
         a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #00d9ff; outline-offset: 2px; }
       `}</style>
       <div style={inner}>
-        <div style={topRow}>
+        <div style={{ ...topRow, alignItems: 'flex-start' }}>
           <PlatformLink href="/hvac/" style={brand}>
             WISE² HVAC
           </PlatformLink>
-          <details data-hvac-nav-menu-toggle style={{ marginLeft: 'auto' }}>
-            <summary style={{ ...menuToggle, listStyle: 'none' }} aria-label="Open platform menu">
-              Menu
-            </summary>
-            <div
-              data-hvac-nav-mobile-panel
-              style={{
-                marginTop: 8,
-                width: '100%',
-                borderRadius: 8,
-                border: '1px solid rgba(255,255,255,0.12)',
-                background: 'rgba(8,10,14,0.98)',
-                padding: 8,
-              }}
-            >
-              <NavList items={items} activeId={activeId} collapsed />
-            </div>
-          </details>
+          <button
+            type="button"
+            data-hvac-nav-menu-toggle
+            aria-expanded={mobileOpen}
+            aria-controls="wisespec-hvac-platform-nav-mobile"
+            onClick={() => setMobileOpen((open) => !open)}
+            style={{ ...menuToggle, marginLeft: 'auto' }}
+          >
+            Menu
+          </button>
         </div>
+        {mobileOpen ? (
+          <div
+            id="wisespec-hvac-platform-nav-mobile"
+            data-hvac-nav-mobile-panel
+            style={{
+              width: '100%',
+              borderRadius: 8,
+              border: '1px solid rgba(255,255,255,0.12)',
+              background: 'rgba(8,10,14,0.98)',
+              padding: 8,
+              boxSizing: 'border-box',
+            }}
+          >
+            <NavList items={items} activeId={activeId} collapsed />
+          </div>
+        ) : null}
         <p style={simLine}>Simulated readings unless verified live telemetry</p>
         <div data-hvac-nav-desktop>
           <NavList items={items} activeId={activeId} collapsed={false} />

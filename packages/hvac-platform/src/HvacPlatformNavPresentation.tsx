@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type AnchorHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useState, type AnchorHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import type { HvacNavItem, HvacPlatformNavId } from './routes';
 
 export type HvacPlatformNavPresentationProps = {
@@ -148,6 +148,8 @@ export function HvacPlatformNavPresentation({
       ? 'Simulated readings unless verified live telemetry'
       : 'Simulated readings unless verified live telemetry';
 
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   const navItems = (collapsed: boolean) => (
     <nav
       style={{
@@ -202,46 +204,47 @@ export function HvacPlatformNavPresentation({
         @media (max-width: 767px) {
           [data-hvac-nav-desktop] { display: none !important; }
         }
-        details[data-hvac-nav-menu-toggle] summary::-webkit-details-marker { display: none; }
         [data-hvac-nav-scroll]::-webkit-scrollbar { height: 6px; }
         [data-hvac-nav-scroll]::-webkit-scrollbar-thumb { background: rgba(142,219,255,0.35); border-radius: 4px; }
         a:focus-visible, button:focus-visible { outline: 2px solid #00d9ff; outline-offset: 2px; }
       `}</style>
       <div style={inner}>
-        <div style={topRow}>
+        <div style={{ ...topRow, alignItems: 'flex-start' }}>
           {renderLink({
             href: '/hvac/',
             style: brand,
             children: 'WISE² HVAC',
           } as AnchorHTMLAttributes<HTMLAnchorElement> & { href: string })}
-          <MobileMenuToggle>{navItems(true)}</MobileMenuToggle>
+          <button
+            type="button"
+            data-hvac-nav-menu-toggle
+            aria-expanded={mobileOpen}
+            aria-controls="hvac-platform-nav-mobile-panel"
+            onClick={() => setMobileOpen((open) => !open)}
+            style={{ ...menuToggle, marginLeft: 'auto' }}
+          >
+            Menu
+          </button>
         </div>
         <p style={simLine}>{simText}</p>
+        {mobileOpen ? (
+          <div
+            id="hvac-platform-nav-mobile-panel"
+            data-hvac-nav-mobile-panel
+            style={{
+              width: '100%',
+              borderRadius: 8,
+              border: '1px solid rgba(255,255,255,0.12)',
+              background: 'rgba(8,10,14,0.98)',
+              padding: 8,
+              boxSizing: 'border-box',
+            }}
+          >
+            {navItems(true)}
+          </div>
+        ) : null}
         <div data-hvac-nav-desktop>{navItems(false)}</div>
       </div>
     </header>
-  );
-}
-
-function MobileMenuToggle({ children }: { children: ReactNode }) {
-  return (
-    <details data-hvac-nav-menu-toggle style={{ marginLeft: 'auto' }}>
-      <summary style={{ ...menuToggle, listStyle: 'none' }} aria-label="Open platform menu">
-        Menu
-      </summary>
-      <div
-        data-hvac-nav-mobile-panel
-        style={{
-          marginTop: 8,
-          width: '100%',
-          borderRadius: 8,
-          border: '1px solid rgba(255,255,255,0.12)',
-          background: 'rgba(8,10,14,0.98)',
-          padding: 8,
-        }}
-      >
-        {children}
-      </div>
-    </details>
   );
 }
