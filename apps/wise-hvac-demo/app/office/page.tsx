@@ -1,135 +1,117 @@
 import Link from 'next/link';
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
-import { CreateJobForm } from './components/CreateJobForm';
+import { formatMoney } from '@/lib/office-format';
 
 export const dynamic = 'force-dynamic';
 
-type SuiteJob = {
-  id: string;
-  jobNumber: number;
-  status: string;
-  scheduledStart: string;
-  complaint: string;
-  customer?: { firstName?: string; lastName?: string };
-  location?: { city?: string; address1?: string };
+type DashboardStats = {
+  leadsNew: number;
+  jobsInProgress: number;
+  openEstimatesCount: number;
+  openEstimatesCents: number;
+  cashCollectedMonthCents: number;
+  openInvoicesCents: number;
+  computedAt?: string;
 };
 
-type SuiteCustomer = {
-  id: string;
-  firstName?: string;
-  lastName?: string;
-  companyName?: string | null;
-  locations?: {
-    id: string;
-    address1?: string;
-    city?: string;
-    equipment?: { id: string }[];
-  }[];
-};
+const KPI_CARDS: {
+  key: keyof DashboardStats;
+  label: string;
+  href: string;
+  format: 'money' | 'count';
+}[] = [
+  { key: 'leadsNew', label: 'New leads', href: '/office/leads', format: 'count' },
+  { key: 'jobsInProgress', label: 'Jobs in progress', href: '/office/jobs', format: 'count' },
+  { key: 'openEstimatesCount', label: 'Open estimates', href: '/office/estimates', format: 'count' },
+  {
+    key: 'openEstimatesCents',
+    label: 'Open estimate value',
+    href: '/office/estimates',
+    format: 'money',
+  },
+  {
+    key: 'cashCollectedMonthCents',
+    label: 'Cash collected (MTD)',
+    href: '/office/payments',
+    format: 'money',
+  },
+  {
+    key: 'openInvoicesCents',
+    label: 'Open invoice balance',
+    href: '/office/invoices',
+    format: 'money',
+  },
+];
 
-function formatWhen(iso: string) {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
-
-export default async function OfficeSchedulePage() {
-  let jobs: SuiteJob[] = [];
-  let customers: SuiteCustomer[] = [];
+export default async function OfficeDashboardPage() {
+  let stats: DashboardStats | null = null;
   let loadError: string | null = null;
 
   try {
-    jobs = await suiteJsonServer<SuiteJob[]>('jobs');
-    const summaries = await suiteJsonServer<{ id: string }[]>('customers');
-    customers = await Promise.all(
-      summaries.slice(0, 25).map((row) => suiteJsonServer<SuiteCustomer>(`customers/${row.id}`)),
-    );
+    stats = await suiteJsonServer<DashboardStats>('dashboard');
   } catch (error) {
-    loadError = error instanceof SuiteApiError ? error.message : 'Could not load schedule.';
+    loadError = error instanceof SuiteApiError ? error.message : 'Could not load dashboard.';
   }
 
-  const customerOptions = customers.map((customer) => {
-    const name =
-      [customer.firstName, customer.lastName].filter(Boolean).join(' ') ||
-      customer.companyName ||
-      'DEMO customer';
-    return {
-      id: customer.id,
-      label: name,
-      locations: (customer.locations ?? []).map((loc) => ({
-        id: loc.id,
-        label: [loc.address1, loc.city].filter(Boolean).join(', ') || 'DEMO location',
-        equipmentId: loc.equipment?.[0]?.id,
-      })),
-    };
-  });
+  const zeros: DashboardStats = {
+    leadsNew: 0,
+    jobsInProgress: 0,
+    openEstimatesCount: 0,
+    openEstimatesCents: 0,
+    cashCollectedMonthCents: 0,
+    openInvoicesCents: 0,
+  };
+
+  const data = stats ?? zeros;
+
+  function displayValue(key: keyof DashboardStats, format: 'money' | 'count') {
+    const raw = data[key];
+    if (typeof raw !== 'number') return format === 'money' ? formatMoney(0) : '0';
+    return format === 'money' ? formatMoney(raw) : String(raw);
+  }
 
   return (
     <div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold text-white">Schedule</h2>
-          <p className="text-sm text-slate-400">Upcoming DEMO work orders from hvac-suite.</p>
+          <h2 className="text-2xl font-semibold text-white">Dashboard</h2>
+          <p className="text-sm text-slate-400">Live KPIs from your HVAC suite tenant.</p>
         </div>
-        <p className="text-xs uppercase tracking-wider text-amber-200/80">Simulated data</p>
+        {stats?.computedAt ? (
+          <p className="text-xs text-slate-500">Updated {new Date(stats.computedAt).toLocaleString()}</p>
+        ) : null}
       </div>
 
       {loadError ? (
         <p className="wise-panel mt-6 p-6 text-sm text-rose-300">{loadError}</p>
-      ) : (
-        <div className="wise-panel mt-6 overflow-hidden">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-white/10 bg-white/5 text-slate-300">
-              <tr>
-                <th className="px-4 py-3 font-medium">Job #</th>
-                <th className="px-4 py-3 font-medium">When</th>
-                <th className="px-4 py-3 font-medium">Customer</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Complaint</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    DEMO — No jobs yet. Create one below.
-                  </td>
-                </tr>
-              ) : (
-                jobs.map((job) => {
-                  const customerName = job.customer
-                    ? `${job.customer.firstName ?? ''} ${job.customer.lastName ?? ''}`.trim()
-                    : 'DEMO';
-                  return (
-                    <tr key={job.id} className="border-b border-white/5 hover:bg-white/[0.03]">
-                      <td className="px-4 py-3">
-                        <Link href={`/office/jobs/${job.id}`} className="text-cyan-200 hover:underline">
-                          #{job.jobNumber}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 text-slate-300">{formatWhen(job.scheduledStart)}</td>
-                      <td className="px-4 py-3 text-slate-200">{customerName || 'DEMO'}</td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-slate-200">
-                          {job.status}
-                        </span>
-                      </td>
-                      <td className="max-w-xs truncate px-4 py-3 text-slate-400">{job.complaint}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+      ) : null}
 
-      <CreateJobForm customers={customerOptions.filter((c) => c.locations.length > 0)} />
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {KPI_CARDS.map((card) => (
+          <Link
+            key={card.key}
+            href={card.href}
+            className="wise-panel block p-5 transition hover:ring-1 hover:ring-cyan-400/25"
+          >
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{card.label}</p>
+            <p className="mt-2 text-2xl font-semibold text-white">
+              {displayValue(card.key, card.format)}
+            </p>
+            <p className="mt-2 text-xs text-slate-500">No period comparison — totals only.</p>
+          </Link>
+        ))}
+      </div>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <Link href="/office/dispatch" className="wise-panel p-5 hover:ring-1 hover:ring-cyan-400/25">
+          <p className="font-medium text-white">Dispatch board</p>
+          <p className="mt-1 text-sm text-slate-400">Schedule and create work orders.</p>
+        </Link>
+        <Link href="/office/leads" className="wise-panel p-5 hover:ring-1 hover:ring-cyan-400/25">
+          <p className="font-medium text-white">Leads inbox</p>
+          <p className="mt-1 text-sm text-slate-400">Convert new leads into customers and jobs.</p>
+        </Link>
+      </div>
     </div>
   );
 }

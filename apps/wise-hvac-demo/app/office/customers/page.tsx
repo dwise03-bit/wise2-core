@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
+import { personName } from '@/lib/office-format';
+import { CreateCustomerForm } from '../components/CustomerForms';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,20 +28,17 @@ export default async function OfficeCustomersPage() {
   return (
     <div>
       <h2 className="text-2xl font-semibold text-white">Customers</h2>
-      <p className="mt-1 text-sm text-slate-400">DEMO directory — fictional contacts only.</p>
+      <p className="mt-1 text-sm text-slate-400">HVAC customer directory from the suite API.</p>
 
       {loadError ? (
         <p className="wise-panel mt-6 p-6 text-sm text-rose-300">{loadError}</p>
       ) : (
         <ul className="mt-6 space-y-3">
           {customers.length === 0 ? (
-            <li className="wise-panel p-6 text-sm text-slate-400">DEMO — No customers in suite yet.</li>
+            <li className="wise-panel p-6 text-sm text-slate-400">No customers yet. Create one below.</li>
           ) : (
             customers.map((customer) => {
-              const name =
-                [customer.firstName, customer.lastName].filter(Boolean).join(' ') ||
-                customer.companyName ||
-                'DEMO customer';
+              const name = personName(customer);
               return (
                 <li key={customer.id}>
                   <Link
@@ -50,11 +49,11 @@ export default async function OfficeCustomersPage() {
                       <div>
                         <p className="font-medium text-white">{name}</p>
                         <p className="text-sm text-slate-400">
-                          {[customer.phone, customer.email].filter(Boolean).join(' · ') || 'DEMO contact'}
+                          {[customer.phone, customer.email].filter(Boolean).join(' · ') || '—'}
                         </p>
                       </div>
                       {customer.tags?.length ? (
-                        <p className="text-xs uppercase tracking-wide text-amber-200/80">
+                        <p className="text-xs uppercase tracking-wide text-cyan-200/80">
                           {customer.tags.join(', ')}
                         </p>
                       ) : null}
@@ -66,6 +65,8 @@ export default async function OfficeCustomersPage() {
           )}
         </ul>
       )}
+
+      <CreateCustomerForm />
     </div>
   );
 }

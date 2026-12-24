@@ -19,7 +19,7 @@ export function CreateJobForm({ customers }: Props) {
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? '');
   const selected = customers.find((c) => c.id === customerId) ?? customers[0];
   const [locationId, setLocationId] = useState(selected?.locations[0]?.id ?? '');
-  const [complaint, setComplaint] = useState('DEMO — Warm air from vents');
+  const [complaint, setComplaint] = useState('');
   const [scheduledStart, setScheduledStart] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -49,7 +49,7 @@ export function CreateJobForm({ customers }: Props) {
           locationId,
           equipmentId: equipmentId || undefined,
           scheduledStart: new Date(scheduledStart).toISOString(),
-          complaint,
+          complaint: complaint || 'Service call',
           jobType: 'service',
           priority: 'NORMAL',
         },
@@ -66,14 +66,14 @@ export function CreateJobForm({ customers }: Props) {
   if (customers.length === 0) {
     return (
       <p className="text-sm text-slate-400">
-        DEMO — Add a customer in the suite seed before creating jobs.
+        Add a customer with at least one location before creating jobs.
       </p>
     );
   }
 
   return (
     <form onSubmit={onSubmit} className="wise-panel mt-6 space-y-4 p-6">
-      <h2 className="text-lg font-semibold text-white">Create job (minimal)</h2>
+      <h2 className="text-lg font-semibold text-white">Create job</h2>
       {error ? <p className="text-sm text-rose-300">{error}</p> : null}
       <label className="block text-sm text-slate-300">
         Customer
@@ -127,7 +127,7 @@ export function CreateJobForm({ customers }: Props) {
         disabled={pending}
         className="rounded-full bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-60"
       >
-        {pending ? 'Saving…' : 'Create DEMO job'}
+        {pending ? 'Saving…' : 'Create job'}
       </button>
     </form>
   );

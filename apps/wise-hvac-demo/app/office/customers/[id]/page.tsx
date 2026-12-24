@@ -1,6 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
+import { orDash, personName } from '@/lib/office-format';
+import {
+  CreateEquipmentForm,
+  CreateLocationForm,
+  EditCustomerForm,
+} from '../../components/CustomerForms';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,10 +43,7 @@ export default async function OfficeCustomerDetailPage({ params }: { params: { i
     throw error;
   }
 
-  const name =
-    [customer.firstName, customer.lastName].filter(Boolean).join(' ') ||
-    customer.companyName ||
-    'DEMO customer';
+  const name = personName(customer);
 
   return (
     <div>
@@ -48,24 +51,13 @@ export default async function OfficeCustomerDetailPage({ params }: { params: { i
         ← Customers
       </Link>
       <h2 className="mt-4 text-2xl font-semibold text-white">{name}</h2>
-      <p className="text-sm text-slate-400">DEMO profile — not a real person.</p>
 
-      <div className="wise-panel mt-6 space-y-2 p-6 text-sm text-slate-300">
-        <p>
-          <span className="text-slate-500">Phone:</span> {customer.phone ?? 'DEMO'}
-        </p>
-        <p>
-          <span className="text-slate-500">Email:</span> {customer.email ?? 'DEMO'}
-        </p>
-        {customer.notes ? (
-          <p className="pt-2 text-slate-400">{customer.notes}</p>
-        ) : null}
-      </div>
+      <EditCustomerForm customerId={customer.id} initial={customer} />
 
       <h3 className="mt-8 text-lg font-semibold text-white">Locations & equipment</h3>
       <div className="mt-4 space-y-4">
         {(customer.locations ?? []).length === 0 ? (
-          <p className="text-sm text-slate-400">DEMO — No locations on file.</p>
+          <p className="text-sm text-slate-400">No service locations on file.</p>
         ) : (
           customer.locations?.map((loc) => (
             <div key={loc.id} className="wise-panel p-5">
@@ -80,14 +72,16 @@ export default async function OfficeCustomerDetailPage({ params }: { params: { i
                       href={`/office/equipment/${eq.id}`}
                       className="text-sm text-cyan-200 hover:underline"
                     >
-                      {eq.manufacturer ?? 'DEMO'} {eq.model ?? ''} · SN {eq.serial ?? '—'}
+                      {orDash(eq.manufacturer)} {orDash(eq.model)} · SN {orDash(eq.serial)}
                     </Link>
                   </li>
                 ))}
               </ul>
+              <CreateEquipmentForm locationId={loc.id} />
             </div>
           ))
         )}
+        <CreateLocationForm customerId={customer.id} />
       </div>
     </div>
   );

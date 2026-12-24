@@ -14,10 +14,26 @@ export default async function OfficeJobDetailPage({ params }: { params: { id: st
 
   try {
     job = await suiteJsonServer<Record<string, unknown>>(`jobs/${params.id}`);
-    if (job.readingSets) readings = job.readingSets as unknown[];
-    if (job.quotes) quotes = job.quotes as unknown[];
-    if (job.invoice) invoice = job.invoice;
-    if (job.report) report = job.report;
+    try {
+      readings = await suiteJsonServer<unknown[]>(`jobs/${params.id}/readings`);
+    } catch {
+      readings = (job.readingSets as unknown[]) ?? [];
+    }
+    try {
+      quotes = await suiteJsonServer<unknown[]>(`jobs/${params.id}/quotes`);
+    } catch {
+      quotes = (job.quotes as unknown[]) ?? [];
+    }
+    try {
+      invoice = await suiteJsonServer<unknown>(`jobs/${params.id}/invoice`);
+    } catch {
+      invoice = job.invoice ?? null;
+    }
+    try {
+      report = await suiteJsonServer<unknown>(`jobs/${params.id}/report`);
+    } catch {
+      report = job.report ?? null;
+    }
   } catch (error) {
     if (error instanceof SuiteApiError && error.status === 404) notFound();
     throw error;
@@ -27,12 +43,21 @@ export default async function OfficeJobDetailPage({ params }: { params: { id: st
 
   return (
     <div>
-      <Link href="/office" className="text-sm text-cyan-200/80 hover:text-cyan-100">
-        ← Schedule
+      <Link href="/office/jobs" className="text-sm text-cyan-200/80 hover:text-cyan-100">
+        ← Jobs
       </Link>
-      <h2 className="mt-4 text-2xl font-semibold text-white">Job #{jobNumber ?? 'DEMO'}</h2>
-      <p className="text-sm text-slate-400">Suite work order — simulated service data.</p>
-      <JobDetailTabs job={job} readings={readings} quotes={quotes} invoice={invoice} report={report} />
+      <h2 className="mt-4 text-2xl font-semibold text-white">
+        Job #{jobNumber != null ? jobNumber : '—'}
+      </h2>
+      <p className="text-sm text-slate-400">Work order detail — status, quotes, billing, and report.</p>
+      <JobDetailTabs
+        jobId={params.id}
+        job={job}
+        readings={readings}
+        quotes={quotes}
+        invoice={invoice}
+        report={report}
+      />
     </div>
   );
 }
