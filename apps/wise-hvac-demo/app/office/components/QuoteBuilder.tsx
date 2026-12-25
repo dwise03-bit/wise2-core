@@ -59,7 +59,10 @@ function estimateOptionSubtotal(lines: QuoteLine[]): number {
   return lines.reduce((sum, line) => sum + estimateLineTotal(line), 0);
 }
 
+type TemplateRow = { id: string; name: string };
+
 type Props = {
+  jobId?: string;
   quote: Quote;
   disabled?: boolean;
   onApprovalLink?: () => void;
@@ -68,6 +71,7 @@ type Props = {
 };
 
 export function QuoteBuilder({
+  jobId,
   quote,
   disabled,
   onApprovalLink,
@@ -77,6 +81,8 @@ export function QuoteBuilder({
   const router = useRouter();
   const locked = isQuoteLocked(quote);
   const [priceItems, setPriceItems] = useState<PriceItem[]>([]);
+  const [templates, setTemplates] = useState<TemplateRow[]>([]);
+  const [templateId, setTemplateId] = useState('');
   const [drafts, setDrafts] = useState<Record<number, QuoteOption>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +91,9 @@ export function QuoteBuilder({
     void suiteJson<PriceItem[]>('price-items')
       .then(setPriceItems)
       .catch(() => setPriceItems([]));
+    void suiteJson<TemplateRow[]>('quote-templates')
+      .then(setTemplates)
+      .catch(() => setTemplates([]));
   }, []);
 
   useEffect(() => {
@@ -143,6 +152,24 @@ export function QuoteBuilder({
     [drafts, quote.id, router],
   );
 
+  const applyTemplate = async () => {
+    if (!jobId || !templateId || locked) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await suiteJson(`jobs/${jobId}/quotes/from-template`, {
+        method: 'POST',
+        body: { templateId },
+      });
+      setTemplateId('');
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Template apply failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const presentQuote = async () => {
     setBusy(true);
     setError(null);
@@ -172,6 +199,34 @@ export function QuoteBuilder({
         </p>
       ) : null}
       {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+
+      {jobId && templates.length > 0 && !locked ? (
+        <div className="flex flex-col gap-2 min-[375px]:flex-row min-[375px]:items-end">
+          <label className="block flex-1 text-xs text-slate-400">
+            Apply quote template (creates a new quote with copied prices)
+            <select
+              className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm text-white"
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+            >
+              <option value="">Select template…</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={busy || !templateId}
+            onClick={() => void applyTemplate()}
+            className="rounded-full bg-white/10 px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
+          >
+            Apply template
+          </button>
+        </div>
+      ) : null}
 
       {optionBlocks.map((pos) => {
         const draft = drafts[pos];

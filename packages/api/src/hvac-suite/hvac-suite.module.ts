@@ -25,6 +25,10 @@ import { HvacReportsService } from './services/hvac-reports.service';
 import { HvacSettingsService } from './services/hvac-settings.service';
 import { HvacDiagnosticsService } from './services/diagnostics.service';
 import { HvacNumberingService } from './services/numbering.service';
+import { HvacIdempotencyService } from './services/hvac-idempotency.service';
+import { HvacUploadStorageService } from './services/hvac-upload-storage.service';
+import { HvacJobAttachmentsService } from './services/hvac-job-attachments.service';
+import { HvacQuoteTemplatesService } from './services/hvac-quote-templates.service';
 
 @Module({
   imports: [
@@ -55,6 +59,10 @@ import { HvacNumberingService } from './services/numbering.service';
     HvacDashboardService,
     HvacLeadsService,
     HvacTeamService,
+    HvacIdempotencyService,
+    HvacUploadStorageService,
+    HvacJobAttachmentsService,
+    HvacQuoteTemplatesService,
   ],
   exports: [HvacJobsService, HvacReadingsService],
 })

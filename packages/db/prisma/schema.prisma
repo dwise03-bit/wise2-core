@@ -2662,6 +2662,10 @@ model Tenant {
   hvacPayments         HvacPayment[]
   hvacReports          HvacReport[]
   hvacAuditEvents      HvacAuditEvent[]
+  hvacJobAttachments   HvacJobAttachment[]
+  hvacQuoteTemplates   HvacQuoteTemplate[]
+  hvacQuoteTemplateLines HvacQuoteTemplateLine[]
+  hvacSyncIdempotency  HvacSyncIdempotency[]
 
   @@index([slug])
   @@index([state])
@@ -8057,6 +8061,20 @@ enum HvacPriceItemKind {
   MATERIAL
   EQUIPMENT
   LABOR
+  FLAT_RATE
+}
+
+enum HvacJobAttachmentTag {
+  BEFORE
+  AFTER
+  NAMEPLATE
+  PROBLEM
+  OTHER
+}
+
+enum HvacJobAttachmentKind {
+  IMAGE
+  PDF
 }
 
 enum HvacQuoteStatus {
@@ -8104,6 +8122,7 @@ model HvacCompanySettings {
   displayName         String?
   address             String?
   phone               String?
+  email               String?
   licenseNumber       String?
   invoicePrefix       String @default("INV")
   nextJobNumber       Int    @default(1000)
@@ -8214,6 +8233,7 @@ model HvacJob {
   officeNotes          String?           @db.Text
   techNotes            String?           @db.Text
   legacyFieldTechJobId String?
+  readingComparisonJson Json?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
@@ -8221,6 +8241,7 @@ model HvacJob {
   quotes      HvacQuote[]
   invoice     HvacInvoice?
   report      HvacReport?
+  attachments HvacJobAttachment[]
 
   @@unique([tenantId, jobNumber])
   @@index([tenantId])
@@ -8303,15 +8324,89 @@ model HvacPriceItem {
   code           String?
   name           String
   description    String?
+  category       String?
   kind           HvacPriceItemKind @default(SERVICE)
+  unitCostCents  Int?
   unitPriceCents Int
   taxable        Boolean           @default(true)
   active         Boolean           @default(true)
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
-  quoteLines HvacQuoteLine[]
+  quoteLines       HvacQuoteLine[]
+  quoteTemplateLines HvacQuoteTemplateLine[]
 
+  @@index([tenantId])
+}
+
+model HvacQuoteTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  summary   String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lines HvacQuoteTemplateLine[]
+
+  @@index([tenantId])
+}
+
+model HvacQuoteTemplateLine {
+  id             String            @id @default(cuid())
+  tenantId       String
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  templateId     String
+  template       HvacQuoteTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  optionPosition Int
+  linePosition   Int
+  priceItemId    String?
+  priceItem      HvacPriceItem?    @relation(fields: [priceItemId], references: [id])
+  description    String
+  quantity       Decimal           @db.Decimal(12, 4)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([tenantId])
+  @@index([templateId])
+}
+
+model HvacJobAttachment {
+  id                      String                @id @default(cuid())
+  tenantId                String
+  tenant                  Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobId                   String
+  job                     HvacJob               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  uploadedByUserId        String
+  tag                     HvacJobAttachmentTag
+  kind                    HvacJobAttachmentKind
+  storedName              String
+  thumbStoredName         String?
+  mimeType                String
+  byteSize                Int
+  width                   Int?
+  height                  Int?
+  includeOnCustomerReport Boolean               @default(false)
+  createdAt               DateTime              @default(now())
+
+  @@index([tenantId])
+  @@index([jobId])
+}
+
+model HvacSyncIdempotency {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId         String
+  idempotencyKey String
+  operation      String
+  statusCode     Int
+  responseJson   Json
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, userId, idempotencyKey])
   @@index([tenantId])
 }
 

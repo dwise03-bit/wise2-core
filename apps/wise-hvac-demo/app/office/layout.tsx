@@ -1,7 +1,13 @@
 import Link from 'next/link';
+import { getWise2User } from '@/lib/session';
+import { SignOutControl } from '@/components/SignOutControl';
 import { ContractorOfficeNav } from './components/ContractorOfficeNav';
 
-export default function OfficeLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = 'force-dynamic';
+
+export default async function OfficeLayout({ children }: { children: React.ReactNode }) {
+  const user = await getWise2User();
+
   return (
     <div className="wise-bg-pointer min-h-screen">
       <header className="border-b border-white/10 bg-black/30 backdrop-blur-md">
@@ -23,9 +29,12 @@ export default function OfficeLayout({ children }: { children: React.ReactNode }
             </div>
             <div className="flex flex-col items-start gap-3 lg:items-end">
               <ContractorOfficeNav />
-              <Link href="/field-tech" className="text-sm text-cyan-200/80 hover:text-cyan-100">
-                Field tech app →
-              </Link>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link href="/field-tech" className="text-sm text-cyan-200/80 hover:text-cyan-100">
+                  Field tech app →
+                </Link>
+                <SignOutControl user={user} />
+              </div>
             </div>
           </div>
         </div>

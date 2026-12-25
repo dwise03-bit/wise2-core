@@ -1,7 +1,5 @@
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
 import { orDash } from '@/lib/office-format';
-import { getWise2User } from '@/lib/session';
-import { HVAC_DEMO_OWNER_USER_ID, HVAC_DEMO_TECH_USER_ID } from '@/lib/hvac-demo-constants';
 import { OfficeSettingsForm, type OfficeSettingsValues } from '../components/OfficeSettingsForm';
 
 export const dynamic = 'force-dynamic';
@@ -11,17 +9,28 @@ type Settings = OfficeSettingsValues & {
   invoicePrefix?: string | null;
 };
 
+type SuiteMe = {
+  userId: string;
+  tenantId: string;
+  role: string;
+  canEditSettings?: boolean;
+  isOfficeRole?: boolean;
+};
+
 export default async function OfficeSettingsPage() {
   let settings: Settings | null = null;
   let loadError: string | null = null;
-  const user = await getWise2User();
-  const canEdit =
-    Boolean(user?.id) &&
-    user!.id !== HVAC_DEMO_TECH_USER_ID &&
-    (user!.id === HVAC_DEMO_OWNER_USER_ID || process.env.WISE_HVAC_DEMO_MODE === 'true');
+  let canEdit = false;
 
   try {
-    settings = await suiteJsonServer<Settings>('settings');
+    const [loadedSettings, me] = await Promise.all([
+      suiteJsonServer<Settings>('settings'),
+      suiteJsonServer<SuiteMe>('me'),
+    ]);
+    settings = loadedSettings;
+    canEdit = Boolean(
+      me?.canEditSettings || me?.role === 'OWNER' || me?.role === 'ADMIN',
+    );
   } catch (error) {
     loadError = error instanceof SuiteApiError ? error.message : 'Could not load settings.';
   }
@@ -42,6 +51,7 @@ export default async function OfficeSettingsPage() {
             <SettingsRow label="Display name" value={orDash(settings?.displayName)} />
             <SettingsRow label="Phone" value={orDash(settings?.phone)} />
             <SettingsRow label="Email" value={orDash(settings?.email)} />
+            <SettingsRow label="License" value={orDash((settings as { licenseNumber?: string })?.licenseNumber)} />
             <SettingsRow label="Invoice prefix" value={orDash(settings?.invoicePrefix)} />
             <SettingsRow label="Tax rate" value={`${taxPercent}%`} />
             <SettingsRow label="Time zone" value={orDash(settings?.timeZone)} />

@@ -16,6 +16,8 @@ import { HvacDiagnosticsService } from './diagnostics.service';
 import { HvacNumberingService } from './numbering.service';
 import { HVAC_DEMO_TENANT_SLUG } from '../hvac-demo-constants';
 import { CreateHvacReadingSetDto } from '../dto/readings.dto';
+import { HvacIdempotencyService } from './hvac-idempotency.service';
+import { refreshJobReadingComparison } from '../reading-comparison-job.util';
 
 @Injectable()
 export class HvacReadingsService {
@@ -25,6 +27,7 @@ export class HvacReadingsService {
     private readonly audit: HvacAuditService,
     private readonly numbering: HvacNumberingService,
     private readonly diagnostics: HvacDiagnosticsService,
+    private readonly idempotency: HvacIdempotencyService,
   ) {}
 
   async listForJob(tenantId: string, role: TenantRole, userId: string, jobId: string) {
@@ -102,6 +105,21 @@ export class HvacReadingsService {
   }
 
   async create(
+    tenantId: string,
+    role: TenantRole,
+    userId: string,
+    dto: CreateHvacReadingSetDto,
+    idempotencyKey?: string,
+  ) {
+    return this.idempotency
+      .replay(tenantId, userId, idempotencyKey, 'reading-create', async () => ({
+        statusCode: 201,
+        body: await this.createReading(tenantId, role, userId, dto),
+      }))
+      .then((r) => r.body);
+  }
+
+  private async createReading(
     tenantId: string,
     role: TenantRole,
     userId: string,
@@ -184,6 +202,7 @@ export class HvacReadingsService {
           entity: 'HvacReadingSet',
           entityId: reading.id,
           action: 'create',
+          detail: { jobId: dto.jobId, kind: dto.kind },
         },
         tx,
       );
@@ -192,6 +211,9 @@ export class HvacReadingsService {
         where: { id: reading.id },
         include: { checks: true },
       });
+    }).then(async (reading) => {
+      await refreshJobReadingComparison(this.prisma, tenantId, dto.jobId);
+      return reading;
     });
   }
 }

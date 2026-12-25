@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { HvacJobStatus, Prisma, TenantRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { withTenant } from '../../common/prisma/tenant-isolation';
@@ -7,6 +7,7 @@ import { HvacAuditService } from './hvac-audit.service';
 import { HvacNumberingService } from './numbering.service';
 import { assertJobStatusTransition } from '../job-transitions';
 import { CreateHvacJobDto, UpdateHvacJobDto } from '../dto/jobs.dto';
+import { HvacIdempotencyService } from './hvac-idempotency.service';
 
 @Injectable()
 export class HvacJobsService {
@@ -15,6 +16,7 @@ export class HvacJobsService {
     private readonly access: HvacAccessService,
     private readonly audit: HvacAuditService,
     private readonly numbering: HvacNumberingService,
+    private readonly idempotency: HvacIdempotencyService,
   ) {}
 
   private jobWhere(
@@ -103,18 +105,45 @@ export class HvacJobsService {
     });
   }
 
+  async timeline(tenantId: string, role: TenantRole, userId: string, jobId: string) {
+    await this.access.assertJobAccess(tenantId, jobId, userId, role);
+    return this.prisma.hvacAuditEvent.findMany({
+      where: {
+        tenantId,
+        OR: [
+          { entity: 'HvacJob', entityId: jobId },
+          { detail: { path: ['jobId'], equals: jobId } },
+        ],
+      },
+      orderBy: { at: 'asc' },
+      take: 200,
+    });
+  }
+
   async update(
     tenantId: string,
     role: TenantRole,
     userId: string,
     id: string,
     dto: UpdateHvacJobDto,
+    idempotencyKey?: string,
   ) {
+    const { ifMatchUpdatedAt, ...patch } = dto;
+    const run = async () => {
     const existing = await this.get(tenantId, role, userId, id);
-    if (dto.status) {
+    if (ifMatchUpdatedAt) {
+      const expected = new Date(ifMatchUpdatedAt).getTime();
+      if (existing.updatedAt.getTime() !== expected) {
+        throw new ConflictException({
+          code: 'STALE_JOB',
+          serverUpdatedAt: existing.updatedAt.toISOString(),
+        });
+      }
+    }
+    if (patch.status) {
       this.access.assertWrite(role);
-      assertJobStatusTransition(existing.status, dto.status);
-      if (role === 'TECHNICIAN' && dto.status !== existing.status) {
+      assertJobStatusTransition(existing.status, patch.status);
+      if (role === 'TECHNICIAN' && patch.status !== existing.status) {
         const techAllowed: HvacJobStatus[] = [
           'EN_ROUTE',
           'ON_SITE',
@@ -122,31 +151,54 @@ export class HvacJobsService {
           'IN_REPAIR',
           'COMPLETED',
         ];
-        if (!techAllowed.includes(dto.status)) {
+        if (!techAllowed.includes(patch.status)) {
           this.access.assertOffice(role);
         }
       }
     }
 
-    if (dto.assignedUserId !== undefined || dto.officeNotes !== undefined) {
+    if (patch.assignedUserId !== undefined || patch.officeNotes !== undefined) {
       this.access.assertOffice(role);
     }
 
-    return this.prisma.hvacJob.update({
+    const updated = await this.prisma.hvacJob.update({
       where: { id },
       data: {
-        ...(dto.equipmentId !== undefined ? { equipmentId: dto.equipmentId } : {}),
-        ...(dto.assignedUserId !== undefined ? { assignedUserId: dto.assignedUserId } : {}),
-        ...(dto.scheduledStart ? { scheduledStart: new Date(dto.scheduledStart) } : {}),
-        ...(dto.scheduledEnd !== undefined
-          ? { scheduledEnd: dto.scheduledEnd ? new Date(dto.scheduledEnd) : null }
+        ...(patch.equipmentId !== undefined ? { equipmentId: patch.equipmentId } : {}),
+        ...(patch.assignedUserId !== undefined ? { assignedUserId: patch.assignedUserId } : {}),
+        ...(patch.scheduledStart ? { scheduledStart: new Date(patch.scheduledStart) } : {}),
+        ...(patch.scheduledEnd !== undefined
+          ? { scheduledEnd: patch.scheduledEnd ? new Date(patch.scheduledEnd) : null }
           : {}),
-        ...(dto.priority ? { priority: dto.priority } : {}),
-        ...(dto.complaint ? { complaint: dto.complaint } : {}),
-        ...(dto.status ? { status: dto.status } : {}),
-        ...(dto.officeNotes !== undefined ? { officeNotes: dto.officeNotes } : {}),
-        ...(dto.techNotes !== undefined ? { techNotes: dto.techNotes } : {}),
+        ...(patch.priority ? { priority: patch.priority } : {}),
+        ...(patch.complaint ? { complaint: patch.complaint } : {}),
+        ...(patch.status ? { status: patch.status } : {}),
+        ...(patch.officeNotes !== undefined ? { officeNotes: patch.officeNotes } : {}),
+        ...(patch.techNotes !== undefined ? { techNotes: patch.techNotes } : {}),
       },
     });
+    if (patch.status || patch.techNotes !== undefined) {
+      await this.audit.log(tenantId, {
+        actorUserId: userId,
+        entity: 'HvacJob',
+        entityId: id,
+        action: patch.status ? 'status_change' : 'tech_notes',
+        detail: {
+          jobId: id,
+          ...(patch.status ? { status: patch.status } : {}),
+        },
+      });
+    }
+    return updated;
+    };
+
+    const replay = await this.idempotency.replay(
+      tenantId,
+      userId,
+      idempotencyKey,
+      'job-update',
+      async () => ({ statusCode: 200, body: await run() }),
+    );
+    return replay.body;
   }
 }

@@ -15,8 +15,8 @@ export default async function OfficePriceItemsPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-semibold text-white">Price items</h2>
-      <p className="mt-1 text-sm text-slate-400">Catalog lines for quotes and invoices.</p>
+      <h2 className="text-2xl font-semibold text-white">Price book</h2>
+      <p className="mt-1 text-sm text-slate-400">Parts, labor, and flat-rate tasks for your company. Import or edit CSV with preview.</p>
 
       {loadError ? (
         <p className="wise-panel mt-6 p-6 text-sm text-rose-300">{loadError}</p>
