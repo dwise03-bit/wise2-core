@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readConfigured,validateConfig} from '../gateway/read-property.mjs';
+const config={points:[{address:'192.0.2.10:47808',device:1,instance:2,objectType:'analog-input',id:'temperature',name:'Temperature',unit:'°F'}]};
+test('fixed directed read-only invocation and numeric parse',async()=>{const data=await readConfigured(config,async(binary,args)=>{assert.equal(binary,'/usr/local/bin/bacrp');assert.deepEqual(args,['1','analog-input','2','present-value','--mac','192.0.2.10:47808']);return {stdout:'72.5\n'};});assert.equal(data.points[0].value,72.5);assert.equal(data.source,'bacnet-readproperty');});
+test('invalid network/address and write-type rejection',()=>{assert.throws(()=>validateConfig({points:[{...config.points[0],address:'anything'}]}));assert.throws(()=>validateConfig({points:[{...config.points[0],objectType:'analog-output'}]}));});
+test('bad CLI response is rejected',async()=>assert.rejects(readConfigured(config,async()=>({stdout:'error 72'}))));

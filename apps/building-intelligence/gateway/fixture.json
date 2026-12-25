@@ -1,0 +1,1 @@
+{"source":"gateway-fixture","points":[{"id":"test-temp","name":"Test temperature (fixture)","value":72,"unit":"°F","timestamp":"2026-12-25T12:00:00.000Z"},{"id":"test-rh","name":"Test relative humidity (fixture)","value":45,"unit":"%","timestamp":"2026-12-25T12:00:00.000Z"}]}
