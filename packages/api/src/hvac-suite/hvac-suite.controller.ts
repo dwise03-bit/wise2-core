@@ -1,20 +1,28 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  Header,
+  Headers,
   HttpCode,
   Param,
   Patch,
   Post,
   Put,
   Query,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { HvacJobStatus, TenantRole } from '@prisma/client';
+import { HvacJobAttachmentTag, HvacJobStatus, TenantRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { HvacRole, HvacTenantId, HvacUserId } from './decorators/hvac-suite.decorator';
-import { HvacSuiteRoleGuard } from './guards/hvac-suite-role.guard';
+import { HvacSuiteRoleGuard, HvacRoles } from './guards/hvac-suite-role.guard';
 import { HvacSuiteTenantGuard } from './guards/hvac-suite-tenant.guard';
 import { StaffApprovalDto } from './dto/approval.dto';
 import { CreateHvacCustomerDto, UpdateHvacCustomerDto } from './dto/customers.dto';
@@ -49,6 +57,13 @@ import { HvacLeadsService } from './services/hvac-leads.service';
 import { HvacAccessService } from './services/hvac-access.service';
 import { HvacTeamService } from './services/hvac-team.service';
 import { ConvertLeadDto, CreateLeadDto } from './dto/leads.dto';
+import {
+  ApplyQuoteTemplateDto,
+  CreateQuoteTemplateDto,
+  UpdateQuoteTemplateDto,
+} from './dto/quote-templates.dto';
+import { HvacQuoteTemplatesService } from './services/hvac-quote-templates.service';
+import { HvacJobAttachmentsService } from './services/hvac-job-attachments.service';
 
 @ApiTags('HVAC Suite')
 @ApiBearerAuth()
@@ -71,6 +86,8 @@ export class HvacSuiteController {
     private readonly leads: HvacLeadsService,
     private readonly access: HvacAccessService,
     private readonly team: HvacTeamService,
+    private readonly quoteTemplates: HvacQuoteTemplatesService,
+    private readonly attachments: HvacJobAttachmentsService,
   ) {}
 
   @Get('me')
@@ -258,8 +275,19 @@ export class HvacSuiteController {
     @HvacUserId() userId: string,
     @Param('id') id: string,
     @Body() body: UpdateHvacJobDto,
+    @Headers('x-idempotency-key') idempotencyKey?: string,
   ) {
-    return this.jobs.update(tenantId, role, userId, id, body);
+    return this.jobs.update(tenantId, role, userId, id, body, idempotencyKey);
+  }
+
+  @Get('jobs/:id/timeline')
+  jobTimeline(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.jobs.timeline(tenantId, role, userId, id);
   }
 
   @Get('jobs/:jobId/readings')
@@ -273,13 +301,15 @@ export class HvacSuiteController {
   }
 
   @Post('readings')
+  @HttpCode(201)
   createReading(
     @HvacTenantId() tenantId: string,
     @HvacRole() role: TenantRole,
     @HvacUserId() userId: string,
     @Body() body: CreateHvacReadingSetDto,
+    @Headers('x-idempotency-key') idempotencyKey?: string,
   ) {
-    return this.readings.create(tenantId, role, userId, body);
+    return this.readings.create(tenantId, role, userId, body, idempotencyKey);
   }
 
   @Get('jobs/:jobId/quotes')
@@ -440,26 +470,198 @@ export class HvacSuiteController {
   }
 
   @Get('price-items')
-  listPriceItems(@HvacTenantId() tenantId: string) {
-    return this.priceItems.list(tenantId);
+  listPriceItems(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @Query('search') search?: string,
+    @Query('includeArchived') includeArchived?: string,
+  ) {
+    return this.priceItems.list(tenantId, role, {
+      search,
+      includeArchived: includeArchived === 'true',
+    });
+  }
+
+  @Get('price-items/export.csv')
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN, TenantRole.DISPATCHER)
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  async exportPriceItems(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @Res() res: Response,
+  ) {
+    const csv = await this.priceItems.exportCsv(tenantId, role);
+    res.setHeader('Content-Disposition', 'attachment; filename="wise2-price-book.csv"');
+    res.send(csv);
+  }
+
+  @Post('price-items/import/validate')
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN)
+  validatePriceImport(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @Body() body: { csv: string },
+  ) {
+    return this.priceItems.validateImport(tenantId, role, body.csv);
+  }
+
+  @Post('price-items/import')
+  @HttpCode(201)
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN)
+  commitPriceImport(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Body() body: { csv: string; mode?: 'append' | 'replace' },
+  ) {
+    return this.priceItems.commitImport(tenantId, role, userId, body.csv, body.mode ?? 'append');
   }
 
   @Post('price-items')
+  @HttpCode(201)
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN, TenantRole.DISPATCHER)
   createPriceItem(
     @HvacTenantId() tenantId: string,
     @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
     @Body() body: CreatePriceItemDto,
   ) {
-    return this.priceItems.create(tenantId, role, body);
+    return this.priceItems.create(tenantId, role, userId, body);
   }
 
   @Patch('price-items/:id')
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN, TenantRole.DISPATCHER)
   updatePriceItem(
     @HvacTenantId() tenantId: string,
     @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
     @Param('id') id: string,
     @Body() body: UpdatePriceItemDto,
   ) {
-    return this.priceItems.update(tenantId, role, id, body);
+    return this.priceItems.update(tenantId, role, userId, id, body);
+  }
+
+  @Get('quote-templates')
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN, TenantRole.DISPATCHER)
+  listQuoteTemplates(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @Query('search') search?: string,
+  ) {
+    return this.quoteTemplates.list(tenantId, role, search);
+  }
+
+  @Post('quote-templates')
+  @HttpCode(201)
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN, TenantRole.DISPATCHER)
+  createQuoteTemplate(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Body() body: CreateQuoteTemplateDto,
+  ) {
+    return this.quoteTemplates.create(tenantId, role, userId, body);
+  }
+
+  @Patch('quote-templates/:id')
+  @HvacRoles(TenantRole.OWNER, TenantRole.ADMIN, TenantRole.DISPATCHER)
+  updateQuoteTemplate(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('id') id: string,
+    @Body() body: UpdateQuoteTemplateDto,
+  ) {
+    return this.quoteTemplates.update(tenantId, role, userId, id, body);
+  }
+
+  @Post('jobs/:jobId/quotes/from-template')
+  @HttpCode(201)
+  applyQuoteTemplate(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('jobId') jobId: string,
+    @Body() body: ApplyQuoteTemplateDto,
+  ) {
+    return this.quoteTemplates.applyToJob(tenantId, role, userId, jobId, body.templateId);
+  }
+
+  @Get('jobs/:jobId/attachments')
+  listJobAttachments(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('jobId') jobId: string,
+  ) {
+    return this.attachments.listForJob(tenantId, role, userId, jobId);
+  }
+
+  @Post('jobs/:jobId/attachments')
+  @HttpCode(201)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 8 * 1024 * 1024 } }))
+  uploadJobAttachment(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('jobId') jobId: string,
+    @UploadedFile() file: { buffer: Buffer },
+    @Body('tag') tag: string,
+    @Headers('x-idempotency-key') idempotencyKey?: string,
+  ) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('A file is required');
+    }
+    const normalized = tag?.toUpperCase() as HvacJobAttachmentTag;
+    if (!Object.values(HvacJobAttachmentTag).includes(normalized)) {
+      throw new BadRequestException('Invalid photo tag');
+    }
+    return this.attachments.upload(
+      tenantId,
+      role,
+      userId,
+      jobId,
+      normalized,
+      file.buffer,
+      idempotencyKey,
+    );
+  }
+
+  @Patch('jobs/:jobId/attachments/:attachmentId')
+  updateJobAttachment(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('jobId') jobId: string,
+    @Param('attachmentId') attachmentId: string,
+    @Body() body: { includeOnCustomerReport: boolean },
+  ) {
+    return this.attachments.updateFlags(
+      tenantId,
+      role,
+      userId,
+      jobId,
+      attachmentId,
+      body.includeOnCustomerReport,
+    );
+  }
+
+  @Get('jobs/:jobId/attachments/:attachmentId/content')
+  async jobAttachmentContent(
+    @HvacTenantId() tenantId: string,
+    @HvacRole() role: TenantRole,
+    @HvacUserId() userId: string,
+    @Param('jobId') jobId: string,
+    @Param('attachmentId') attachmentId: string,
+    @Query('variant') variant?: string,
+  ) {
+    return this.attachments.getContent(
+      tenantId,
+      role,
+      userId,
+      jobId,
+      attachmentId,
+      variant === 'thumb' ? 'thumb' : 'full',
+    );
   }
 }

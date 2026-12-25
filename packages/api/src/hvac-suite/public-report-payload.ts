@@ -92,6 +92,8 @@ export function buildPublicReportView(input: {
     displayName?: string | null;
     phone?: string | null;
     address?: string | null;
+    email?: string | null;
+    licenseNumber?: string | null;
   } | null;
   readingSets: ReadingSetRow[];
   approvedWork?: { optionName?: string; totalCents?: number } | null;

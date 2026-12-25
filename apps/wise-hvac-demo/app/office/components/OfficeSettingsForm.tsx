@@ -8,6 +8,8 @@ export type OfficeSettingsValues = {
   displayName?: string;
   address?: string | null;
   phone?: string | null;
+  email?: string | null;
+  licenseNumber?: string | null;
   taxRateBps?: number;
   paymentTermsText?: string | null;
   timeZone?: string | null;
@@ -26,6 +28,8 @@ export function OfficeSettingsForm({ initial, canEdit }: Props) {
   const [displayName, setDisplayName] = useState(initial.displayName ?? '');
   const [address, setAddress] = useState(initial.address ?? '');
   const [phone, setPhone] = useState(initial.phone ?? '');
+  const [email, setEmail] = useState(initial.email ?? '');
+  const [licenseNumber, setLicenseNumber] = useState(initial.licenseNumber ?? '');
   const [taxPercent, setTaxPercent] = useState(() =>
     typeof initial.taxRateBps === 'number' ? (initial.taxRateBps / 100).toFixed(2) : '0',
   );
@@ -60,6 +64,8 @@ export function OfficeSettingsForm({ initial, canEdit }: Props) {
           displayName: displayName.trim() || undefined,
           address: address.trim() || undefined,
           phone: phone.trim() || undefined,
+          email: email.trim() || undefined,
+          licenseNumber: licenseNumber.trim() || undefined,
           taxRateBps,
           paymentTermsText: paymentTermsText.trim() || undefined,
           timeZone: timeZone.trim() || undefined,
@@ -86,6 +92,19 @@ export function OfficeSettingsForm({ initial, canEdit }: Props) {
       <label className="block text-sm text-slate-400">
         Phone
         <input className={fieldClass} value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </label>
+      <label className="block text-sm text-slate-400">
+        Company email (on invoices and quotes when set)
+        <input
+          type="email"
+          className={fieldClass}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </label>
+      <label className="block text-sm text-slate-400">
+        License number (on documents when set)
+        <input className={fieldClass} value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
       </label>
       <label className="block text-sm text-slate-400">
         Address

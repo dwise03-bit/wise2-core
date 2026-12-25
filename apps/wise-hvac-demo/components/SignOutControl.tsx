@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { clearOfflineUserData, pendingQueueCount } from '@/lib/hvac-offline-store';
+import { getOfflineScope } from '@/lib/hvac-offline-scope';
 
 type SignedInUser = {
   name?: string | null;
@@ -41,6 +43,17 @@ export function SignOutControl({
 
   async function handleSignOut() {
     if (pending) return;
+    const scope = getOfflineScope();
+    if (scope) {
+      const unsent = await pendingQueueCount(scope);
+      if (unsent > 0) {
+        const ok = window.confirm(
+          `${unsent} offline change(s) have not synced yet. Sign out anyway? Unsent work will be removed from this device.`,
+        );
+        if (!ok) return;
+      }
+      await clearOfflineUserData(scope);
+    }
     setPending(true);
     try {
       await fetch('/wise-hvac-demo/api/auth/logout', {

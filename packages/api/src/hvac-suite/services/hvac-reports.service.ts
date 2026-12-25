@@ -44,12 +44,27 @@ export class HvacReportsService {
       orderBy: { createdAt: 'desc' },
     });
 
+    const job = await this.prisma.hvacJob.findFirst({
+      where: withTenant(tenantId, { id: jobId }),
+      select: { readingComparisonJson: true },
+    });
+
+    const reportPhotos = await this.prisma.hvacJobAttachment.findMany({
+      where: withTenant(tenantId, { jobId, includeOnCustomerReport: true }),
+      select: { id: true, tag: true, kind: true, mimeType: true, thumbStoredName: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
     return {
       company: {
         displayName: settings.displayName,
         phone: settings.phone,
         address: settings.address,
+        email: settings.email,
+        licenseNumber: settings.licenseNumber,
       },
+      readingComparison: job?.readingComparisonJson ?? null,
+      reportPhotos,
       readings: readingSets,
       approvedWork: selected
         ? { optionName: selected.name, totalCents: selected.totalCents }
@@ -176,7 +191,17 @@ export class HvacReportsService {
       (typeof snap.customerName === 'string' && snap.customerName) ||
       publicCustomerLabel(report.job.customer);
 
-    return buildPublicReportView({
+    const photos = Array.isArray(snap.reportPhotos)
+      ? (snap.reportPhotos as { id: string; tag: string }[]).map((p) => ({
+          id: p.id,
+          tag: p.tag,
+          thumbUrl: `/api/hvac-suite/public/report/${token}/attachments/${p.id}?variant=thumb`,
+          fullUrl: `/api/hvac-suite/public/report/${token}/attachments/${p.id}`,
+        }))
+      : [];
+
+    return {
+      ...buildPublicReportView({
       jobNumber: report.job.jobNumber,
       customerName: customerName || null,
       serviceDate,
@@ -184,7 +209,13 @@ export class HvacReportsService {
       recommendations: report.recommendations,
       company:
         snap.company && typeof snap.company === 'object'
-          ? (snap.company as { displayName?: string; phone?: string; address?: string })
+          ? (snap.company as {
+              displayName?: string;
+              phone?: string;
+              address?: string;
+              email?: string;
+              licenseNumber?: string;
+            })
           : null,
       readingSets,
       approvedWork:
@@ -201,6 +232,9 @@ export class HvacReportsService {
             })
           : null,
       timeZone,
-    });
+      }),
+      readingComparison: snap.readingComparison ?? null,
+      photos,
+    };
   }
 }

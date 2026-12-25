@@ -15,6 +15,10 @@ export class UpdateHvacSettingsDto {
 
   @IsOptional()
   @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
   licenseNumber?: string;
 
   @IsOptional()

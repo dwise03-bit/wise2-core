@@ -79,4 +79,9 @@ export class UpdateHvacJobDto {
   @IsOptional()
   @IsString()
   techNotes?: string;
+
+  /** Optimistic concurrency for offline sync; rejects with 409 when job changed on server. */
+  @IsOptional()
+  @IsISO8601()
+  ifMatchUpdatedAt?: string;
 }

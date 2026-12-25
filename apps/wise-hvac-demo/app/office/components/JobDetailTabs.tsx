@@ -12,14 +12,18 @@ import { HvacReadingSetTable } from '@/components/hvac/HvacReadingSetTable';
 import { QuoteBuilder } from './QuoteBuilder';
 import { PaymentForm } from './PaymentForm';
 import { JobEquipmentForm } from './JobEquipmentForm';
+import { JobAttachmentsPanel } from './JobAttachmentsPanel';
+import { JobTimelinePanel } from './JobTimelinePanel';
 
-type TabId = 'status' | 'readings' | 'quote' | 'invoice' | 'report';
+type TabId = 'status' | 'readings' | 'quote' | 'invoice' | 'photos' | 'timeline' | 'report';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'status', label: 'Status' },
   { id: 'readings', label: 'Readings' },
   { id: 'quote', label: 'Quote' },
   { id: 'invoice', label: 'Invoice' },
+  { id: 'photos', label: 'Photos' },
+  { id: 'timeline', label: 'Timeline' },
   { id: 'report', label: 'Report' },
 ];
 
@@ -291,7 +295,8 @@ export function JobDetailTabs({
       ) : null}
 
       {tab === 'readings' ? (
-        <div className="wise-panel mt-4 overflow-x-auto p-4">
+        <div className="wise-panel mt-4 space-y-4 overflow-x-auto p-4">
+          <ReadingComparisonBlock comparison={job.readingComparisonJson} />
           <HvacReadingSetTable sets={readings} companyTimeZone={companyTimeZone} />
         </div>
       ) : null}
@@ -312,6 +317,7 @@ export function JobDetailTabs({
             quoteList.map((quote) => (
               <QuoteBuilder
                 key={quote.id}
+                jobId={jobId}
                 quote={quote as Parameters<typeof QuoteBuilder>[0]['quote']}
                 disabled={pending}
                 onApprovalLink={() => void createApprovalLink(quote.id)}
@@ -399,6 +405,18 @@ export function JobDetailTabs({
         </div>
       ) : null}
 
+      {tab === 'photos' ? (
+        <div className="wise-panel mt-4 p-4">
+          <JobAttachmentsPanel jobId={jobId} />
+        </div>
+      ) : null}
+
+      {tab === 'timeline' ? (
+        <div className="wise-panel mt-4 p-4">
+          <JobTimelinePanel jobId={jobId} />
+        </div>
+      ) : null}
+
       {tab === 'report' ? (
         <div className="wise-panel mt-4 space-y-3 p-6 text-sm text-slate-300">
           <p>
@@ -451,6 +469,43 @@ export function JobDetailTabs({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function ReadingComparisonBlock({ comparison }: { comparison: unknown }) {
+  if (!comparison || typeof comparison !== 'object') {
+    return <p className="text-sm text-slate-500">Test-in vs test-out comparison appears after both readings are saved.</p>;
+  }
+  const metrics = (comparison as { metrics?: { label: string; before?: number | null; after?: number | null; delta?: number | null }[] }).metrics;
+  if (!metrics?.length) {
+    return <p className="text-sm text-slate-500">No comparison metrics yet.</p>;
+  }
+  return (
+    <div className="space-y-2">
+      <h4 className="text-sm font-semibold text-white">Test-in / test-out</h4>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[360px] text-left text-xs text-slate-300">
+          <thead>
+            <tr className="text-slate-500">
+              <th className="py-1 pr-3">Metric</th>
+              <th className="py-1 pr-3">Before</th>
+              <th className="py-1 pr-3">After</th>
+              <th className="py-1">Δ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.map((m) => (
+              <tr key={m.label}>
+                <td className="py-1 pr-3">{m.label}</td>
+                <td className="py-1 pr-3">{m.before ?? '—'}</td>
+                <td className="py-1 pr-3">{m.after ?? '—'}</td>
+                <td className="py-1">{m.delta ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

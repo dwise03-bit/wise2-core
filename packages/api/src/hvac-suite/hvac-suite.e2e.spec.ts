@@ -26,6 +26,8 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
   beforeAll(async () => {
+    process.env.HVAC_SUITE_UPLOAD_DIR =
+      process.env.HVAC_SUITE_UPLOAD_DIR ?? `/tmp/hvac-suite-upload-e2e-${Date.now()}`;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideGuard(ThrottlerGuard)
       .useValue({ canActivate: () => true })
@@ -535,5 +537,169 @@ describeDb('HVAC Suite E2E (phase 1 job flow)', () => {
         lines: [{ description: 'y', quantity: 1, unitPriceCents: 2000, taxable: false }],
       })
       .expect(400);
+  });
+
+  it('phase 2: technician cannot create price items', async () => {
+    const techAuth = { Authorization: `Bearer ${techToken}`, 'x-tenant-id': tenantId };
+    await request(app.getHttpServer())
+      .post('/api/hvac-suite/price-items')
+      .set(techAuth)
+      .send({ name: 'Blocked', unitPriceCents: 1000 })
+      .expect(403);
+  });
+
+  it('phase 2: CSV import validate reports row errors', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const res = await request(app.getHttpServer())
+      .post('/api/hvac-suite/price-items/import/validate')
+      .set(auth)
+      .send({ csv: 'code,name,price\n,,not-a-number' })
+      .expect(200);
+    expect(res.body.errors?.length).toBeGreaterThan(0);
+  });
+
+  it('phase 2: quote template snapshots prices', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const item = await request(app.getHttpServer())
+      .post('/api/hvac-suite/price-items')
+      .set(auth)
+      .send({ name: 'Capacitor', unitPriceCents: 12000, kind: 'PART' })
+      .expect(201);
+    const template = await request(app.getHttpServer())
+      .post('/api/hvac-suite/quote-templates')
+      .set(auth)
+      .send({
+        name: 'E2E tiers',
+        options: [{ position: 1, name: 'Good', lines: [{ priceItemId: item.body.id, quantity: 1 }] }],
+      })
+      .expect(201);
+    const customerRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/customers')
+      .set(auth)
+      .send({ firstName: 'Snap', lastName: 'Shot', phone: '555-0202' })
+      .expect(201);
+    const locRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/customers/${customerRes.body.id}/locations`)
+      .set(auth)
+      .send({ address1: '2 Snap', city: 'Tampa', state: 'FL', postalCode: '33602' })
+      .expect(201);
+    const jobRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/jobs')
+      .set(auth)
+      .send({
+        customerId: customerRes.body.id,
+        locationId: locRes.body.id,
+        assignedUserId: techUserId,
+        scheduledStart: new Date().toISOString(),
+        complaint: 'Snapshot',
+      })
+      .expect(201);
+    const quoteRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/jobs/${jobRes.body.id}/quotes/from-template`)
+      .set(auth)
+      .send({ templateId: template.body.id })
+      .expect(201);
+    const lineTotal = quoteRes.body.options?.[0]?.lines?.[0]?.unitPriceCents;
+    expect(lineTotal).toBe(12000);
+    await request(app.getHttpServer())
+      .patch(`/api/hvac-suite/price-items/${item.body.id}`)
+      .set(auth)
+      .send({ unitPriceCents: 15000 })
+      .expect(200);
+    const quoteAfter = await request(app.getHttpServer())
+      .get(`/api/hvac-suite/quotes/${quoteRes.body.id}`)
+      .set(auth)
+      .expect(200);
+    expect(quoteAfter.body.options?.[0]?.lines?.[0]?.unitPriceCents).toBe(12000);
+  });
+
+  it('phase 2: rejects bad uploads and cross-tenant attachment access', async () => {
+    const auth = { Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId };
+    const otherAuth = { Authorization: `Bearer ${otherToken}`, 'x-tenant-id': otherTenantId };
+    const customerRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/customers')
+      .set(auth)
+      .send({ firstName: 'Photo', lastName: 'Test', phone: '555-0303' })
+      .expect(201);
+    const locRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/customers/${customerRes.body.id}/locations`)
+      .set(auth)
+      .send({ address1: '3 Cam', city: 'Tampa', state: 'FL', postalCode: '33603' })
+      .expect(201);
+    const jobRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/jobs')
+      .set(auth)
+      .send({
+        customerId: customerRes.body.id,
+        locationId: locRes.body.id,
+        assignedUserId: techUserId,
+        scheduledStart: new Date().toISOString(),
+        complaint: 'Upload',
+      })
+      .expect(201);
+  const png = Buffer.from(tinyPng, 'base64');
+    const techAuth = { Authorization: `Bearer ${techToken}`, 'x-tenant-id': tenantId };
+    const upload = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/jobs/${jobRes.body.id}/attachments`)
+      .set(techAuth)
+      .field('tag', 'BEFORE')
+      .attach('file', png, 'test.png')
+      .expect(201);
+    await request(app.getHttpServer())
+      .get(`/api/hvac-suite/jobs/${jobRes.body.id}/attachments/${upload.body.id}/content`)
+      .set(otherAuth)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(`/api/hvac-suite/jobs/${jobRes.body.id}/attachments`)
+      .set(auth)
+      .field('tag', 'BEFORE')
+      .attach('file', Buffer.from('not-an-image'), 'evil.exe')
+      .expect(400);
+  });
+
+  it('phase 2: idempotent reading create replays same response', async () => {
+    const techAuth = { Authorization: `Bearer ${techToken}`, 'x-tenant-id': tenantId };
+    const customerRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/customers')
+      .set({ Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId })
+      .send({ firstName: 'Idem', lastName: 'Potent', phone: '555-0404' })
+      .expect(201);
+    const locRes = await request(app.getHttpServer())
+      .post(`/api/hvac-suite/customers/${customerRes.body.id}/locations`)
+      .set({ Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId })
+      .send({ address1: '4 Id', city: 'Tampa', state: 'FL', postalCode: '33604' })
+      .expect(201);
+    const jobRes = await request(app.getHttpServer())
+      .post('/api/hvac-suite/jobs')
+      .set({ Authorization: `Bearer ${accessToken}`, 'x-tenant-id': tenantId })
+      .send({
+        customerId: customerRes.body.id,
+        locationId: locRes.body.id,
+        assignedUserId: techUserId,
+        scheduledStart: new Date().toISOString(),
+        complaint: 'Idem',
+      })
+      .expect(201);
+    const key = `idem-${stamp}`;
+    const body = {
+      jobId: jobRes.body.id,
+      kind: 'TEST_IN',
+      mode: 'COOLING',
+      source: 'MANUAL',
+      capturedAt: new Date().toISOString(),
+      returnDbF: 75,
+      supplyDbF: 55,
+    };
+    const first = await request(app.getHttpServer())
+      .post('/api/hvac-suite/readings')
+      .set({ ...techAuth, 'x-idempotency-key': key })
+      .send(body)
+      .expect(201);
+    const second = await request(app.getHttpServer())
+      .post('/api/hvac-suite/readings')
+      .set({ ...techAuth, 'x-idempotency-key': key })
+      .send(body)
+      .expect(201);
+    expect(second.body.id).toBe(first.body.id);
   });
 });

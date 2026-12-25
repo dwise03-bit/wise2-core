@@ -58,6 +58,16 @@ import {
 } from '@/lib/measurements';
 import { applyStabilityToMeasurements, assessStability } from '@/lib/stability';
 import { suiteProxyUrl } from '@/lib/suite-api';
+import { getOfflineScope } from '@/lib/hvac-offline-scope';
+import {
+  enqueueMutation,
+  flushOfflineQueue,
+  listQueue,
+  loadCachedJobs,
+  saveCachedJobs,
+  type QueueItem,
+} from '@/lib/hvac-offline-store';
+import { dispatchQueueItem } from '@/lib/hvac-sync-client';
 import {
   captureSnapshot,
   emptySession,
@@ -128,6 +138,7 @@ export function FieldTechApp() {
   const [chatMessages, setChatMessages] = useState<CustomerChatMessage[]>([]);
   const [chatDraft, setChatDraft] = useState('');
   const [online, setOnline] = useState(true);
+  const [syncQueue, setSyncQueue] = useState<QueueItem[]>([]);
   const [impAvailable, setImpAvailable] = useState(true);
   const [streaming, setStreaming] = useState(false);
   const [simulatedKitPhase, setSimulatedKitPhase] = useState<SimulatedKitPhase>('fault');
@@ -199,15 +210,50 @@ export function FieldTechApp() {
             ? 'repair'
             : 'verify';
 
+  async function refreshQueueState() {
+    const scope = getOfflineScope();
+    if (!scope) return;
+    const rows = await listQueue(scope);
+    setSyncQueue(rows);
+  }
+
+  async function runQueueFlush() {
+    const scope = getOfflineScope();
+    if (!scope) return;
+    await flushOfflineQueue(scope, dispatchQueueItem);
+    await refreshQueueState();
+    if (navigator.onLine) await loadJobs();
+  }
+
   async function loadJobs() {
     setError('');
+    const scope = getOfflineScope();
     try {
+      if (!navigator.onLine && scope) {
+        const cached = await loadCachedJobs(scope);
+        if (cached?.length) {
+          setJobs(cached);
+          setSelectedId((current) => current || cached[0]?.id || '');
+          setMessage('Showing jobs saved on this device (offline).');
+          return;
+        }
+      }
       const response = await fetch(`${basePath}/api/field/jobs`, { cache: 'no-store', credentials: 'include' });
       if (!response.ok) throw new Error('Could not sync the job queue.');
       const data = (await response.json()) as FieldJob[];
       setJobs(data);
       setSelectedId((current) => current || data[0]?.id || '');
+      if (scope) await saveCachedJobs(scope, data);
     } catch (caught) {
+      if (scope) {
+        const cached = await loadCachedJobs(scope);
+        if (cached?.length) {
+          setJobs(cached);
+          setSelectedId((current) => current || cached[0]?.id || '');
+          setMessage('Offline — loaded your last saved job list.');
+          return;
+        }
+      }
       setError(caught instanceof Error ? caught.message : 'Could not sync the job queue.');
     } finally {
       setLoading(false);
@@ -229,8 +275,12 @@ export function FieldTechApp() {
       setMoreView(moreViewFromHash(next));
       setImpView(impViewFromHash(next));
     };
-    const syncOnline = () => setOnline(navigator.onLine);
+    const syncOnline = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) void runQueueFlush();
+    };
     syncOnline();
+    void refreshQueueState();
     window.addEventListener('hashchange', onHash);
     window.addEventListener('online', syncOnline);
     window.addEventListener('offline', syncOnline);
@@ -333,12 +383,28 @@ export function FieldTechApp() {
     snapshot: Record<string, Measurement>,
   ) {
     if (!selected) return;
+    const body = { jobId: selected.id, kind, mode: 'COOLING' as const, snapshot };
+    const scope = getOfflineScope();
+    if (!navigator.onLine && scope) {
+      await enqueueMutation(scope, {
+        method: 'POST',
+        path: 'field-reading',
+        body,
+      });
+      await refreshQueueState();
+      setMessage(
+        kind === 'TEST_IN'
+          ? 'Before-repair readings queued for sync.'
+          : 'After-repair readings queued for sync.',
+      );
+      return;
+    }
     try {
       const response = await fetch(`${basePath}/api/field/hvac-reading`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: selected.id, kind, mode: 'COOLING', snapshot }),
+        headers: { 'Content-Type': 'application/json', 'x-idempotency-key': crypto.randomUUID() },
+        body: JSON.stringify(body),
       });
       if (!response.ok) {
         const detail = await response.json().catch(() => ({}));
@@ -350,6 +416,12 @@ export function FieldTechApp() {
           : 'After-repair readings synced to WISE².',
       );
     } catch (e) {
+      if (scope) {
+        await enqueueMutation(scope, { method: 'POST', path: 'field-reading', body });
+        await refreshQueueState();
+        setMessage('Readings queued — will sync when online.');
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Readings saved locally; sync failed.');
     }
   }
@@ -580,6 +652,16 @@ export function FieldTechApp() {
     <div className="imp-app-root">
       <div className="imp-phone-shell" data-dense={tab === 'tools' || tab === 'imp'}>
         {!online ? <div className="imp-offline">OFFLINE — notes, measurements, and photos stay SAVED LOCALLY until sync is available.</div> : null}
+        {syncQueue.some((q) => q.state === 'waiting' || q.state === 'failed') ? (
+          <div className="imp-offline text-xs">
+            Sync queue:{' '}
+            {syncQueue.filter((q) => q.state === 'waiting').length} waiting,{' '}
+            {syncQueue.filter((q) => q.state === 'failed').length} failed.{' '}
+            <button type="button" className="underline" onClick={() => void runQueueFlush()}>
+              Retry now
+            </button>
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2 text-xs">
           <a href="/wise-hvac-demo/office" className="font-medium text-cyan-200/90 hover:text-cyan-100">
             ← Office

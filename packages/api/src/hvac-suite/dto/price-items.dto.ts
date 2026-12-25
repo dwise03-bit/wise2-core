@@ -14,8 +14,17 @@ export class CreatePriceItemDto {
   description?: string;
 
   @IsOptional()
+  @IsString()
+  category?: string;
+
+  @IsOptional()
   @IsEnum(HvacPriceItemKind)
   kind?: HvacPriceItemKind;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  unitCostCents?: number;
 
   @IsInt()
   @Min(0)

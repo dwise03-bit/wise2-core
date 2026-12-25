@@ -51,6 +51,7 @@ export default async function OfficeSettingsPage() {
             <SettingsRow label="Display name" value={orDash(settings?.displayName)} />
             <SettingsRow label="Phone" value={orDash(settings?.phone)} />
             <SettingsRow label="Email" value={orDash(settings?.email)} />
+            <SettingsRow label="License" value={orDash((settings as { licenseNumber?: string })?.licenseNumber)} />
             <SettingsRow label="Invoice prefix" value={orDash(settings?.invoicePrefix)} />
             <SettingsRow label="Tax rate" value={`${taxPercent}%`} />
             <SettingsRow label="Time zone" value={orDash(settings?.timeZone)} />

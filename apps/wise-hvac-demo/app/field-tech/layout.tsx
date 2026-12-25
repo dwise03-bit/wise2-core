@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Viewport } from 'next';
 import { HvacPlatformNav } from '@wise2/hvac-platform';
+import { FieldTechSwRegister } from '@/components/FieldTechSwRegister';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -13,6 +14,7 @@ export const viewport: Viewport = {
 export default function FieldTechLayout({ children }: { children: ReactNode }) {
   return (
     <>
+      <FieldTechSwRegister />
       <HvacPlatformNav activeId="field-tech" />
       {children}
     </>

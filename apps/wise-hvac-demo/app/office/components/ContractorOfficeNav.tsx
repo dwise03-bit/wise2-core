@@ -13,6 +13,8 @@ const NAV = [
   { href: '/office/dispatch', label: 'Dispatch' },
   { href: '/office/calendar', label: 'Calendar' },
   { href: '/office/estimates', label: 'Estimates' },
+  { href: '/office/price-items', label: 'Price book' },
+  { href: '/office/quote-templates', label: 'Templates' },
   { href: '/office/invoices', label: 'Invoices' },
   { href: '/office/payments', label: 'Payments' },
   { href: '/office/reports', label: 'Reports' },
