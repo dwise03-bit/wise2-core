@@ -7,6 +7,7 @@ export const layers = [
   {id:'controls',label:'Controls',color:'#bc83ff'},
   {id:'plumbing',label:'Plumbing',color:'#37e3a0'},
   {id:'fire',label:'Fire protection',color:'#ff6370'},
+  {id:'unclassified',label:'Unclassified IFC',color:'#ddcdb4'},
 ] as const;
 export type Layer = typeof layers[number]['id'];
 export type Mode = 'solid'|'xray'|'wire'|'systems';
@@ -18,7 +19,7 @@ export function createBuilding(host:HTMLElement,onPick:(name:string)=>void) {
  renderer.domElement.setAttribute('aria-label','Interactive 3D building model'); host.append(renderer.domElement);
  const scene=new THREE.Scene(); const camera=new THREE.PerspectiveCamera(43,1,.1,500);
  const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,5,0);
- const reset=()=>{camera.position.set(25,18,28);controls.target.set(0,5,0);controls.update();};reset();
+ let resetTarget={eye:new THREE.Vector3(21,15,23),target:new THREE.Vector3(0,5,0)};const reset=()=>{camera.position.copy(resetTarget.eye);controls.target.copy(resetTarget.target);controls.update();};reset();
  scene.add(new THREE.HemisphereLight(0xdbefff,0x263146,2.1));const light=new THREE.DirectionalLight(0xe1f3ff,3);light.position.set(15,24,12);scene.add(light);
  const grid=new THREE.GridHelper(50,50,0x17394b,0x102331);scene.add(grid);
  const model=new THREE.Group();scene.add(model);const parts:Part[]=[];
@@ -60,7 +61,7 @@ export function createBuilding(host:HTMLElement,onPick:(name:string)=>void) {
  let current:View={mode:'xray',enabled:layers.map(l=>l.id),floor:0,opacity:.12,exploded:0};
  function apply(v:View){current=v;
   model.visible=!imported;
-  if(imported){imported.traverse(o=>{if(o instanceof THREE.Mesh){const m=o.material as THREE.MeshStandardMaterial;m.wireframe=v.mode==='wire';m.transparent=v.mode==='xray';m.opacity=v.mode==='xray'?.24:1;m.depthWrite=v.mode!=='xray';m.needsUpdate=true;}});return;}
+  if(imported){imported.traverse(o=>{if(o instanceof THREE.Mesh){const m=o.material as THREE.MeshStandardMaterial;const layer=(o.userData.layer??'unclassified') as Layer;const shell=layer==='structure';o.visible=v.enabled.includes(layer)&&(v.floor===0||o.userData.floor===v.floor)&&!(v.mode==='systems'&&shell);m.color.set(layers.find(l=>l.id===layer)?.color??'#ddcdb4');m.wireframe=v.mode==='wire';m.transparent=v.mode==='xray'&&shell;m.opacity=m.transparent?v.opacity:1;m.depthWrite=!m.transparent;m.needsUpdate=true;}});return;}
   for(const p of parts){const s=p.layer==='structure';p.mesh.visible=v.enabled.includes(p.layer)&&(v.floor===0||p.floor===0||p.floor===v.floor)&&!(v.mode==='systems'&&s);
    p.mesh.position.y=p.baseY+(p.floor>0?(p.floor-1)*v.exploded:0);
    p.material.transparent=s&&v.mode==='xray';p.material.opacity=s&&v.mode==='xray'?v.opacity:1;
@@ -69,10 +70,10 @@ export function createBuilding(host:HTMLElement,onPick:(name:string)=>void) {
  }
  apply(current);
  function releaseTree(root:THREE.Object3D){root.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});}
- function setImported(group:THREE.Group|null){if(imported){scene.remove(imported);releaseTree(imported);}imported=group;if(group){scene.add(group);const bounds=new THREE.Box3().setFromObject(group);const center=bounds.getCenter(new THREE.Vector3());const size=bounds.getSize(new THREE.Vector3()).length();if(size>0){group.position.sub(center);camera.position.set(size*.85,size*.62,size*.85);controls.target.set(0,0,0);camera.far=Math.max(500,size*6);camera.updateProjectionMatrix();}}else reset();apply(current);}
+ function setImported(group:THREE.Group|null){if(imported){scene.remove(imported);releaseTree(imported);}imported=group;if(group){scene.add(group);const bounds=new THREE.Box3().setFromObject(group);const center=bounds.getCenter(new THREE.Vector3());const size=bounds.getSize(new THREE.Vector3()).length();if(size>0){group.position.sub(center);resetTarget={eye:new THREE.Vector3(size*.85,size*.62,size*.85),target:new THREE.Vector3()};reset();camera.far=Math.max(500,size*6);camera.updateProjectionMatrix();}}else{resetTarget={eye:new THREE.Vector3(21,15,23),target:new THREE.Vector3(0,5,0)};reset();}apply(current);}
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
  const ro=new ResizeObserver(resize);ro.observe(host);resize();
- const ray=new THREE.Raycaster();let start:[number,number]=[0,0];const down=(e:PointerEvent)=>{start=[e.clientX,e.clientY];};const up=(e:PointerEvent)=>{if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const targets=imported?imported.children:parts.filter(p=>p.mesh.visible&&p.layer!=='structure').map(p=>p.mesh);const hit=ray.intersectObjects(targets,true).find(h=>h.object instanceof THREE.Mesh);if(hit)onPick(hit.object.userData.name||'IFC component');};
+ const ray=new THREE.Raycaster();let start:[number,number]=[0,0];const down=(e:PointerEvent)=>{start=[e.clientX,e.clientY];};const up=(e:PointerEvent)=>{if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const targets=imported?imported.children.filter(o=>o.visible):parts.filter(p=>p.mesh.visible&&p.layer!=='structure').map(p=>p.mesh);const hit=ray.intersectObjects(targets,true).find(h=>h.object instanceof THREE.Mesh);if(hit)onPick(hit.object.userData.name||'IFC component');};
  renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointerup',up);
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
  return {apply,reset,setImported,dispose(){renderer.setAnimationLoop(null);ro.disconnect();controls.dispose();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointerup',up);releaseTree(scene);renderer.dispose();renderer.domElement.remove();}};
