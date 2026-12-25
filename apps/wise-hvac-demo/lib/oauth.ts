@@ -194,17 +194,62 @@ export async function completeHvacOAuthLogin(code: string): Promise<NextResponse
     return NextResponse.redirect(url);
   }
 
-  const response = NextResponse.redirect(getHvacAppUrl('/field-tech'));
+  const landingPath = await resolvePostLoginPath(auth.accessToken);
+  const response = NextResponse.redirect(getHvacAppUrl(landingPath));
   applyAuthCookies(response, auth);
-  response.cookies.delete('google_oauth_state');
+  response.cookies.set('google_oauth_state', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
   return response;
 }
 
+export async function resolvePostLoginPath(accessToken: string): Promise<'/office' | '/field-tech'> {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/hvac-suite/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const me = (await res.json()) as { role?: string; isOfficeRole?: boolean };
+      if (
+        me.isOfficeRole ||
+        me.role === 'OWNER' ||
+        me.role === 'ADMIN' ||
+        me.role === 'DISPATCHER'
+      ) {
+        return '/office';
+      }
+    }
+  } catch (error) {
+    console.warn('Could not resolve HVAC tenant role after sign-in:', error);
+  }
+  return '/field-tech';
+}
+
 export function clearAuthCookies(response: NextResponse) {
-  response.cookies.delete('wise2_access_token');
-  response.cookies.delete('wise2_refresh_token');
-  response.cookies.delete('wise2_user');
-  response.cookies.delete('google_oauth_state');
+  const secure = process.env.NODE_ENV === 'production';
+  const expiredHttpOnly = {
+    httpOnly: true,
+    secure,
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: 0,
+  };
+  const expiredClient = {
+    httpOnly: false,
+    secure,
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: 0,
+  };
+  response.cookies.set('wise2_access_token', '', expiredHttpOnly);
+  response.cookies.set('wise2_refresh_token', '', expiredHttpOnly);
+  response.cookies.set('wise2_user', '', expiredClient);
+  response.cookies.set('google_oauth_state', '', expiredHttpOnly);
 }
 
 export function applyHandoffAuth(auth: WiseAuthResponse): NextResponse {

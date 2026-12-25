@@ -73,6 +73,21 @@ export class HvacSuiteController {
     private readonly team: HvacTeamService,
   ) {}
 
+  @Get('me')
+  getMe(
+    @HvacTenantId() tenantId: string,
+    @HvacUserId() userId: string,
+    @HvacRole() role: TenantRole,
+  ) {
+    const canEditSettings =
+      role === TenantRole.OWNER || role === TenantRole.ADMIN;
+    const isOfficeRole =
+      role === TenantRole.OWNER ||
+      role === TenantRole.ADMIN ||
+      role === TenantRole.DISPATCHER;
+    return { userId, tenantId, role, canEditSettings, isOfficeRole };
+  }
+
   @Get('dashboard')
   getDashboard(
     @HvacTenantId() tenantId: string,
