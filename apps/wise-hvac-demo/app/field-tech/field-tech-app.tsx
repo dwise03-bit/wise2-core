@@ -33,6 +33,7 @@ import { SmartToolsPane } from './components/SmartToolsPane';
 import { ImpWorkspace } from './components/ImpWorkspace';
 import { CloseoutPane } from './components/CloseoutPane';
 import { StatusStrip, WorkflowRail } from './components/FieldChrome';
+import { SignOutControl } from '@/components/SignOutControl';
 import {
   FieldTechTab,
   hashForTab,
@@ -579,6 +580,12 @@ export function FieldTechApp() {
     <div className="imp-app-root">
       <div className="imp-phone-shell" data-dense={tab === 'tools' || tab === 'imp'}>
         {!online ? <div className="imp-offline">OFFLINE — notes, measurements, and photos stay SAVED LOCALLY until sync is available.</div> : null}
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2 text-xs">
+          <a href="/wise-hvac-demo/office" className="font-medium text-cyan-200/90 hover:text-cyan-100">
+            ← Office
+          </a>
+          <SignOutControl compact />
+        </div>
         <StatusStrip online={online} toolsLabel={toolsLabel} impAvailable={impAvailable} syncState={session.syncState} />
         {selected ? (
           <WorkflowRail

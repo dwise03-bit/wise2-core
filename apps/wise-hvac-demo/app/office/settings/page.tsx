@@ -1,7 +1,5 @@
 import { SuiteApiError, suiteJsonServer } from '@/lib/suite-api-server';
 import { orDash } from '@/lib/office-format';
-import { getWise2User } from '@/lib/session';
-import { HVAC_DEMO_OWNER_USER_ID, HVAC_DEMO_TECH_USER_ID } from '@/lib/hvac-demo-constants';
 import { OfficeSettingsForm, type OfficeSettingsValues } from '../components/OfficeSettingsForm';
 
 export const dynamic = 'force-dynamic';
@@ -11,17 +9,28 @@ type Settings = OfficeSettingsValues & {
   invoicePrefix?: string | null;
 };
 
+type SuiteMe = {
+  userId: string;
+  tenantId: string;
+  role: string;
+  canEditSettings?: boolean;
+  isOfficeRole?: boolean;
+};
+
 export default async function OfficeSettingsPage() {
   let settings: Settings | null = null;
   let loadError: string | null = null;
-  const user = await getWise2User();
-  const canEdit =
-    Boolean(user?.id) &&
-    user!.id !== HVAC_DEMO_TECH_USER_ID &&
-    (user!.id === HVAC_DEMO_OWNER_USER_ID || process.env.WISE_HVAC_DEMO_MODE === 'true');
+  let canEdit = false;
 
   try {
-    settings = await suiteJsonServer<Settings>('settings');
+    const [loadedSettings, me] = await Promise.all([
+      suiteJsonServer<Settings>('settings'),
+      suiteJsonServer<SuiteMe>('me'),
+    ]);
+    settings = loadedSettings;
+    canEdit = Boolean(
+      me?.canEditSettings || me?.role === 'OWNER' || me?.role === 'ADMIN',
+    );
   } catch (error) {
     loadError = error instanceof SuiteApiError ? error.message : 'Could not load settings.';
   }
