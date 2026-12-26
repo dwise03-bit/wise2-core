@@ -52,7 +52,7 @@ namespace Wise2.XR
                 yield break;
             }
 
-            var url = $"{_baseUrl}/v1/hvac/telemetry/{UnityWebRequest.EscapeURL(_nodeId)}/latest";
+            var url = HvacFieldCommandPresentation.BuildLatestUrl(_baseUrl, _nodeId);
             using (var request = UnityWebRequest.Get(url))
             {
                 request.timeout = RequestTimeoutSeconds;

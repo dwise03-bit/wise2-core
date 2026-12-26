@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine.XR;
 
 namespace Wise2.XR
 {
@@ -8,7 +9,8 @@ namespace Wise2.XR
     {
         private const int HvacStationIndex = 0;
         private const int SoundLabsStationIndex = 4;
-        private const string HvacNodeId = "pocket-node-01";
+        private static string HvacNodeId => HvacFieldCommandPresentation.ResolveNodeId(
+            System.Environment.GetEnvironmentVariable("WISE2_XR_HVAC_NODE_ID"));
 
         private Vector3 worldOffset;
         private readonly string[] stations = { "HVAC", "CRM", "CLOUD", "AI AGENTS", "SOUND LABS", "COMMS", "DIGITAL TWIN" };
@@ -17,10 +19,22 @@ namespace Wise2.XR
         private readonly List<Renderer> stationRenderers = new List<Renderer>();
         private readonly List<Transform> worldOrnaments = new List<Transform>();
         private Wise2HvacApiClient hvacClient;
+        private TextMesh hvacWorldHeader;
+        private TextMesh hvacAssessment;
+        private readonly TextMesh[] hvacGaugeLabels = new TextMesh[4];
         private ContractorOsApiClient contractorOsClient;
         private SoundLabsApiClient soundLabsClient;
         private bool digitalTwinRequested;
         private bool wiseDefenseTrainingRequested;
+        private bool fieldCommandRequested;
+        private bool fieldToggleWasPressed;
+        private GameObject defaultRoom;
+        private GameObject defaultHud;
+        private GameObject fieldRoom;
+        private TextMesh fieldTelemetryState;
+        private TextMesh fieldDispatchState;
+        private TextMesh fieldDispatchJobs;
+        private readonly TextMesh[] fieldGaugeLabels = new TextMesh[4];
 
         private void Start()
         {
@@ -45,8 +59,12 @@ namespace Wise2.XR
             // CreateSoundLabsStation()/InitializeAudioMixer() (spatial mixer console,
             // hand-gesture faders) are not implemented yet — the SOUND LABS entry in
             // CreateStations() below gets real status via PollSoundLabsAudio() only.
+            defaultRoom = new GameObject("WISE² existing command world");
             CreateFloor(); CreateImmersiveEnvironment(); CreateCore(); CreateStations(); CreateHvacWorld(); CreateVoiceMarker();
+            CreateFieldRoom();
+            SetFieldCommandMode(fieldCommandRequested);
             UpdateHvacStation();
+            UpdateDispatchStation();
             StartCoroutine(PollHvacTelemetry());
             StartCoroutine(PollContractorOs());
             StartCoroutine(PollSoundLabsAudio());
@@ -55,7 +73,15 @@ namespace Wise2.XR
         private void Update()
         {
             for (var i = 0; i < worldOrnaments.Count; i++)
-                worldOrnaments[i].Rotate(Vector3.up, (8f + i * 2f) * Time.deltaTime, Space.Self);
+                if (defaultRoom == null || defaultRoom.activeSelf)
+                    worldOrnaments[i].Rotate(Vector3.up, (8f + i * 2f) * Time.deltaTime, Space.Self);
+
+            // Right-hand secondary button switches between existing and field rooms.
+            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            var pressed = right.TryGetFeatureValue(CommonUsages.secondaryButton, out var down) && down;
+            if (pressed && !fieldToggleWasPressed && fieldRoom != null)
+                SetFieldCommandMode(!fieldRoom.activeSelf);
+            fieldToggleWasPressed = pressed;
         }
 
         private IEnumerator PollContractorOs()
@@ -64,12 +90,7 @@ namespace Wise2.XR
             while (true)
             {
                 yield return contractorOsClient.Refresh();
-                if (stationLabels.Count > 1)
-                {
-                    var job = contractorOsClient.TodaysJobs.Count > 0 ? contractorOsClient.TodaysJobs[0] : null;
-                    stationLabels[1].text = $"CONTRACTOR OS\n{contractorOsClient.Status}\n{(job == null ? "NO JOBS TODAY" : job.title + "\n" + job.status)}";
-                    stationRenderers[1].material.color = contractorOsClient.IsDemo ? new Color(.02f, .09f, .055f) : new Color(.12f, .38f, .08f);
-                }
+                UpdateDispatchStation();
                 yield return wait;
             }
         }
@@ -111,10 +132,44 @@ namespace Wise2.XR
 
             var snapshot = hvacClient.Latest;
             var state = snapshot.ParsedState;
-            var readings = HvacStateMapper.ReadingSummary(snapshot.reading);
-            var body = string.IsNullOrEmpty(readings) ? "SELECT TO INSPECT" : readings;
-            stationLabels[HvacStationIndex].text = $"HVAC\n{HvacStateMapper.StatusLabel(state)}\n{body}";
+
+            var status = HvacStateMapper.StatusLabel(state);
+            var hasUsableReading = state == HvacConnectionState.Connected || state == HvacConnectionState.Demo;
+            var reading = hasUsableReading ? snapshot.reading : null;
+            var readings = HvacStateMapper.ReadingSummary(reading);
+            var body = string.IsNullOrEmpty(readings) ? "NO CURRENT READINGS" : readings;
+            stationLabels[HvacStationIndex].text = $"HVAC\n{status}\n{body}";
             stationRenderers[HvacStationIndex].material.color = HvacStationColor(state);
+
+            // Both the station tile and the spatial gauges consume the same snapshot.
+            // Explicitly remove old numbers after a degraded/no-telemetry response.
+            if (hvacWorldHeader != null)
+                hvacWorldHeader.text = $"WISE² HVAC SOLUTIONS  ·  {status}\nNODE: {snapshot.nodeId}";
+            SetHvacGauge(0, "LOW SIDE", status, reading?.suctionPressure);
+            SetHvacGauge(1, "HIGH SIDE", status, reading?.dischargePressure);
+            SetHvacGauge(2, "SUPERHEAT", status, reading?.superheat);
+            SetHvacGauge(3, "SUBCOOLING", status, reading?.subcooling);
+            if (fieldTelemetryState != null)
+            {
+                fieldTelemetryState.text = $"{status}  |  NODE {FieldText(snapshot.nodeId, 22)}";
+                fieldTelemetryState.color = state == HvacConnectionState.Connected
+                    ? new Color(.25f, .9f, 1f) : new Color(1f, .76f, .30f);
+            }
+            if (hvacAssessment != null)
+                hvacAssessment.text = state == HvacConnectionState.Connected
+                    ? "FIELD DIAGNOSTICS\nMEASUREMENTS ONLY  ·  NO AUTOMATED ASSESSMENT"
+                    : state == HvacConnectionState.Demo
+                        ? "DEMO DATA\nNOT FOR EQUIPMENT DIAGNOSIS"
+                        : "TELEMETRY UNAVAILABLE\nCHECK AUTHENTICATION AND NODE CONNECTION";
+        }
+
+        private void SetHvacGauge(int index, string title, string status, HvacMeasurement measurement)
+        {
+            var value = HvacFieldCommandPresentation.MeasurementText(status, measurement?.value, measurement?.unit);
+            if (hvacGaugeLabels[index] != null)
+                hvacGaugeLabels[index].text = $"{title}\n{value}\n{status}";
+            if (fieldGaugeLabels[index] != null)
+                fieldGaugeLabels[index].text = $"{title}\n{value}";
         }
 
         private static Color HvacStationColor(HvacConnectionState state)
@@ -133,6 +188,7 @@ namespace Wise2.XR
         {
             var hud = GameObject.CreatePrimitive(PrimitiveType.Cube);
             hud.name = "SOUND LABS CLIENT HUD";
+            defaultHud = hud;
             hud.transform.SetParent(cameraTransform, false);
             // Unity camera forward is negative local Z; keep the client HUD in front of the headset.
             hud.transform.localPosition = new Vector3(0f, .05f, -3.2f);
@@ -146,6 +202,8 @@ namespace Wise2.XR
         public void OpenDigitalTwin()
         {
             digitalTwinRequested = true;
+            wiseDefenseTrainingRequested = false;
+            SetFieldCommandMode(false);
             if (stationLabels.Count == 0) return;
 
             var index = stations.Length - 1;
@@ -157,6 +215,8 @@ namespace Wise2.XR
         public void OpenWiseDefenseTraining()
         {
             wiseDefenseTrainingRequested = true;
+            digitalTwinRequested = false;
+            SetFieldCommandMode(false);
             if (stationLabels.Count == 0) return;
 
             var index = stations.Length - 1;
@@ -209,12 +269,14 @@ namespace Wise2.XR
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.name = "MR reference floor"; floor.transform.position = Place(Vector3.zero); floor.transform.localScale = Vector3.one * 4f;
             Destroy(floor.GetComponent<Collider>());
             floor.GetComponent<Renderer>().material = Material(new Color(.01f, .025f, .018f));
+            floor.transform.SetParent(defaultRoom.transform, true);
         }
 
         private void CreateImmersiveEnvironment()
         {
             var platform = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             platform.name = "WISE² holographic command platform";
+            platform.transform.SetParent(defaultRoom.transform, true);
             platform.transform.position = Place(new Vector3(0f, .03f, 3.2f));
             platform.transform.localScale = new Vector3(2.9f, .06f, 2.9f);
             Destroy(platform.GetComponent<Collider>());
@@ -223,6 +285,7 @@ namespace Wise2.XR
             {
                 var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 ring.name = "Holographic navigation ring " + i;
+                ring.transform.SetParent(defaultRoom.transform, true);
                 ring.transform.position = Place(new Vector3(0f, .10f + i * .04f, 3.2f));
                 ring.transform.localScale = new Vector3(2.2f - i * .55f, .015f, 2.2f - i * .55f);
                 Destroy(ring.GetComponent<Collider>());
@@ -234,6 +297,7 @@ namespace Wise2.XR
                 var angle = i * 45f * Mathf.Deg2Rad;
                 var tower = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 tower.name = "Command world landmark " + i;
+                tower.transform.SetParent(defaultRoom.transform, true);
                 tower.transform.position = Place(new Vector3(Mathf.Cos(angle) * 4.1f, .65f + (i % 3) * .22f, 3.2f + Mathf.Sin(angle) * 4.1f));
                 tower.transform.localScale = new Vector3(.28f, 1.3f + (i % 3) * .45f, .28f);
                 Destroy(tower.GetComponent<Collider>());
@@ -245,6 +309,7 @@ namespace Wise2.XR
         private void CreateCore()
         {
             var core = GameObject.CreatePrimitive(PrimitiveType.Sphere); core.name = "W² AI CORE"; core.transform.position = Place(new Vector3(0f, 1.65f, 1.8f)); core.transform.localScale = Vector3.one * .42f;
+            core.transform.SetParent(defaultRoom.transform, true);
             Destroy(core.GetComponent<Collider>());
             core.GetComponent<Renderer>().material = Material(new Color(.15f, .8f, .08f)); Label(core.transform, "W²\nAI CORE\nREADY · VOICE ONLINE", new Vector3(0f, -.62f, 0f), .12f);
         }
@@ -256,6 +321,7 @@ namespace Wise2.XR
                 var panel = GameObject.CreatePrimitive(PrimitiveType.Cube); panel.name = stations[i]; var row = i / 3; var col = i % 3;
                 var depth = 1.7f + row * .65f;
                 panel.transform.position = Place(new Vector3((col - 1) * 2.05f, 1.65f - row * 1.05f, depth)); panel.transform.localScale = new Vector3(1.45f, .72f, .08f);
+                panel.transform.SetParent(defaultRoom.transform, true);
                 var renderer = panel.GetComponent<Renderer>();
                 renderer.material = Material(new Color(.02f, .09f, .055f));
                 stationRenderers.Add(renderer);
@@ -268,13 +334,14 @@ namespace Wise2.XR
 
         private void CreateVoiceMarker()
         {
-            var voice = new GameObject("WISE² AI Voice"); voice.transform.position = Place(new Vector3(0f, .35f, 1.7f)); Label(voice.transform, "WISE² AI VOICE\nSAY: OPEN HVAC  ·  OPEN CRM  ·  SHOW JOBS  ·  GO HOME", Vector3.zero, .10f);
+            var voice = new GameObject("WISE² AI Voice"); voice.transform.SetParent(defaultRoom.transform, true); voice.transform.position = Place(new Vector3(0f, .35f, 1.7f)); Label(voice.transform, "WISE² AI VOICE\nSAY: OPEN HVAC  ·  OPEN CRM  ·  SHOW JOBS  ·  GO HOME", Vector3.zero, .10f);
         }
 
         private void CreateHvacWorld()
         {
             var room = new GameObject("WISE² HVAC DIAGNOSTIC WORLD");
             room.transform.position = Place(new Vector3(0f, 0f, 4.6f));
+            room.transform.SetParent(defaultRoom.transform, true);
 
             var header = GameObject.CreatePrimitive(PrimitiveType.Cube);
             header.name = "HVAC telemetry header";
@@ -282,11 +349,12 @@ namespace Wise2.XR
             header.transform.localPosition = new Vector3(0f, 2.45f, 0f);
             header.transform.localScale = new Vector3(5.8f, .08f, .08f);
             header.GetComponent<Renderer>().material = Material(new Color(.05f, .9f, .45f));
-            Label(header.transform, "WISE² HVAC SOLUTIONS  ·  CIRCUIT 01  ·  BLE TOOLS ONLINE", new Vector3(0f, .12f, 0f), .10f);
+            hvacWorldHeader = Label(room.transform, "WISE² HVAC SOLUTIONS  ·  AWAITING TELEMETRY", new Vector3(0f, 2.27f, -.08f), .10f);
 
-            CreateGauge(room.transform, "LOW SIDE\n118.0 psig", new Vector3(-1.8f, 1.6f, 0f), new Color(0f, .69f, 1f));
-            CreateGauge(room.transform, "HIGH SIDE\n300.0 psig", new Vector3(0f, 1.6f, 0f), new Color(1f, .34f, .13f));
-            CreateGauge(room.transform, "AIR DELTA-T\n15.0 °F", new Vector3(1.8f, 1.6f, 0f), new Color(0f, .9f, .46f));
+            hvacGaugeLabels[0] = CreateGauge(room.transform, "LOW SIDE", new Vector3(-2.1f, 1.6f, 0f), new Color(0f, .69f, 1f));
+            hvacGaugeLabels[1] = CreateGauge(room.transform, "HIGH SIDE", new Vector3(-.7f, 1.6f, 0f), new Color(1f, .34f, .13f));
+            hvacGaugeLabels[2] = CreateGauge(room.transform, "SUPERHEAT", new Vector3(.7f, 1.6f, 0f), new Color(0f, .9f, .46f));
+            hvacGaugeLabels[3] = CreateGauge(room.transform, "SUBCOOLING", new Vector3(2.1f, 1.6f, 0f), new Color(.85f, .68f, .12f));
 
             var assessment = GameObject.CreatePrimitive(PrimitiveType.Cube);
             assessment.name = "IMP assessment panel";
@@ -294,10 +362,10 @@ namespace Wise2.XR
             assessment.transform.localPosition = new Vector3(0f, .35f, .02f);
             assessment.transform.localScale = new Vector3(4.8f, .85f, .06f);
             assessment.GetComponent<Renderer>().material = Material(new Color(.025f, .10f, .07f));
-            Label(assessment.transform, "WISE² IMP SYSTEM ASSESSMENT\nAIRFLOW OR CHARGE ISSUE  ·  82% CONFIDENCE\nVERIFY FILTER / BLOWER  ·  CONFIRM CHARGE PROCEDURE", new Vector3(0f, 0f, -.04f), .085f);
+            hvacAssessment = Label(room.transform, "FIELD DIAGNOSTICS\nAWAITING TELEMETRY", new Vector3(0f, .35f, -.04f), .085f);
         }
 
-        private void CreateGauge(Transform parent, string value, Vector3 position, Color color)
+        private TextMesh CreateGauge(Transform parent, string title, Vector3 position, Color color)
         {
             var gauge = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             gauge.name = "HVAC digital gauge";
@@ -312,13 +380,137 @@ namespace Wise2.XR
             ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             ring.transform.localScale = new Vector3(.43f, .02f, .43f);
             ring.GetComponent<Renderer>().material = Material(color);
-            Label(gauge.transform, value, new Vector3(0f, 0f, -.08f), .10f);
+            // A sibling label avoids inheriting the rotated/scaled cylinder transform.
+            return Label(parent, title + "\n--", position + new Vector3(0f, 0f, -.08f), .075f);
+        }
+
+        public void OpenFieldCommand()
+        {
+            digitalTwinRequested = false;
+            wiseDefenseTrainingRequested = false;
+            SetFieldCommandMode(true);
+        }
+
+        private void SetFieldCommandMode(bool active)
+        {
+            fieldCommandRequested = active;
+            if (fieldRoom == null) return; // Cold-start handoff is applied by Start.
+            if (active && !fieldRoom.activeSelf) PositionFieldRoom();
+            fieldRoom.SetActive(active);
+            if (defaultRoom != null) defaultRoom.SetActive(!active);
+            if (defaultHud != null) defaultHud.SetActive(!active);
+        }
+
+        private void PositionFieldRoom()
+        {
+            var view = Camera.main;
+            if (view == null) return;
+            var heading = Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized;
+            if (heading.sqrMagnitude < .01f) heading = Vector3.forward;
+            fieldRoom.transform.position = view.transform.position + heading * 3.2f;
+            fieldRoom.transform.rotation = Quaternion.LookRotation(heading, Vector3.up);
+        }
+
+        private void CreateFieldRoom()
+        {
+            fieldRoom = new GameObject("WISE² FIELD OPERATIONS COMMAND");
+            fieldRoom.SetActive(false);
+            PositionFieldRoom();
+            var root = fieldRoom.transform;
+            var navy = new Color(.025f, .065f, .11f);
+            var cyan = new Color(.08f, .70f, .95f);
+            var slate = new Color(.08f, .14f, .22f);
+            FieldPanel(root, "Field command backdrop", Vector3.zero, new Vector3(3.82f, 1.90f, .05f), navy);
+            FieldPanel(root, "Accent", new Vector3(0f, .90f, -.04f), new Vector3(3.82f, .02f, .01f), cyan);
+            FieldLabel(root, "WISE²  |  FIELD OPERATIONS COMMAND", new Vector3(0f, .75f, -.08f), .079f, cyan);
+
+            FieldPanel(root, "Dispatch panel", new Vector3(-1.31f, -.03f, -.04f), new Vector3(1.08f, 1.40f, .035f), slate);
+            FieldLabel(root, "TODAY'S WORK ORDERS", new Vector3(-1.31f, .54f, -.10f), .045f, cyan);
+            fieldDispatchState = FieldLabel(root, "AWAITING DISPATCH", new Vector3(-1.31f, .37f, -.10f), .035f, Color.white);
+            fieldDispatchJobs = FieldLabel(root, "NO CURRENT JOB DATA", new Vector3(-1.31f, -.12f, -.10f), .038f, Color.white);
+
+            FieldPanel(root, "HVAC panel", new Vector3(0f, -.03f, -.04f), new Vector3(1.46f, 1.40f, .035f), slate);
+            FieldLabel(root, "HVAC INSTRUMENTATION", new Vector3(0f, .54f, -.10f), .050f, cyan);
+            fieldTelemetryState = FieldLabel(root, "AWAITING TELEMETRY", new Vector3(0f, .37f, -.10f), .036f, Color.white);
+            var names = new[] { "LOW SIDE", "HIGH SIDE", "SUPERHEAT", "SUBCOOLING" };
+            for (var index = 0; index < names.Length; index++)
+            {
+                var x = index % 2 == 0 ? -.35f : .35f;
+                var y = index < 2 ? .08f : -.39f;
+                FieldPanel(root, names[index] + " readout", new Vector3(x, y, -.075f), new Vector3(.65f, .40f, .015f), navy);
+                fieldGaugeLabels[index] = FieldLabel(root, names[index] + "\n--", new Vector3(x, y, -.12f), .045f, Color.white);
+            }
+
+            FieldPanel(root, "AI panel", new Vector3(1.31f, -.03f, -.04f), new Vector3(1.08f, 1.40f, .035f), slate);
+            FieldLabel(root, "REA / HERMES", new Vector3(1.31f, .54f, -.10f), .053f, cyan);
+            FieldLabel(root, "VOICE NOT CONNECTED\nNo microphone session", new Vector3(1.31f, .22f, -.10f), .041f, Color.white);
+            FieldLabel(root, "BUSINESS RADAR\nNOT CONNECTED", new Vector3(1.31f, -.27f, -.10f), .043f, Color.white);
+
+            FieldLabel(root, "READ-ONLY  |  B: SWITCH COMMAND ROOM", new Vector3(0f, -.80f, -.10f), .042f, cyan);
+        }
+
+        private static void FieldPanel(Transform parent, string name, Vector3 position, Vector3 size, Color color)
+        {
+            var obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.name = name;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = size;
+            Destroy(obj.GetComponent<Collider>());
+            obj.GetComponent<Renderer>().material = Material(color);
+        }
+
+        private static TextMesh FieldLabel(Transform parent, string value, Vector3 position, float size, Color color)
+        {
+            var label = Label(parent, value, position, size);
+            label.richText = false;
+            label.color = color;
+            return label;
+        }
+
+        private static string FieldText(string value, int max)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "UNSPECIFIED";
+            var text = value.Replace('<', ' ').Replace('>', ' ').Replace('\n', ' ').Replace('\r', ' ').Trim();
+            return text.Length > max ? text.Substring(0, max - 1) + "…" : text;
+        }
+
+        private void UpdateDispatchStation()
+        {
+            if (contractorOsClient == null) return;
+            var connected = !contractorOsClient.IsDemo;
+            var jobs = contractorOsClient.TodaysJobs;
+            var firstJob = connected && jobs.Count > 0 ? jobs[0] : null;
+            var status = contractorOsClient.Status;
+            var body = !connected ? "NO CURRENT JOB DATA" : firstJob == null
+                ? "NO JOBS TODAY" : FieldText(firstJob.title, 26) + "\n" + FieldText(firstJob.status, 18);
+            if (stationLabels.Count > 1)
+            {
+                stationLabels[1].text = $"CONTRACTOR OS\n{status}\n{body}";
+                stationRenderers[1].material.color = connected ? new Color(.12f, .38f, .08f) : new Color(.12f, .09f, .02f);
+            }
+            if (fieldDispatchState == null || fieldDispatchJobs == null) return;
+            fieldDispatchState.text = connected ? $"CONNECTED · {jobs.Count} TODAY" : status.Replace(" · ", "\n");
+            fieldDispatchState.color = connected ? new Color(.25f, .9f, 1f) : new Color(1f, .76f, .30f);
+            var lines = new List<string>();
+            if (!connected) lines.Add("NO CURRENT JOB DATA");
+            else if (jobs.Count == 0) lines.Add("NO JOBS TODAY");
+            else
+            {
+                for (var index = 0; index < Mathf.Min(3, jobs.Count); index++)
+                {
+                    lines.Add(FieldText(jobs[index].title, 23));
+                    lines.Add(FieldText(jobs[index].status, 18));
+                }
+                if (jobs.Count > 3) lines.Add($"+ {jobs.Count - 3} MORE");
+            }
+            fieldDispatchJobs.text = string.Join("\n", lines);
         }
 
         private static TextMesh Label(Transform parent, string value, Vector3 position, float size)
         {
             var obj = new GameObject("Label"); obj.transform.SetParent(parent); obj.transform.localPosition = position; obj.transform.localRotation = Quaternion.identity;
-            var text = obj.AddComponent<TextMesh>(); text.text = value; text.fontSize = 64; text.characterSize = size * .72f; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = new Color(.72f, 1f, .4f);
+            var text = obj.AddComponent<TextMesh>(); text.text = value; text.fontSize = 64; text.characterSize = size * .72f; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = new Color(.72f, 1f, .4f); text.richText = false;
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
             if (font != null)
             {
